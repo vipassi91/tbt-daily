@@ -68,6 +68,7 @@ export async function onRequestPost({ request, env }) {
     }
     const c = T.clean(b && b.data);
     if (c.rules.fam === 'riichi' || (b && typeof b.id === 'string' && T.exists(b.id) && T.current(b.id).fam === 'riichi')) return json({ error: 'Riichi follows the WRC rules and is not edited here' }, 400);
+    if (c.rules.fam === 'p108' || (b && typeof b.id === 'string' && T.exists(b.id) && T.current(b.id).fam === 'p108')) return json({ error: 'Poin 108 follows the PB ORAMA rules and is not edited here' }, 400);
     if (c.errors.length) return json({ error: c.errors.join('. ') }, 400);
     let id = b && typeof b.id === 'string' && T.exists(b.id) ? b.id : null;
     if (id) {

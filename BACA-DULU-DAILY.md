@@ -1839,3 +1839,111 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `scoreboard.html` dan catatan ini.
+
+## Update terbaru (v89): admin bisa mengganti mode meja
+
+**Halaman admin Sessions (`/admin-daily`), kartu meja: tombol Change mode**
+- Hanya ke mode lain dalam keluarga yang sama (MCR-4 / MCR-8 / MCR-Custom, HK Half / Full Spicy, Casual / Default / Tournament / Custom). Pindah keluarga ditolak karena arti angka di setiap hand berbeda. Tidak muncul untuk keluarga yang hanya punya satu mode (misalnya Riichi).
+- Hand tidak berubah; semuanya dihitung ulang dengan aturan mode baru (versi terbaru mode itu), lalu statistik leaderboard dibangun ulang.
+- Sebelum Save terlihat net score tiap pemain sebelum dan sesudah, plus peringatan: hand di bawah minimum mode baru (tetap dihitung apa adanya), dealer yang berubah, game yang jadi belum/sudah selesai, starting score yang dimatikan.
+- Pengaturan mode tujuan bisa diisi di jendela yang sama: base point (MCR-Custom), minimum dan max streak (TBT Custom), seat rotation.
+- Meja yang sudah "Saved as final" tetap terkunci. Kalau meja sedang diubah di saat yang sama, perubahan ditolak dan diminta mengulang.
+
+**Database:** tidak ada perubahan.
+**Berkas baru:** `functions/api/admin/table-mode.js`.
+**Berkas yang berubah:** `admin-daily.html` dan catatan ini.
+
+## Update terbaru (v90): Wrapped bulanan di halaman pemain
+
+- Halaman pemain, periode satu bulan: tombol **"<Bulan> Wrapped"** (muncul kalau ada game di bulan itu, apa pun filter modenya).
+- Satu set gambar story (9:16) untuk semua mode yang dimainkan bulan itu:
+  1. Cover (avatar, nickname, mode yang dimainkan)
+  2. You showed up (total game, per mode, malam main, hand)
+  3. Satu halaman per mode ("TBT highlights", "Riichi highlights", ...): peringkat leaderboard mode itu, net/hanchan score, juara 1, best hand lengkap dengan tile (kalau dicatat lewat Pick Tiles) dan polanya, signature pattern/yaku
+  4. Your people (table buddy dan rival dari semua meja)
+  5. Ringkasan satu halaman (sampai 3 mode)
+- Signature pattern/yaku tidak menghitung bonus: bunga/season, win condition (Last Tile, Replacement, Robbing, Self-Drawn, Blessing, Menzen Tsumo, Ippatsu, Haitei, Houtei, Rinshan, Chankan, dll.) dan dora.
+- Jendela Wrapped: tombol ‹ › atau geser, Save this page dan Save all (di HP langsung membuka menu share).
+- Server: data halaman pemain sekarang menyertakan best hand per meja (skor, poin/han, pola, tile).
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `player.html`, `functions/_players.js`, dan catatan ini.
+
+## Update terbaru (v91): Wrapped lebih lengkap
+
+**Isi**
+- Halaman "Your play style" (satu untuk semua mode): persona Tsumo Hunter, Iron Wall, Big Hitter, Speedster, Collector, Steady Player atau Fresh Face, dengan % self-draw, % deal-in, % hand menang, dan posisi terbaik di komunitas ("Top 15% for games played in TBT this month").
+- Halaman per mode ("TBT highlights" dst.): peringkat, skor, juara 1, jumlah 1st/2nd/3rd/4th, best hand, "Your winning formula" (pola/yaku yang paling sering dimenangkan, tanpa bonus), dan "New in your collection" (pola/yaku yang baru pertama kali dimenangkan).
+- Halaman "The month in moments": best night, "The one that hurt" (misalnya "Paid 36 to Kev"), dan perbandingan dengan bulan lalu.
+- "You showed up" menunjukkan selisih jumlah game dengan bulan lalu.
+- Tile di best hand satu ukuran di semua halaman, set terbuka sama besar.
+- Table buddy selalu orang yang paling sering semeja; Rival = yang paling sering finis di atas Anda ("in 3 of 7 games").
+- Tampilan di HP: gambar selalu muat di antara tombol ‹ ›.
+
+**Akses**
+- Wrapped sebuah bulan bisa dibuka mulai 3 hari terakhir bulan itu, lalu tetap bisa dibuka kapan saja lewat filter bulan.
+- Hanya pemilik halaman yang sudah sign in yang bisa membuat Wrapped. Pengunjung yang belum sign in melihat "Is this you? Sign in for your ... Wrapped".
+- Banner "Your ... Wrapped is ready" di halaman pemilik dari 3 hari terakhir bulan itu sampai tanggal 14 bulan berikutnya.
+
+**Server:** data halaman pemain sekarang juga menyertakan hand yang paling merugikan per meja (untuk "The one that hurt").
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `player.html`, `functions/_players.js`, dan catatan ini.
+
+## Update terbaru (v92): Wrapped dirapikan
+
+**Simpan gambar:**
+- Tombol **Save** sekarang langsung download. Di Android gambar masuk folder Download dan muncul di Galeri.
+- Tombol **Share** terpisah dan membuka menu share HP untuk IG Story atau WA. Tombol ini hanya muncul di HP yang mendukung.
+- Halaman Wrapped ditampilkan sebagai gambar biasa, jadi bisa ditekan lama lalu disimpan ke Photos. Cara ini yang dipakai di iPhone.
+
+**Banner:** sekarang ada jarak dengan filter. Tombol "[Bulan] Wrapped" disembunyikan kalau banner untuk bulan yang sama sudah tampil.
+
+**Halaman per mode:**
+- Kotak 1st–4th: angka dan label di atas, bar tipis terpisah di bawah.
+- Daftar pola best hand turun ke baris kedua kalau panjang, jadi tidak keluar layar.
+- Peringkat hanya tampil kalau masuk separuh atas leaderboard. Kalau tidak, kotaknya diganti % hands won.
+- "New in your collection" maksimal 2 pola, diurutkan dari nilai tertinggi. Pola umum dan Winning Formula dilewati. Di bulan pertama sebuah mode, tulisannya "First [mode] month: N patterns collected".
+- Nama pola tanpa alternatif setelah garis miring, misalnya "All Sequences / Chi" jadi "All Sequences".
+
+**Halaman lain:**
+- Judul halaman 2 jadi satu baris.
+- Perbandingan dengan bulan lalu hanya tampil kalau naik.
+- "patterns and yaku" hanya muncul kalau memang main Riichi.
+- Best night ditulis "+80 on 9 Nov", dengan nama sesi di baris kecil.
+- Halaman Summary sekarang ada Play style dan Winning formula.
+
+**Buddy dan rival:**
+- Table buddy: orang yang paling sering satu meja, minimal 5 game bareng.
+- Rival selalu orang yang berbeda dari buddy, minimal 3 game bareng. Dipilih dengan skor ala olahraga: head-to-head imbang, posisi leaderboard berdekatan, dan seberapa sering satu meja.
+- Kartu rival menampilkan head-to-head ("you lead 3–2 in 5 games together"), ditambah posisi leaderboard kalau selisihnya 1–2 tingkat.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `player.html` dan catatan ini. `player.html` sekarang memuat `patterns.js` saat Wrapped dibuka, dan `sync_rules.py` ikut memberi cap versi di `player.html`.
+
+## Update terbaru (v93): Mode baru Poin 108 (PB ORAMA)
+
+**Mode:** keluarga baru "Poin 108" dengan dua sub-mode, **Beginner** (tanpa poin minimum) dan **Advanced** (minimum 5 poin). Mode ini mengikuti Panduan Lengkap PB ORAMA (Nov 2026); kalau berbeda dengan Panduan Ringkas, yang dipakai Panduan Lengkap.
+
+**Cara skor:**
+- 8 game per babak, East lalu South. Dealer pindah setiap game, apa pun hasilnya.
+- Tidak ada yang minus. Zi Mo: poin ×8 untuk pemenang. Hu: poin ×6 untuk pemenang, ×1 untuk masing-masing dua pemain yang tidak membuang, pembuang dapat 0.
+- Kong dapat skor langsung untuk pembuatnya, menang atau tidak: tertutup +6, terbuka/promosi +3.
+- Penalty: tiga pemain lain masing-masing +5. Penalty dicatat bersama hasil game tempat terjadinya, karena game tetap berlanjut.
+- Kalau skor sama: yang menang terbanyak, lalu yang paling sedikit membuang ubin kemenangan.
+
+**Scoreboard:**
+- Form "Record game": Hu, Zi Mo, atau Draw, ditambah isian kong dan penalty per pemain yang selalu tampil.
+- **Pick Patterns:** 28 pola, ditambah jumlah joker, musim (bunga merah) dan bunga hitam. Nilai dengan/tanpa joker, Tanpa Joker, Pasangan/Trio/4 Joker, dan 4/8 bunga dihitung otomatis.
+- **Pick Tiles:**
+  - Joker indicator bisa berupa tile atau bunga. Joker otomatis ditandai J.
+  - Bunga dengan warna joker dihitung sebagai joker.
+  - Tangan dibaca dengan semua kemungkinan pembagian joker, dan nilai tertinggi yang disarankan.
+- Status, Standings (East/South), aturan game, dan kartu Story (hasil babak) disesuaikan.
+
+**Leaderboard dan halaman pemain:** Poin 108 jadi leaderboard sendiri, dengan tulisan "Ranked by total score". Penalty tidak dihitung sebagai game.
+
+**Admin:** Poin 108 tidak bisa diedit di halaman Ruleset, sama seperti Riichi.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `scoreboard.html`, `leaderboard.html`, `player.html`, `admin-ruleset.html`, `assets/js/rules.js`, `functions/_rules.js`, `functions/_tables.js`, `functions/_scoring.js`, `functions/api/admin/rulesets.js`, dan catatan ini.

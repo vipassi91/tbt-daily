@@ -36,6 +36,27 @@ function validRiichiEvent(ev) {
   if (ev.called !== undefined && (!seatList(ev.called, 3) || ev.called.indexOf(ev.winner) < 0 || ev.called.indexOf(ev.disc) >= 0)) return false;
   return true;
 }
+// A hand recorded under Poin 108: hu / zimo with whole points 0 to 999, a draw, or a penalty ('false', who);
+// quads: {seat: [concealed, open]}, whole numbers, at most 4 kongs for one player in a game.
+function validP108Event(ev) {
+  if (!ev || ['hu', 'zimo', 'false', 'draw'].indexOf(ev.kind) < 0) return false;
+  if (ev.kind === 'false') return seatOk(ev.who) && ev.quads === undefined && ev.pen === undefined;
+  if (ev.pen !== undefined) {
+    if (!ev.pen || typeof ev.pen !== 'object' || Array.isArray(ev.pen)) return false;
+    for (const k of Object.keys(ev.pen)) if (!seatOk(+k) || String(+k) !== k || !Number.isInteger(ev.pen[k]) || ev.pen[k] < 1 || ev.pen[k] > 9) return false;
+  }
+  if (ev.quads !== undefined) {
+    if (!ev.quads || typeof ev.quads !== 'object' || Array.isArray(ev.quads)) return false;
+    for (const k of Object.keys(ev.quads)) {
+      const a = ev.quads[k];
+      if (!seatOk(+k) || String(+k) !== k || !Array.isArray(a) || a.length !== 2 || !a.every(x => Number.isInteger(x) && x >= 0) || a[0] + a[1] > 4) return false;
+    }
+  }
+  const ptsOk = function (w) { return ev.pts && typeof ev.pts === 'object' && Number.isInteger(ev.pts[w]) && ev.pts[w] >= 0 && ev.pts[w] <= 999; };
+  if (ev.kind === 'hu') return seatOk(ev.winner) && seatOk(ev.disc) && ev.winner !== ev.disc && ptsOk(ev.winner);
+  if (ev.kind === 'zimo') return seatOk(ev.winner) && ptsOk(ev.winner);
+  return true;
+}
 // Bump this whenever buildStats starts storing something new. Stored results with an older
 // version are rebuilt from the saved game the next time they are read (see statsFor).
 export const STATS_VERSION = 7;
@@ -53,7 +74,10 @@ const TILE_COND = ['last', 'replacement', 'double', 'robbing', 'lastTile', 'last
 function okTileRecord(r) {
   if (!r || typeof r !== 'object' || !Array.isArray(r.h) || !Array.isArray(r.m) || !Array.isArray(r.f)) return false;
   const isT = x => Number.isInteger(x) && x >= 0 && x <= 33;
-  if (r.m.length > 4 || r.f.length > 8 || r.h.length + 3 * r.m.length !== 14) return false;
+  // Poin 108: j the joker indicator (a tile 0-33, or a flower 34 + its id 0-7; -1 / -2 a red / black flower from an earlier version), fj the flowers held as jokers (they stand in for hand tiles)
+  const fj = r.fj === undefined ? 0 : r.fj;
+  if (!Number.isInteger(fj) || fj < 0 || fj > 4 || (r.j !== undefined && r.j !== null && !(Number.isInteger(r.j) && r.j >= -2 && r.j <= 41))) return false;
+  if (r.m.length > 4 || r.f.length > 8 || r.h.length + 3 * r.m.length + fj !== 14) return false;
   if (!r.h.every(isT) || !isT(r.w) || r.h.indexOf(r.w) < 0) return false;
   const count = new Array(34).fill(0); r.h.forEach(x => { count[x]++; });
   for (const m of r.m) {
@@ -69,7 +93,7 @@ function okTileRecord(r) {
 export function cleanTiles(ev) {
   if (!ev || ev.tiles === undefined) return;
   const winners = ev.winner != null ? [ev.winner] : (Array.isArray(ev.winners) ? ev.winners : []), out = {};
-  if (ev.tiles && typeof ev.tiles === 'object') for (const k of Object.keys(ev.tiles)) { if (winners.indexOf(+k) < 0 || !okTileRecord(ev.tiles[k])) continue; const r = ev.tiles[k]; out[k] = { h: r.h.slice(), m: r.m.map(x => x.slice()), w: r.w, f: r.f.slice(), c: (r.c || []).slice() }; }
+  if (ev.tiles && typeof ev.tiles === 'object') for (const k of Object.keys(ev.tiles)) { if (winners.indexOf(+k) < 0 || !okTileRecord(ev.tiles[k])) continue; const r = ev.tiles[k]; out[k] = { h: r.h.slice(), m: r.m.map(x => x.slice()), w: r.w, f: r.f.slice(), c: (r.c || []).slice() }; if (r.j !== undefined && r.j !== null) out[k].j = r.j; if (r.fj) out[k].fj = r.fj; }
   // the winners of one hand hold tiles from one set: four of each tile in all, the winning tile is one shared tile and counts once, and a flower exists once
   const recs = Object.values(out);
   if (recs.length > 1) {
@@ -97,7 +121,7 @@ export function permuteGame(game, order) {
     ['winner', 'disc', 'who'].forEach(f => { if (Number.isInteger(e[f])) e[f] = at(e[f]); });
     ['winners', 'tenpai', 'riichi', 'called'].forEach(f => { if (Array.isArray(e[f])) e[f] = e[f].map(at).sort(asc); });
     if (e.hf && Number.isInteger(e.hf.pao)) e.hf.pao = at(e.hf.pao);   // Riichi: the player liable for a yakuman
-    ['pts', 'patterns', 'tiles'].forEach(f => { if (e[f] && typeof e[f] === 'object') e[f] = keys(e[f]); });
+    ['pts', 'patterns', 'tiles', 'quads', 'pen'].forEach(f => { if (e[f] && typeof e[f] === 'object') e[f] = keys(e[f]); });
     return e;
   });
   return g;
@@ -114,6 +138,7 @@ export function validGame(g) {
     // values, so only a wrong shape is refused here, never a number that is merely out of range.
     if (typeof g.custom !== 'object' || g.custom === null || Array.isArray(g.custom)) return false;
   }
+  if (T.current(g.mode || 'casual').pay === 'p108') return g.events.every(validP108Event);
   if (isTyped(g.mode)) return g.events.every(validMcrEvent);
   if (T.current(g.mode || 'casual').pay === 'riichi') {
     if (g.riichi !== undefined && (typeof g.riichi !== 'object' || g.riichi === null || Array.isArray(g.riichi))) return false;
@@ -137,6 +162,8 @@ export function buildStats(game, fallbackPlayers) {
   order.forEach(function (n, i) {
     rank[n] = (i > 0 && s.aggregates[order[i - 1]].netTotal === s.aggregates[n].netTotal) ? rank[order[i - 1]] : i + 1;
   });
+  // Poin 108: a level score is split by the most games won, then by the fewest winning tiles given
+  if (modeConfig(g).rs.pay === 'p108') names.forEach(function (n) { rank[n] = s.aggregates[n].place; });
   const wins = {};
   names.forEach(function (n) { wins[n] = s.rounds.reduce(function (t, r) { return t + (r.handsWon[n] || 0); }, 0); });
   // Facts about each player at this table. Only sums and counts are kept (never averages or percentages), so
@@ -185,6 +212,7 @@ export function buildStats(game, fallbackPlayers) {
         } else run = 0;
         if (h.kind === 'zimo' && !h.winners.includes(idx)) zimoLost++;
         if ((h.kind === 'invalid' || h.kind === 'false') && ev && ev.who === idx) penalties++;
+        if (ev && ev.pen && ev.pen[idx]) penalties += ev.pen[idx];   // Poin 108: penalties written with the game they happened in
         if (h.disc === idx && (h.kind === 'hu' || h.kind === 'double' || h.kind === 'triple')) {
           dealIns++;
           const pts = h.winners.map(function (w) { return ev && ev.pts ? Number(ev.pts[w]) : NaN; }).filter(isFinite);
@@ -200,6 +228,7 @@ export function buildStats(game, fallbackPlayers) {
   });
   // Riichi: the game is one hanchan, so the round facts are about the hanchan (the leaderboard and player pages call them hanchan)
   let winds = s.rounds.filter(function (r) { return r.totalHands > 0; }).length, windsDoneOut = windsDone;
+  if (modeConfig(g).rs.pay === 'p108') windsDoneOut = s.done ? 2 : s.wind;   // Poin 108: East and South only
   if (modeConfig(g).rs.pay === 'riichi') {
     winds = s.totalHands > 0 ? 1 : 0; windsDoneOut = s.done ? 1 : 0;
     names.forEach(function (n) {

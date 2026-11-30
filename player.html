@@ -986,7 +986,7 @@ var WR_TH={
 };
 var WPF='"Playfair Display",Georgia,serif',WIN='"Inter Tight","Helvetica Neue",Arial,sans-serif';
 // one month, every mode: the games of each family apart (their scores are on different scales), the people over all of them
-var WR_BONUS=/flower|season|garden|last tile|last of its kind|last discard|replacement|robbing|self[- ]?draw|zi mo|blessing|heaven|earth|menzen tsumo|ippatsu|haitei|houtei|rinshan|chankan|tenhou|chiihou|renhou|dora/i;   // bonuses most hands get: not a signature
+var WR_BONUS=/flower|joker|season|garden|last tile|last of its kind|last discard|replacement|robbing|self[- ]?draw|zi mo|blessing|heaven|earth|menzen tsumo|ippatsu|haitei|houtei|rinshan|chankan|tenhou|chiihou|renhou|dora/i;   // bonuses most hands get: not a signature
 function wrPN(n){return String(n).replace(/\s*\/.*$/,'');}
 var WR_PJS="/assets/js/patterns.js?v=0d2d5a0107";
 function wrPV(){if(window.TBT_PATTERNS)return Promise.resolve();return new Promise(function(res){var sc=document.createElement('script');sc.src=WR_PJS;sc.onload=sc.onerror=function(){res();};document.head.appendChild(sc);});}
@@ -1007,7 +1007,7 @@ function wrTot(gs){
   return t;
 }
 // the play style over the whole month, from the player's own figures (every mode together): the strongest trait wins; a quiet month is "Steady Player"
-var WR_BIG={tbt:6,mcr:16,hk:5,riichi:4};
+var WR_BIG={tbt:6,mcr:16,hk:5,riichi:4,p108:6};
 // the rival, as in sport: someone met often, at about the same level, with results that go both ways.
 // Each person met at 3 games or more gets a score: an even head-to-head (who finished ahead in the games together), a close place on the month's leaderboard, and how often you met.
 function wrRival(l,D){

@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Tiles by Tiles scoreboard</title>
-<script src="/assets/js/rules.js?v=446545bb10"></script>
+<script src="/assets/js/rules.js?v=fc77c864b2"></script>
 <script src="/modes.js"></script>
 <link rel="icon" type="image/png" id="favicon" href="">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/0ba66220fb.woff2">
@@ -389,6 +389,9 @@ a.brandmark{text-decoration:none;color:inherit;min-height:40px}
 }
 
 /* the seating note: where to sit when a new wind round starts */
+.p8q.p8p{grid-template-columns:minmax(0,1fr) auto}.p8q{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px 12px;margin-bottom:10px}.p8q small{font-size:12px;color:var(--muted);text-align:center}
+.p8qn{font-weight:600;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.p8qs{display:inline-flex;align-items:center;gap:4px}
+.p8qs button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--text);font-size:18px;cursor:pointer}.p8qs button:disabled{opacity:.35;cursor:default}.p8qs output{min-width:16px;text-align:center;font-weight:700}
 .seatnote{margin:12px 0 4px;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--field);font-size:13px;line-height:1.45}
 .seatnote b{display:block;margin-bottom:2px;font-size:14px}
 .seatnote .so{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
@@ -406,6 +409,7 @@ a.brandmark{text-decoration:none;color:inherit;min-height:40px}
 .tm-tb,.tm-pt,.tm-wb,.tm-fb{padding:0;border:0;background:none;border-radius:5px;position:relative}
 .tm-tb,.tm-pt{aspect-ratio:174/220}.tm-tb:active,.tm-pt:active{transform:scale(.95)}
 .tm-t{display:block;width:100%;aspect-ratio:174/220;background-size:100% 100%;background-repeat:no-repeat;border-radius:4px}
+.tm-t.jk{box-shadow:0 0 0 2px #C9A227;position:relative}.tm-t.jk::after{content:'J';position:absolute;right:-4px;top:-6px;background:#C9A227;color:#fff;font:700 10px/14px var(--sans);border-radius:7px;min-width:14px;text-align:center}
 .tm-melds{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 .tm-meld{display:flex;align-items:center;gap:8px;padding:6px 10px 6px 8px;border:1px solid var(--line);border-radius:12px;background:var(--field);min-height:44px;color:var(--text)}
 .tm-meld .mt{font-size:12px;letter-spacing:0;text-transform:none;color:var(--muted);font-weight:500}.tm-meld .tl{display:flex;gap:2px}.tm-meld .tl .tm-t{width:25px}.tm-meld .x{color:var(--muted);font-size:16px;line-height:1}
@@ -917,6 +921,207 @@ return { FANS, BY, GROUPS, TABLE, LIMIT, points, analyze, toggle, sanitize, tota
 window.HR=HR;   // the scoreboard's own script uses it to turn fan into points
 </script>
 <script>
+// Poin 108 (PB ORAMA, Panduan Lengkap Nov 2026): the points of a winning hand, picked by hand. Where the full and the short guide differ, the full guide is followed.
+// A big hand is worth more without a joker (with / without), and then it does not also get No Joker (+2). Jokers: +1 each, except the ones in a joker pair or trio.
+// Flowers: +1 each red flower, +1 a flower of your seat (red or black); all four red +7 and all four black +3 (they take the place of the single ones), all eight +10 alone.
+// State: sel = {<pattern id>: count, _J: jokers in the hand, _RF: red flowers, _BF: black flowers, _SR: a red flower of your seat, _SB: a black flower of your seat}
+var P8R=(function(){
+var GROUPS=['Hand patterns','Big hands (with a joker / without)','How you won','Sets and pairs','Jokers','Hand without honors'];
+var FANS=[
+ {id:'AllSeq',name:'All Sequences',grp:0,pts:2,note:'No dragon, no wind of the round or your seat'},
+ {id:'AllTrip',name:'All Triplets',grp:0,pts:3},
+ {id:'MixFlush',name:'Mixed Flush',grp:0,pts:3},
+ {id:'PureSeq',name:'Pure Sequence (1 to 9)',grp:0,pts:3},
+ {id:'MixTerm',name:'Mixed Terminals',grp:0,pts:3},
+ {id:'Small3D',name:'Small Three Dragons',grp:0,pts:3},
+ {id:'SevenPairs',name:'Seven Pairs',grp:1,pts:10,pn:20},
+ {id:'AllFlush',name:'All Flush',grp:1,pts:15,pn:25},
+ {id:'Big3D',name:'Big Three Dragons',grp:1,pts:20,pn:30},
+ {id:'AllHonors',name:'All Honors',grp:1,pts:20,pn:30},
+ {id:'AllTerm',name:'All Terminals',grp:1,pts:20,pn:30},
+ {id:'Small4W',name:'Small Four Winds',grp:1,pts:25,pn:35},
+ {id:'Big4W',name:'Big Four Winds',grp:1,pts:30,pn:40},
+ {id:'Orphans',name:'Thirteen Orphans',grp:1,pts:30,pn:40},
+ {id:'NineGates',name:'Nine Gates',grp:1,pts:30,pn:40},
+ {id:'AllQuads',name:'All Quads',grp:1,pts:40,pn:50},
+ {id:'SelfDrawn',name:'Self-Drawn',grp:2,pts:1,win:'zimo'},
+ {id:'Closed',name:'Closed Hand',grp:2,pts:1},
+ {id:'PureWall',name:'Pure Win from Wall',grp:2,pts:3,win:'zimo'},
+ {id:'RedD',name:'Red Dragon set',grp:3,pts:2},
+ {id:'OtherD',name:'White or Green Dragon set',grp:3,pts:1,max:2},
+ {id:'RoundW',name:'Round Wind set',grp:3,pts:1},
+ {id:'SeatW',name:'Seat Wind set',grp:3,pts:1},
+ {id:'Pair28',name:'Pair of 2s or 8s',grp:3,pts:1},
+ {id:'JokerPair',name:'Joker Pair',grp:4,pts:10,need:2},
+ {id:'JokerTrio',name:'Joker Trio',grp:4,pts:20,need:3},
+ {id:'FourJokers',name:'Four Jokers',grp:4,pts:10,need:4},
+ {id:'NoFlHon',name:'No Flowers, No Honors',grp:5,pts:2}
+];
+var BY={};FANS.forEach(function(f){BY[f.id]=f;});
+var STRUCT=['AllSeq','AllTrip','PureSeq','Small3D','SevenPairs','Big3D','Small4W','Big4W','Orphans','NineGates','AllQuads','RedD','OtherD','RoundW','SeatW'];
+// pairs that do not go together: the rules of the guide, and hands that cannot be both
+var EX=[['SevenPairs','Pair28'],['Big3D','RedD'],['Big3D','OtherD'],['AllHonors','AllTrip'],['AllHonors','RedD'],['AllHonors','OtherD'],['AllHonors','RoundW'],['AllHonors','SeatW'],
+ ['Small4W','RoundW'],['Small4W','SeatW'],['Big4W','AllTrip'],['Big4W','RoundW'],['Big4W','SeatW'],['NineGates','AllFlush'],['AllQuads','AllTrip'],['PureWall','SelfDrawn'],['PureWall','Closed'],['JokerPair','Pair28'],
+ ['JokerPair','JokerTrio'],['FourJokers','JokerPair'],['FourJokers','JokerTrio'],['AllSeq','AllTrip'],['AllSeq','AllQuads'],['AllSeq','Small3D'],['AllSeq','Big3D'],['AllSeq','Small4W'],['AllSeq','Big4W'],['AllSeq','AllHonors'],
+ ['AllSeq','RedD'],['AllSeq','OtherD'],['AllSeq','RoundW'],['AllSeq','SeatW'],['AllSeq','MixTerm'],['AllSeq','AllTerm'],['AllSeq','NoFlHon'],['MixFlush','AllFlush'],['MixFlush','NineGates'],['MixTerm','AllTerm'],['Small3D','Big3D'],['Small4W','Big4W'],
+ ['NoFlHon','AllHonors'],['NoFlHon','MixFlush'],['NoFlHon','MixTerm'],['NoFlHon','Small3D'],['NoFlHon','Big3D'],['NoFlHon','Small4W'],['NoFlHon','Big4W'],['NoFlHon','Orphans'],['NoFlHon','RedD'],['NoFlHon','OtherD'],['NoFlHon','RoundW'],['NoFlHon','SeatW']];
+STRUCT.forEach(function(a){if(a!=='SevenPairs')EX.push(['SevenPairs',a]);if(a!=='Orphans')EX.push(['Orphans',a]);});
+['MixFlush','AllFlush','AllHonors','AllTerm','MixTerm','Pair28'].forEach(function(a){EX.push(['Orphans',a]);});
+function clash(a,b){for(var i=0;i<EX.length;i++)if((EX[i][0]===a&&EX[i][1]===b)||(EX[i][0]===b&&EX[i][1]===a))return true;return false;}
+function J(sel){return Math.max(0,Math.min(4,+sel._J||0));}
+function analyze(sel,by){
+  var locked={},max={};
+  FANS.forEach(function(f){
+    max[f.id]=f.max||1;
+    if(f.win==='zimo'&&by!=='zimo'){locked[f.id]='Only with Zi Mo';return;}
+    if(f.need&&J(sel)<f.need){locked[f.id]='Needs '+f.need+' jokers in the hand';return;}
+    if(f.id==='NoFlHon'&&((+sel._RF||0)+(+sel._BF||0))>0){locked[f.id]='Not with flowers';return;}
+    Object.keys(sel).forEach(function(k){if(k.charAt(0)!=='_'&&sel[k]>0&&k!==f.id&&clash(k,f.id))locked[f.id]='Does not go with '+BY[k].name;});
+  });
+  return {locked:locked,max:max};
+}
+function toggle(sel,id,by){
+  var f=BY[id];if(!f)return {sel:sel};var out=Object.assign({},sel),n=out[id]||0;
+  if(n>=(f.max||1)){delete out[id];return {sel:out};}
+  var an=analyze(sel,by);if(an.locked[id])return {why:an.locked[id]};
+  out[id]=n+1;return {sel:out};
+}
+// steppers and switches: jokers, flowers
+function setv(sel,k,v,by){
+  var out=Object.assign({},sel),lim={_J:4,_RF:4,_BF:4,_SR:1,_SB:1}[k];if(lim==null)return out;
+  v=Math.max(0,Math.min(lim,v));if(v)out[k]=v;else delete out[k];
+  if(!out._RF)delete out._SR;if(!out._BF)delete out._SB;
+  if((out._RF||0)+(out._BF||0))delete out.NoFlHon;
+  FANS.forEach(function(f){if(f.need&&J(out)<f.need)delete out[f.id];});
+  return out;
+}
+function sanitize(sel,by){var out={};['_J','_RF','_BF','_SR','_SB'].forEach(function(k){if(sel&&sel[k])out=setv(out,k,+sel[k]);});Object.keys(sel||{}).forEach(function(id){if(BY[id]){var r=toggle(out,id,by);if(!r.why){out=r.sel;if(sel[id]>1&&BY[id].max>1)out[id]=Math.min(BY[id].max,sel[id]);}}});return out;}
+function total(sel,min){
+  var counted=[],t=0,j=J(sel),big=false;
+  function add(id,label,count,p){if(!p)return;t+=p;counted.push({id:id,label:label,count:count,p:p});}
+  FANS.forEach(function(f){var n=sel[f.id]||0;if(!n||f.grp===4)return;if(f.grp===1)big=true;add(f.id,f.name,n,(f.pn&&!j?f.pn:f.pts)*n);});
+  if(sel.FourJokers)add('FourJokers','Four Jokers',1,10);
+  else{var used=(sel.JokerPair?2:0)+(sel.JokerTrio?3:0),one=Math.max(0,j-used);
+    if(sel.JokerPair)add('JokerPair','Joker Pair',1,10);if(sel.JokerTrio)add('JokerTrio','Joker Trio',1,20);if(one)add(null,'Joker',one,one);}
+  if(!j&&!big)add(null,'No Joker',1,2);
+  var rf=+sel._RF||0,bf=+sel._BF||0,seat=0;
+  if(rf===4&&bf===4)add(null,'Eight Flowers',1,10);
+  else{
+    if(rf===4)add(null,'Four Red Flowers',1,7);else{if(rf)add(null,'Red Flower',rf,rf);if(sel._SR)seat++;}
+    if(bf===4)add(null,'Four Black Flowers',1,3);else if(sel._SB)seat++;
+    if(seat)add(null,'Flower of Your Seat',seat,seat);
+  }
+  return {counted:counted,total:t,valid:t>=(min||0)};
+}
+return {FANS:FANS,BY:BY,GROUPS:GROUPS,analyze:analyze,toggle:toggle,setv:setv,sanitize:sanitize,total:total};
+})();
+window.P8R=P8R;
+</script>
+<script>
+// Poin 108, Pick Tiles: from the tiles of a winning hand to the patterns of P8R. Jokers are wild: every copy of the joker tile in the hand
+// (the tile after the indicator) and the flower jokers. The hand is read every way it can be split, and the way worth most is suggested.
+// Tiles 0-26 suited (9 each), 27-30 East South West North, 31 Red dragon, 32 Green dragon, 33 White dragon.
+var P8T=(function(){
+function jokerOf(ind){if(ind==null||ind<0)return null;if(ind<27)return ind-ind%9+(ind%9+1)%9;if(ind<31)return 27+(ind-27+1)%4;return 31+(ind-31+1)%3;}
+function suit(t){return t<27?Math.floor(t/9):-1;}
+function rank(t){return t<27?t%9+1:0;}
+function term(t){return t<27&&(t%9===0||t%9===8);}
+// all ways to split the concealed tiles (counts c, j jokers) into `need` sets and one pair
+function splits(c,j,need,pair,acc,out){
+  if(out.length>400)return;
+  var i=0;while(i<34&&!c[i])i++;
+  if(i===34){
+    var left=j-(pair?0:2);if(left<0||left!==need*3)return;
+    var g=acc.slice();for(var k=0;k<need;k++)g.push({t:'trip',tile:null,wild:true});if(!pair)g.push({t:'pair',tile:null,wild:true});out.push(g);return;
+  }
+  // a set of three alike
+  if(need>0){var n=Math.min(c[i],3),jk=3-n;if(jk<=j){c[i]-=n;acc.push({t:'trip',tile:i,jk:jk});splits(c,j-jk,need-1,pair,acc,out);acc.pop();c[i]+=n;}}
+  // the pair
+  if(!pair){var n2=Math.min(c[i],2),jk2=2-n2;if(jk2<=j){c[i]-=n2;acc.push({t:'pair',tile:i,jk:jk2});splits(c,j-jk2,need,true,acc,out);acc.pop();c[i]+=n2;}}
+  // a run: tile i is its lowest natural tile, the places below it are jokers
+  if(need>0&&i<27)for(var s=i-2;s<=i;s++){
+    if(s<0||suit(s)!==suit(i)||s%9>6)continue;
+    var use=[],jk3=0,ok=true;
+    for(var p=s;p<s+3;p++){if(p<i)jk3++;else if(c[p]>0)use.push(p);else jk3++;}
+    if(use.indexOf(i)<0||jk3>j||!ok)continue;
+    use.forEach(function(p){c[p]--;});acc.push({t:'seq',tile:s,jk:jk3});splits(c,j-jk3,need-1,pair,acc,out);acc.pop();use.forEach(function(p){c[p]++;});
+  }
+}
+// the patterns of one reading of the hand
+function readHand(groups,info){
+  var sel={},sets=groups.filter(function(g){return g.t!=='pair';}),pair=groups.filter(function(g){return g.t==='pair';})[0];
+  var tiles=[];groups.forEach(function(g){if(g.wild)return;if(g.t==='seq')tiles.push(g.tile,g.tile+1,g.tile+2);else tiles.push(g.tile);});
+  var hon=tiles.some(function(t){return t>=27;}),suits={};tiles.forEach(function(t){if(t<27)suits[suit(t)]=1;});var ns=Object.keys(suits).length;
+  var trips=sets.filter(function(g){return g.t==='trip'||g.t==='quad';});
+  var setOf=function(t){return trips.filter(function(g){return g.tile===t;}).length;};
+  var dragonSets=trips.filter(function(g){return g.tile>=31;}).length,windSets=trips.filter(function(g){return g.tile>=27&&g.tile<31;}).length;
+  if(sets.every(function(g){return g.t==='seq';})&&!tiles.some(function(t){return t>=31||t===27+info.seat||t===27+info.round;}))sel.AllSeq=1;
+  if(trips.length===4)sel.AllTrip=1;
+  if(ns===1&&hon)sel.MixFlush=1;
+  if(ns===1&&!hon&&tiles.length)sel.AllFlush=1;
+  [0,9,18].forEach(function(b){if([0,3,6].every(function(o){return sets.some(function(g){return g.t==='seq'&&g.tile===b+o;});}))sel.PureSeq=1;});
+  if(tiles.length&&tiles.every(function(t){return t>=27||term(t);})&&!sets.some(function(g){return g.t==='seq';})){if(hon&&tiles.some(term))sel.MixTerm=1;if(!hon)sel.AllTerm=1;}
+  if(tiles.length&&tiles.every(function(t){return t>=27;}))sel.AllHonors=1;
+  if(dragonSets===2&&pair&&pair.tile>=31)sel.Small3D=1;if(dragonSets===3)sel.Big3D=1;
+  if(windSets===3&&pair&&pair.tile>=27&&pair.tile<31)sel.Small4W=1;if(windSets===4)sel.Big4W=1;
+  if(sets.filter(function(g){return g.t==='quad';}).length===4)sel.AllQuads=1;
+  if(setOf(31))sel.RedD=1;var od=setOf(32)+setOf(33);if(od)sel.OtherD=od;
+  if(setOf(27+info.round))sel.RoundW=1;if(setOf(27+info.seat))sel.SeatW=1;
+  if(pair&&!pair.wild&&pair.tile<27&&(rank(pair.tile)===2||rank(pair.tile)===8))sel.Pair28=1;
+  if(pair&&pair.wild)sel.JokerPair=1;if(sets.some(function(g){return g.wild;}))sel.JokerTrio=1;
+  if(!hon&&!info.fl)sel.NoFlHon=1;
+  return sel;
+}
+function special(c,j,info){
+  var out=[],n=0,i;for(i=0;i<34;i++)n+=c[i];
+  // seven pairs: pairs of the tiles held, the odd ones matched with a joker, the jokers left in pairs
+  var singles=0;for(i=0;i<34;i++)singles+=c[i]%2;
+  if(singles<=j&&(j-singles)%2===0){var s={SevenPairs:1},hon=false,suits={};for(i=0;i<34;i++)if(c[i]){if(i>=27)hon=true;else suits[suit(i)]=1;}
+    var ns=Object.keys(suits).length;if(ns===1&&!hon)s.AllFlush=1;if(ns===1&&hon)s.MixFlush=1;if(j-singles>=2)s.JokerPair=1;if(!hon&&!info.fl)s.NoFlHon=1;
+    var all=[];for(i=0;i<34;i++)if(c[i])all.push(i);if(all.length&&all.every(function(t){return t>=27||term(t);})){if(hon&&all.some(term))s.MixTerm=1;if(!hon)s.AllTerm=1;}if(all.length&&all.every(function(t){return t>=27;}))s.AllHonors=1;
+    out.push(s);}
+  // thirteen orphans: one of each terminal and honor, one of them twice
+  var OR=[0,8,9,17,18,26,27,28,29,30,31,32,33],miss=0,extra=0,other=0;for(i=0;i<34;i++){if(OR.indexOf(i)>=0){if(!c[i])miss++;else extra+=c[i]-1;}else other+=c[i];}
+  if(!other&&extra<=1&&miss+(1-extra)===j)out.push({Orphans:1});
+  // nine gates: one suit, 1112345678999 and one more of the suit
+  [0,9,18].forEach(function(b){var o=0,need=0,k;for(k=0;k<34;k++)if(c[k]&&(k<b||k>=b+9))o++;if(o)return;var want=[3,1,1,1,1,1,1,1,3];for(k=0;k<9;k++)need+=Math.max(0,want[k]-c[b+k]);if(need<=j&&n+j===14)out.push({NineGates:1});});
+  return out;
+}
+var ORDER=null;
+// the sel worth most among all the readings, kept clear of patterns that do not go together (the bigger one stays)
+function bestOf(cands,base,min){
+  if(!ORDER)ORDER=P8R.FANS.slice().sort(function(a,b){return (b.pn||b.pts)-(a.pn||a.pts);});
+  var best=null;
+  cands.forEach(function(s){
+    var sel=Object.assign({},base);
+    ORDER.forEach(function(f){if(!s[f.id])return;for(var k=0;k<s[f.id];k++){var r=P8R.toggle(sel,f.id,base._by);if(r.why)break;sel=r.sel;}});
+    var t=P8R.total(sel,min);if(!best||t.total>best.total)best={sel:sel,total:t.total,counted:t.counted,valid:t.valid};
+  });
+  return best;
+}
+// inp: {hand:[tiles], melds:[{type,tile,concealed}], joker: tile or null, fj: flower jokers, by, seat, round, rf, bf, sr, sb, min}
+function analyze(inp){
+  var jt=inp.joker,c=new Array(34).fill(0),j=+inp.fj||0;
+  inp.hand.forEach(function(t){if(t===jt)j++;else c[t]++;});
+  var info={seat:inp.seat,round:inp.round,fl:(inp.rf||0)+(inp.bf||0)};
+  var base={_by:inp.by};if(j)base._J=Math.min(4,j);if(inp.rf)base._RF=inp.rf;if(inp.bf)base._BF=inp.bf;if(inp.sr)base._SR=1;if(inp.sb)base._SB=1;
+  var closed=inp.melds.every(function(m){return m.concealed;});
+  var common={};if(inp.by==='zimo')common.SelfDrawn=1;if(closed)common.Closed=1;if(closed&&inp.by==='zimo')common.PureWall=1;
+  var melds=inp.melds.map(function(m){return {t:m.type==='chi'?'seq':m.type==='pong'?'trip':'quad',tile:m.tile};});
+  var cands=[],sp=[];splits(c.slice(),j,4-melds.length,false,[],sp);
+  sp.forEach(function(g){cands.push(Object.assign({},common,readHand(melds.concat(g),info)));});
+  if(!melds.length)special(c,j,info).forEach(function(s){cands.push(Object.assign({},common,s));});
+  if(j>=4)cands.push(Object.assign({FourJokers:1},inp.by==='zimo'?{SelfDrawn:1}:{}));
+  delete base._by;var b2=Object.assign({},base);b2._by=inp.by;
+  if(!cands.length)return null;
+  var r=bestOf(cands,b2,inp.min);if(r){delete r.sel._by;}
+  return r;
+}
+return {analyze:analyze,jokerOf:jokerOf};
+})();
+window.P8T=P8T;
+</script>
+<script>
 // Hands saved earlier carry the old pattern name "Robbing the Kong": it is shown with the new name, Robbing a Kong.
 var PAT_ALIAS = { 'Robbing the Kong': 'Robbing a Kong' };
 function patName(l) { return PAT_ALIAS[l] || l; }
@@ -1262,17 +1467,28 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     return {rows:rows,start:RO.start,len:RO.len,done:rp.done,hands:live.length,wind:last?last.wind:0,
       label:rp.done?'Final result':live.length?'After '+ROUNDS[last.wind].en+' '+(last.round%4+1):'Not started',deposits:rp.deposits};
   }
+  // Poin 108: the round result for the story card, in place order (tie-break of the rules), with what made each score
+  function p8Result(){
+    var cfg=modeConfig(),rp=replay(game.events,cfg),o=TBTRules.p108Order(rp.hands),live=rp.hands.filter(function(h){return !h.late;});
+    var games=live.filter(function(h){return h.kind!=='false'&&h.kind!=='invalid';}).length,last=live[live.length-1];
+    var rows=[0,1,2,3].map(function(i){
+      var zm=0,hu=0,q=0,pen=0;live.forEach(function(h){var ev=game.events[h.i];if(h.winners.indexOf(i)>=0){if(h.kind==='zimo')zm++;else hu++;}var a=ev.quads&&ev.quads[i];if(a)q+=(a[0]||0)+(a[1]||0);if(h.kind==='false'&&ev.who===i)pen++;if(ev.pen&&ev.pen[i])pen+=ev.pen[i];});
+      return {i:i,name:clean(viewNames()[i])||('Player '+(i+1)),place:o.place[i]-1,total:o.totals[i],zm:zm,hu:hu,q:q,pen:pen};
+    }).sort(function(a,b){return a.place-b.place||a.i-b.i;});
+    return {rows:rows,p8:true,done:rp.done,hands:live.length,wind:last?last.wind:0,label:rp.done?'Final result':games?'After game '+games+' of 8':'Not started',min:cfg.minPoint};
+  }
   function riiPts(n){return (n<0?'−':'')+String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');}
   function riiSc(v){v=Math.round(v*10)/10;return (v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(1);}
   function drawRiichi(t){
-    var R=riiResult(),isStory=state.format==='story',cx=W/2,mx=90,gridW=W-mx*2,rd=ROUNDS[R.wind]||ROUNDS[0];
+    var R=isP8()?p8Result():riiResult(),isStory=state.format==='story',cx=W/2,mx=90,gridW=W-mx*2,rd=ROUNDS[R.wind]||ROUNDS[0];
+    var sc=R.p8?function(v){return String(Math.round(v));}:riiSc;
     background(t,rd,false);
     ctx.textBaseline='alphabetic';ctx.textAlign='left';spacing(0);
     var TOP=isStory?256:64,tH=isStory?204:132,footLh=56,FOOT_TOP=isStory?1468:H-(footLh+58+56);
     // header: logo, title, date / time, and what the card shows
     var tW=tH*ASPECT.logo;img('logo',mx+tW/2,TOP,tH);
     var tx=mx+tW+(isStory?44:34),tmax=W-mx-tx,title=clean(state.title)||'Mahjong night',sub=clean(state.sub);
-    var what=(R.len==='east'?'East only':'East-South')+'   \u00b7   '+R.label;
+    var what=R.p8?'Poin 108   \u00b7   '+R.label:(R.len==='east'?'East only':'East-South')+'   \u00b7   '+R.label;
     if(isStory){
       fit(title,tmax,900,PLAY,TITLE,38);ctx.fillStyle=t.text;ctx.fillText(title,tx,TOP+69);
       var ry=TOP+134;
@@ -1302,11 +1518,13 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       // name and the parts of the score
       ctx.textBaseline='alphabetic';ctx.textAlign='left';
       fit(r.name,W-mx-scoreW-nx,700,PLAY,isStory?46:38,24);ctx.fillStyle=t.text;ctx.fillText(r.name,nx,mid-(isStory?6:4));
-      var parts=[riiPts(r.pts),'uma '+riiSc(r.uma)];if(r.oka)parts.push('oka '+riiSc(r.oka));if(r.ch)parts.push('chombo '+riiSc(r.ch));
+      var parts;
+      if(R.p8){parts=[];if(r.zm)parts.push(r.zm+' Zi Mo');if(r.hu)parts.push(r.hu+' Hu');if(r.q)parts.push(r.q+' kong'+(r.q>1?'s':''));if(r.pen)parts.push(r.pen+' penalt'+(r.pen>1?'ies':'y'));if(!parts.length)parts.push('No win');}
+      else{parts=[riiPts(r.pts),'uma '+riiSc(r.uma)];if(r.oka)parts.push('oka '+riiSc(r.oka));if(r.ch)parts.push('chombo '+riiSc(r.ch));}
       fit(parts.join('  ·  '),W-mx-scoreW-nx,400,INTER,isStory?28:24,18);ctx.fillStyle=t.muted;ctx.fillText(parts.join('  ·  '),nx,mid+(isStory?40:32));
       // hanchan score
       ctx.textAlign='right';ctx.textBaseline='middle';ctx.font='900 '+(isStory?62:50)+'px '+PLAY;
-      ctx.fillStyle=first?t.accent:t.text;ctx.fillText(riiSc(r.total),W-mx,mid+2);
+      ctx.fillStyle=first?t.accent:t.text;ctx.fillText(sc(r.total),W-mx,mid+2);
     });
     var yb=y+headH+rowH*4;hline(mx,W-mx,yb,t.text,2.5,.95);
     // the winner
@@ -1318,7 +1536,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       crown(cx,yS,cw,t.accent);
       var wn=joinNames(top.map(function(r){return r.name;}));
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=t.text;fit(wn,gridW,700,PLAY,S,20);ctx.fillText(wn,cx,yS+no+lo);
-      ctx.font=sans(400);ctx.fillStyle=t.muted;ctx.fillText((top.length>1?'Tied on ':(R.done?'Wins with ':'Leads with '))+riiSc(top[0].total),cx,yS+no+lo+lo2);
+      ctx.font=sans(400);ctx.fillStyle=t.muted;ctx.fillText((top.length>1?'Tied on ':(R.done?'Wins with ':'Leads with '))+sc(top[0].total),cx,yS+no+lo+lo2);
     }
     // footer, as on the other cards
     var ft=clean(state.footer),tg=clean(state.tagline);
@@ -1340,14 +1558,15 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var hide=[$('rchips').closest('.card'),$('rounds').closest('.card'),$('names').closest('.card'),$('handsEditor').closest('.card'),$('seat').closest('.field')];
     hide.forEach(function(el){if(el)el.hidden=on;});
     $('riiStoryCard').hidden=!on;
-    var ld=document.querySelector('#tab-story .lede');if(ld){if(!ld.dataset.tbt)ld.dataset.tbt=ld.textContent;ld.textContent=on?'The hanchan result of your Riichi game, ready to share. Pick a style and a format, then save the image.':ld.dataset.tbt;}
+    var ld=document.querySelector('#tab-story .lede');if(ld){if(!ld.dataset.tbt)ld.dataset.tbt=ld.textContent;ld.textContent=on?(isP8()?'The result of your Poin 108 round, ready to share. Pick a style and a format, then save the image.':'The hanchan result of your Riichi game, ready to share. Pick a style and a format, then save the image.'):ld.dataset.tbt;}
+    var rc=$('riiStoryCard');if(rc&&on){rc.querySelector('h2').textContent=isP8()?'Round result':'Hanchan result';rc.querySelector('p').textContent=isP8()?'The four players in place order with their score over the 8 games. A level score goes to the most games won, then to the fewest winning tiles given. Before the last game it shows the scores as they stand.':'The final table of your Riichi game: place, points, uma, oka and chombo, and the hanchan score. Before the last hand it shows the scores as they stand.';}
   }
   function riiStoryEnter(){state.title=game.title;state.sub=game.date;$('title').value=state.title;$('sub').value=state.sub;refresh();}
 
   function draw(){
     applyFormat();
     var t=THEMES[state.theme]||THEMES.forest;
-    if(isRii()){drawRiichi(t);return;}
+    if(isRii()||isP8()){drawRiichi(t);return;}
     var st=stats(),names=st.names,rows=st.rows,totals=st.totals,winners=st.winners;
     var rd=ROUNDS[state.round]||ROUNDS[0];
     var isOv=state.round===4;
@@ -1814,7 +2033,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     $('hint').hidden=st.rows.length<=(state.format==='story'?12:8);
     var isOverall=state.round===4;
     $('handsEditor').hidden=isOverall;
-    riiStoryUi(isRii());
+    riiStoryUi(isRii()||isP8());
     $('overallNote').hidden=!isOverall;
     labelInputs();
     markWinners();
@@ -2165,15 +2384,17 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var rows=[rs.picker==='none'?['To win','Any complete hand']:['Minimum to win',unitWord(cfg,cfg.minPoint)]];
     if(rs.pay==='riichi'){var RO=cfg.riichi;rows=[['Rules','WRC 2025'],['Starting score',RO.start===25000?'25.000 (return 30.000, oka +20)':'30.000 (no oka)'],['Length',RO.len==='east'?'East only':'East-South'],['Red fives',RO.aka?'On':'Off'],
       ['Uma','+15 / +5 / \u22125 / \u221215'],['Honba','300 (100 each on tsumo)'],['Draw','3.000 noten payment'],['Chombo','Hand re-dealt, \u221230']];}
+    if(rs.pay==='p108')rows=[['Rules','PB ORAMA, Poin 108'],['Minimum to win',cfg.minPoint?cfg.minPoint+' points':'None'],['Length','8 games, East then South'],['Dealer','Moves on every game'],
+      ['Zi Mo','points \u00d7 8 for the winner'],['Hu','points \u00d7 6 for the winner, \u00d7 1 each for the two who did not discard'],['Kongs','+6 concealed, +3 open, won or not'],['Penalty','+5 to each other player'],['Level score','most games won, then the fewest winning tiles given']];
     if(rs.pay==='flat')rows.push(['Every win','pays '+cfg.value(0)]);
     if(cfg.basePoint)rows.push(['Base point',String(cfg.basePoint)]);
     if(cfg.limit&&rs.pay!=='same'&&rs.pay!=='flat')rows.push(['Limit',unitWord(cfg,cfg.limit)+', pays '+cfg.value(cfg.limit)]);
     if(rs.pay==='double')rows.push(['Payout','doubles every '+(cfg.unit==='fan'?'fan':'point')]);
-    if(rs.pay!=='riichi'){rows.push(['Dealer',streakWord(cfg)]);}
+    if(rs.pay!=='riichi'&&rs.pay!=='p108'){rows.push(['Dealer',streakWord(cfg)]);}
     if(rs.seat==='host')rows.push(['Seat rotation',onoff(cfg.seatRotation)]);
     if(rs.hostSets||rs.deadwall)rows.push(['Non-replenishing deadwall',onoff(cfg.deadwall)]);
     if(rs.start){rows.push(['Starting score',game.useStart?String(game.start):'Not used']);rows.push(['Bankrupt',onoff(cfg.bankrupt)]);}
-    if(rs.pay!=='riichi'){rows.push(['Invalid win',penWord(cfg,'invalid')]);rows.push(['False win',penWord(cfg,'false')]);}
+    if(rs.pay!=='riichi'&&rs.pay!=='p108'){rows.push(['Invalid win',penWord(cfg,'invalid')]);rows.push(['False win',penWord(cfg,'false')]);}
     var h='<div class="rhead"><b>Game rules</b><span class="pill">'+esc(label)+'</span></div><div class="rules">';
     rows.forEach(function(x){h+='<div><div class="k">'+x[0]+'</div><div class="v">'+esc(x[1])+'</div></div>';});
     h+='</div>';
@@ -2181,7 +2402,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var fam=modeFamily(game.mode||'casual');document.querySelectorAll('.rhead .pill').forEach(function(p){p.dataset.fam=fam;});var gst=$('gstatus');if(gst)gst.dataset.fam=fam;
     var gsTag=$('gsTag'),gsSub=$('gsSub');
     if(gsTag&&gsSub){
-      var facts=rs.pay==='riichi'?[(cfg.riichi.len==='east'?'East only':'East-South'),'Start '+(cfg.riichi.start===25000?'25.000':'30.000')]:rs.pay==='flat'?['Win '+cfg.value(0),'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)]:cfg.basePoint?['Base '+cfg.basePoint,'Min '+cfg.minPoint]:(cfg.limit&&cfg.unit==='fan')?['Min '+cfg.minPoint+' fan','Limit '+cfg.value(cfg.limit)]:['Min '+cfg.minPoint,'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)],flags=[];
+      var facts=rs.pay==='p108'?['8 games',cfg.minPoint?'Min '+cfg.minPoint:'No minimum']:rs.pay==='riichi'?[(cfg.riichi.len==='east'?'East only':'East-South'),'Start '+(cfg.riichi.start===25000?'25.000':'30.000')]:rs.pay==='flat'?['Win '+cfg.value(0),'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)]:cfg.basePoint?['Base '+cfg.basePoint,'Min '+cfg.minPoint]:(cfg.limit&&cfg.unit==='fan')?['Min '+cfg.minPoint+' fan','Limit '+cfg.value(cfg.limit)]:['Min '+cfg.minPoint,'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)],flags=[];
       if(cfg.seatRotation)flags.push('Rotation');
       if(cfg.deadwall)flags.push('Deadwall');
       if(rs.start&&game.useStart)flags.push('Start '+game.start);
@@ -2336,7 +2557,8 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var ns=[0,1,2,3].map(gname);
     var w,ch='';
     ch+='<button type="button" class="chip" data-rk="4" aria-pressed="'+(rkView===4)+'"><span class="han">\u724C</span> Overall</button>';
-    for(w=0;w<4;w++)ch+='<button type="button" class="chip" data-rk="'+w+'" aria-pressed="'+(rkView===w)+'"><span class="han">'+ROUNDS[w].h+'</span> '+ROUNDS[w].en+'</button>';
+    var p8=isP8();if(p8&&rkView>1&&rkView<4)rkView=4;
+    for(w=0;w<(p8?2:4);w++)ch+='<button type="button" class="chip" data-rk="'+w+'" aria-pressed="'+(rkView===w)+'"><span class="han">'+ROUNDS[w].h+'</span> '+ROUNDS[w].en+'</button>';
     chips.innerHTML=ch;
     // Only a hu, a zimo or a double/triple hu is a win. Draws, invalid and false wins are not.
     function winnersOf(h){
@@ -2350,7 +2572,8 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     views.forEach(function(wd){rp.hands.filter(function(h){return h.wind===wd&&!h.late;}).forEach(function(h){hs.push(h);});});
     // A hand is any recorded hand (hu, zimo, double/triple hu, draw, invalid or false win). Statistics follow the tab:
     // the whole game on Overall, only that wind round's hands on East, South, West and North.
-    var played=hs.length,net=[0,0,0,0],won=[0,0,0,0],ptsSum=[0,0,0,0],best=[null,null,null,null],zimo=[0,0,0,0],deal=[0,0,0,0];
+    if(p8)hs=hs.filter(function(h){return h.kind!=='false'&&h.kind!=='invalid';}).concat(p8?rp.hands.filter(function(h){return (h.kind==='false'||h.kind==='invalid')&&!h.late&&views.indexOf(h.wind)>=0;}):[]);
+    var played=p8?hs.filter(function(h){return h.kind!=='false'&&h.kind!=='invalid';}).length:hs.length,net=[0,0,0,0],won=[0,0,0,0],ptsSum=[0,0,0,0],best=[null,null,null,null],zimo=[0,0,0,0],deal=[0,0,0,0];
     hs.forEach(function(h){
       var ev=(game.events||[])[h.i]||{};
       h.deltas.forEach(function(v,i){net[i]+=v;});
@@ -2364,13 +2587,13 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     });
     function stat(k,v){return '<div><div class="k">'+k+'</div><div class="v">'+v+'</div></div>';}
     var rows=ns.map(function(name,i){return {i:i,n:name,val:Math.round(net[i]*100)/100,won:won[i],rate:played?Math.round(won[i]/played*100):0,avg:won[i]?Math.round(ptsSum[i]/won[i]*10)/10:null,best:best[i],zimo:zimo[i],deal:deal[i]};});
-    rows.sort(function(a,b){return b.val-a.val;});
+    rows.sort(function(a,b){return b.val-a.val||(p8?b.won-a.won||a.deal-b.deal:0);});   // Poin 108: a level score goes to the most games won, then the fewest winning tiles given
     var html='';
     rows.forEach(function(x,k){
-      x.rank=(k>0&&rows[k-1].val===x.val)?rows[k-1].rank:k+1;
+      var pr=rows[k-1];x.rank=(k>0&&pr.val===x.val&&(!p8||(pr.won===x.won&&pr.deal===x.deal)))?pr.rank:k+1;
       var open=rkOpen===x.i;
-      html+='<div class="rk'+(x.rank===1?' first':'')+(open?' open':'')+'" data-seat="'+x.i+'" role="button" tabindex="0" aria-expanded="'+open+'"><div class="rn">'+x.rank+'</div><div class="rm"><div class="rname">'+esc(x.n)+'</div><div class="rsub">'+x.won+' of '+played+(played===1?' hand':' hands')+' won<span class="cv" aria-hidden="true">'+(open?'\u25B4':'\u25BE')+'</span></div></div><div class="rv'+(x.val<0?' neg':'')+'">'+sgn(x.val)+'</div>'
-        +(open?'<div class="rkmore"><div class="rkgrid">'+stat('Win rate',x.rate+'%')+stat('Avg points / win',x.avg===null?'-':x.avg+'<span class="u"> pts</span>')+stat('Best hand',x.best===null?'-':sgn(x.best))+stat('Self-draws',x.zimo)+stat('Deal-ins',x.deal)+'</div></div>':'')
+      html+='<div class="rk'+(x.rank===1?' first':'')+(open?' open':'')+'" data-seat="'+x.i+'" role="button" tabindex="0" aria-expanded="'+open+'"><div class="rn">'+x.rank+'</div><div class="rm"><div class="rname">'+esc(x.n)+'</div><div class="rsub">'+x.won+' of '+played+(p8?(played===1?' game':' games'):(played===1?' hand':' hands'))+' won<span class="cv" aria-hidden="true">'+(open?'\u25B4':'\u25BE')+'</span></div></div><div class="rv'+(x.val<0?' neg':'')+'">'+sgn(x.val)+'</div>'
+        +(open?'<div class="rkmore"><div class="rkgrid">'+stat('Win rate',x.rate+'%')+stat('Avg points / win',x.avg===null?'-':x.avg+'<span class="u"> pts</span>')+stat(p8?'Best game':'Best hand',x.best===null?'-':sgn(x.best))+stat('Self-draws',x.zimo)+stat('Deal-ins',x.deal)+'</div></div>':'')
         +'</div>';
     });
     box.innerHTML=played?html:'<p class="hint">'+(rkView===4?'No hands recorded yet.':'No hands in this wind round yet.')+'</p>';
@@ -2390,6 +2613,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   });
   $('rkStory').addEventListener('click',function(){
     showTab('story');
+    if(isRii()||isP8())return;
     var rp=replay(game.events,modeConfig());
     if(rp.hands.length){loadRound(rkView<4&&rp.hands.some(function(h){return h.wind===rkView;})?rkView:rp.hands[rp.hands.length-1].wind);}
   });
@@ -2423,7 +2647,19 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   window.sbLimit=function(){return modeConfig().limit||99;};
   window.sbHu=function(n){var c=modeConfig(),m=c.rs.hu.disc,v=c.value(n);return (m===2?'double':'\u00d7'+m)+' ('+(m*v)+')';};
   function isRii(){return modeConfig().rs.pay==='riichi';}
-  function kindsFor(){var ok=TBTRules.kinds(modeConfig().rs),rii=isRii();return KINDS.filter(function(k){return ok.indexOf(k[0])>=0;}).map(function(k){return rii&&k[0]==='hu'?['hu','Ron']:rii&&k[0]==='zimo'?['zimo','Tsumo']:k;});}
+  function isP8(){return modeConfig().rs.pay==='p108';}
+  function kindsFor(){var ok=TBTRules.kinds(modeConfig().rs),rii=isRii(),p8=isP8();return KINDS.filter(function(k){return ok.indexOf(k[0])>=0;}).map(function(k){return rii&&k[0]==='hu'?['hu','Ron']:rii&&k[0]==='zimo'?['zimo','Tsumo']:p8&&k[0]==='false'?['false','Penalty']:k;});}
+  // Poin 108: what a game was, in words (the kongs that scored at once, and the penalty)
+  function p8Quads(q){var t=[];Object.keys(q||{}).forEach(function(k){var a=q[k]||[];if(a[0])t.push(gname(+k)+' '+a[0]+' concealed kong'+(a[0]>1?'s':''));if(a[1])t.push(gname(+k)+' '+a[1]+' open kong'+(a[1]>1?'s':''));});return t.length?' \u00b7 Kongs: '+t.join(', '):'';}
+  function p8Desc(ev){
+    var t='',p=ev.pts&&ev.winner!=null?num(ev.pts[ev.winner]):0;
+    if(ev.kind==='hu')t=gname(ev.winner)+' Hu off '+gname(ev.disc)+', '+ptsWord(p)+' \u00d7 6';
+    else if(ev.kind==='zimo')t=gname(ev.winner)+' Zi Mo, '+ptsWord(p)+' \u00d7 8';
+    else if(ev.kind==='draw')t='Draw, the wall ran out';
+    else if(ev.kind==='false'||ev.kind==='invalid')return 'Penalty on '+gname(ev.who)+': +5 to each other player, the game goes on';
+    var pn=[];Object.keys(ev.pen||{}).forEach(function(k){pn.push(gname(+k)+(ev.pen[k]>1?' \u00d7'+ev.pen[k]:''));});
+    return t+p8Quads(ev.quads)+(pn.length?' \u00b7 Penalty: '+pn.join(', ')+' (+5 to each other player)':'');
+  }
   function scoreEvent(ev,dealer,cfg){
     var r=TBTRules.scoreEvent(ev,dealer,cfg),desc='',fan=cfg.unit==='fan';
     function amt(w){var n=num(ev.pts&&ev.pts[w]);return fan?n+' fan':cfg.basePoint?String(r.d[w]):ptsWord(ev.pts[w]);}
@@ -2444,7 +2680,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   // South, West and North. With seat rotation off, every round just reuses row 0.
   var SEAT_ORDER=[[0,1,2,3],[1,0,3,2],[2,3,1,0],[3,2,0,1]];
   function seatAt(wind,turn,seatRotation){return seatRotation?SEAT_ORDER[wind][turn]:turn;}
-  function replay(events,cfg){var rp=TBTRules.replay(events,cfg),rii=cfg.rs.pay==='riichi';rp.hands.forEach(function(h){var ev=events[h.i];h.desc=rii?riiDesc(ev,h):scoreEvent(ev,h.dealer,cfg).desc;});return rp;}
+  function replay(events,cfg){var rp=TBTRules.replay(events,cfg),rii=cfg.rs.pay==='riichi',p8=cfg.rs.pay==='p108';rp.hands.forEach(function(h){var ev=events[h.i];h.desc=rii?riiDesc(ev,h):p8?p8Desc(ev):scoreEvent(ev,h.dealer,cfg).desc;});return rp;}
   // Riichi: what a hand was worth in words (han and fu, or the limit name)
   function riiValue(hf){hf=hf||{};var yk=+hf.yk||0,han=+hf.han||0,fu=+hf.fu||0,lim=TBTRules.riichiLimit(han,fu,yk);if(yk)return lim;return han+' han'+(han<5?' '+fu+' fu':'')+(lim?', '+lim:'');}
   // a hand's score changes as players see them: counted from the board after the riichi sticks of the hand went down
@@ -2480,13 +2716,14 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     return (order.indexOf(player)-order.indexOf(row.dealer)+4)%4;
   };
   function gOverall(rp,w){
-    if(rp.chombo)return gTotals(rp);
+    if(rp.chombo||isP8())return gTotals(rp);
     var o=[0,0,0,0];
     rp.hands.forEach(function(h){if(h.wind>w)return;h.deltas.forEach(function(v,i){o[i]+=v;});});
     return o;
   }
   function gTotals(rp){
     if(rp.chombo){var s0=modeConfig().riichi.start,t0=[s0,s0,s0,s0];rp.hands.forEach(function(h){if(!h.late)h.deltas.forEach(function(v,i){t0[i]+=v;});});return t0;}   // riichi: one score for the whole game
+    if(isP8()){var t8=[0,0,0,0];rp.hands.forEach(function(h){if(!h.late)h.deltas.forEach(function(v,i){t8[i]+=v;});});return t8;}   // Poin 108: one score for the whole round of 8 games
     // scores reset to the starting score at the beginning of every wind round
     var b=game.useStart?num(game.start):0,t=[b,b,b,b];
     rp.hands.forEach(function(h){if(h.wind!==rp.wind)return;h.deltas.forEach(function(v,i){t[i]+=v;});});
@@ -2495,7 +2732,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
 
   /* entry form state */
   var f,editIdx=-1,insIdx=-1;   // insIdx: a new hand is being put in front of the hand with this number (index), instead of at the end
-  function resetForm(){f={kind:'',winner:-1,disc:-1,winners:[],pts:{},patterns:{},tiles:{},who:-1,tenpai:[],carry:null,hf:{han:0,fu:30,yk:0,pao:-1},riichi:((game&&game.riichiNow)||[]).slice()};editIdx=-1;insIdx=-1;}
+  function resetForm(){f={kind:'',winner:-1,disc:-1,winners:[],pts:{},patterns:{},tiles:{},who:-1,tenpai:[],carry:null,hf:{han:0,fu:30,yk:0,pao:-1},riichi:((game&&game.riichiNow)||[]).slice(),quads:{},pen:{}};editIdx=-1;insIdx=-1;}
   // Riichi ron: with several callers the one nearest after the discarder in turn order wins (head bump)
   function riiRonWinner(){if(f.disc<0||!f.winners.length)return -1;for(var k=1;k<=3;k++){var i=(f.disc+k)%4;if(f.winners.indexOf(i)>=0)return i;}return -1;}
   function riiLive(){return editIdx<0&&insIdx<0;}   // the form is about the hand being played now (not an edit or an insert)
@@ -2545,6 +2782,18 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       return ev;
     }
     if(modeConfig().picker==='none')[0,1,2,3].forEach(function(p){f.pts[p]=1;});   // no patterns: every win counts the same
+    if(isP8()){   // Poin 108: typed or picked points (0 is allowed under Beginner), the kongs of the game, a penalty that does not end it
+      if(k==='false')return f.who<0?null:{kind:'false',who:f.who};
+      if(k==='hu'){if(f.winner<0||f.disc<0||f.pts[f.winner]==null)return null;ev={kind:'hu',winner:f.winner,disc:f.disc,pts:{}};ev.pts[f.winner]=f.pts[f.winner];attachMeta(ev,f.winner);}
+      else if(k==='zimo'){if(f.winner<0||f.pts[f.winner]==null)return null;ev={kind:'zimo',winner:f.winner,pts:{}};ev.pts[f.winner]=f.pts[f.winner];attachMeta(ev,f.winner);}
+      else if(k==='draw')ev={kind:'draw'};
+      else return null;
+      var q8={};Object.keys(f.quads||{}).forEach(function(s8){var a8=f.quads[s8];if(a8&&(a8[0]||a8[1]))q8[s8]=[a8[0]||0,a8[1]||0];});
+      if(Object.keys(q8).length)ev.quads=q8;
+      var p8n={};Object.keys(f.pen||{}).forEach(function(s8){if(f.pen[s8]>0)p8n[s8]=f.pen[s8];});
+      if(Object.keys(p8n).length)ev.pen=p8n;
+      return ev;
+    }
     if(modeConfig().mcr){   // typed points (0 is allowed: it is flagged below the minimum, not refused); a draw carries no tenpai
       if(k==='hu'){
         if(f.winner<0||f.disc<0||f.pts[f.winner]==null)return null;
@@ -2596,6 +2845,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     if(ev.tenpai)f.tenpai=ev.tenpai.slice();
     if(ev.hf)f.hf={han:+ev.hf.han||0,fu:+ev.hf.fu||30,yk:+ev.hf.yk||0,pao:ev.hf.pao>=0?+ev.hf.pao:-1};
     f.riichi=(ev.riichi||[]).slice();
+    f.quads=JSON.parse(JSON.stringify(ev.quads||{}));f.pen=JSON.parse(JSON.stringify(ev.pen||{}));
     if(ev.kind==='hu'&&isRii())f.winners=(ev.called&&ev.called.length?ev.called:[ev.winner]).slice();
     f.pts=Object.assign({},ev.pts||{});
     f.patterns=Object.assign({},ev.patterns||{});
@@ -2633,6 +2883,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   }
   var typedDealer=0;
   function ptsWarnHtml(base){
+    if(isP8())return 'Hand points are below the minimum of '+base+'. Declaring a win without enough points is a false win. <button type="button" class="lnk" data-a="suggestinvalid">Give this player a penalty instead</button>';
     if(modeConfig().unit==='fan')return 'This hand has fewer than '+base+' fan, so it can’t count as a win. <button type="button" class="lnk" data-a="suggestinvalid">Record it as an Invalid win instead</button>';
     return 'Hand points are below the minimum of '+base+', so this hand can\u2019t count as a win. <button type="button" class="lnk" data-a="suggestinvalid">Record it as an Invalid win instead</button>';
   }
@@ -2647,6 +2898,17 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   function ptsTyped(p,selected,label){return '<div class=\"lbl\">'+esc(label||'Hand points')+'</div>'+ptsTypedField(p,selected);}
   // MCR: type the hand's points, or pick the fans, or pick the tiles and let the tool find the fans
   function ptsGridMcr(p,selected,label){
+    if(isP8()){
+      var pk8=f.patterns&&f.patterns[p],m8=(f.tiles&&f.tiles[p])?'tiles':pk8?'pattern':'points',c8=modeConfig(),low8=(selected!=null&&selected<c8.minPoint);
+      var h8='<div class="lbl">'+esc(label||'Hand points')+'</div><div class="chips" style="margin-bottom:10px">'
+        +'<button type="button" class="chip" aria-pressed="'+(m8==='points')+'" data-a="ptsmode" data-p="'+p+'">Points</button>'
+        +'<button type="button" class="chip" aria-pressed="'+(m8==='pattern')+'" data-a="patpick" data-p="'+p+'">Pick Patterns</button>'
+        +'<button type="button" class="chip" aria-pressed="'+(m8==='tiles')+'" data-a="tilepick" data-p="'+p+'">Pick Tiles</button></div>';
+      if(m8==='points')return h8+ptsTypedField(p,selected);
+      if(pk8.counted&&pk8.counted.length)h8+='<p class="hint" style="margin-top:6px">Patterns: '+pk8.counted.map(function(it){return esc(it.label)+(it.count>1?' \u00d7'+it.count:'')+' +'+it.p;}).join(', ')+'</p>';
+      h8+='<p class="hint" style="margin-top:6px"><b>'+(selected!=null?selected:0)+'</b> point'+(selected===1?'':'s')+'</p>';
+      return h8+'<div class="warn" id="ptsWarn" role="alert"'+(low8?'':' hidden')+'>'+ptsWarnHtml(c8.minPoint)+'</div>';
+    }
     if(modeConfig().picker==='hk'){
       var hpk=f.patterns&&f.patterns[p],hm=(f.tiles&&f.tiles[p])?'tiles':hpk?'pattern':'points',hlow=(selected!=null&&selected<modeConfig().minPoint);
       var hh='<div class="lbl">'+esc(String(label||'Fan').replace('Hand points','Fan').replace('Points for','Fan for'))+'</div><div class="chips" style="margin-bottom:10px">'
@@ -2683,6 +2945,11 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       if(ev.kind==='chombo'&&riiLive()&&f.riichi.length)info.push('Riichi sticks of this hand go back');
       return '<div class="lbl">Score changes</div><div class="dls">'+deltaChips(riiShown(hd))+'</div>'+(info.length?'<p class="hint" style="margin-top:8px">'+esc(info.join(' \u00b7 '))+'</p>':'')+riiStickLine(hd,ev.kind);
     }
+    if(isP8()){
+      var at8=editIdx>=0?editIdx:insIdx,rq8=TBTRules.replay(game.events.slice(0,at8>=0?at8:game.events.length).concat([ev]),modeConfig()),hd8=rq8.hands[rq8.hands.length-1];
+      if(hd8.late)return '<p class="hint">All 8 games are already played at this point.</p>';
+      return '<div class="lbl">Score changes</div><div class="dls">'+deltaChips(hd8.deltas)+'</div>'+(ev.kind==='hu'?'<p class="hint" style="margin-top:8px">'+esc(gname(ev.disc))+' discarded the winning tile, so gets nothing. The other two get the hand points once each.</p>':'');
+    }
     var pv=scoreEvent(ev,dealer,modeConfig());
     return '<div class="lbl">Score changes</div><div class="dls">'+deltaChips(pv.d)+'</div>';
   }
@@ -2706,6 +2973,21 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     if(pk&&pk.counted&&pk.counted.length)h+='<p class="hint" style="margin-top:6px">Patterns: '+pk.counted.map(function(it){return esc(patName(it.label))+' +'+it.p;}).join(', ')+'</p>';
     return h;
   }
+  // Poin 108: the kongs each player declared in this game (they score at once, won or not)
+  function p8QuadsHtml(){
+    var h='<div class="lbl">Kongs this game</div><p class="hint" style="margin:0 0 8px">They score right away for whoever made them, won or not.</p><div class="p8q"><span></span><small>Concealed +6</small><small>Open +3</small>';
+    for(var k=0;k<4;k++){var i=curOrder[k],a=f.quads[i]||[0,0];
+      h+='<span class="p8qn"><span class="han">'+ROUNDS[curWind[i]].h+'</span> '+esc(gname(i))+'</span>'
+        +[0,1].map(function(t){var nm=t?'open':'concealed';return '<span class="p8qs"><button type="button" data-a="q" data-p="'+i+'" data-t="'+t+'" data-v="-1" aria-label="One fewer '+nm+' kong for '+esc(gname(i))+'"'+(a[t]?'':' disabled')+'>−</button><output>'+a[t]+'</output><button type="button" data-a="q" data-p="'+i+'" data-t="'+t+'" data-v="1" aria-label="One more '+nm+' kong for '+esc(gname(i))+'"'+(a[0]+a[1]>=4?' disabled':'')+'>+</button></span>';}).join('');}
+    return h+'</div>';
+  }
+  // Poin 108: the penalties of this game (the game went on after them): +5 to each other player for every one
+  function p8PenHtml(){
+    var h='<div class="lbl">Penalties this game</div><p class="hint" style="margin:0 0 8px">A false win, a wrong call, an opened wall or a repeated time-out. The game goes on: each other player gets +5 for every penalty.</p><div class="p8q p8p"><span></span><small>Penalties</small>';
+    for(var k=0;k<4;k++){var i=curOrder[k],n=f.pen[i]||0;
+      h+='<span class="p8qn"><span class="han">'+ROUNDS[curWind[i]].h+'</span> '+esc(gname(i))+'</span><span class="p8qs"><button type="button" data-a="pn" data-p="'+i+'" data-v="-1" aria-label="One fewer penalty for '+esc(gname(i))+'"'+(n?'':' disabled')+'>\u2212</button><output>'+n+'</output><button type="button" data-a="pn" data-p="'+i+'" data-v="1" aria-label="One more penalty for '+esc(gname(i))+'"'+(n>=9?' disabled':'')+'>+</button></span>';}
+    return h+'</div>';
+  }
   function deltaChips(d){
     return d.map(function(v,i){return '<span class="dl '+(v>0?'pos':v<0?'neg':'')+'">'+esc(gname(i))+' '+(isRii()?riiSgn(v):sgn(v))+'</span>';}).join('');
   }
@@ -2719,11 +3001,14 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var top=rp.done
       ?'<div class="stop"><span class="wtile han">\u7D42</span><div><b>Game finished</b><div class="sub">All four wind rounds are done. Undo or edit a hand if something is off.</div></div></div>'
       :'<div class="stop"><span class="wtile han" data-w="'+rp.wind+'">'+w.h+'</span><div><b>'+w.en+' round</b><div class="sub">Dealer: '+esc(gname(rp.dealer))+', '+(cfg.maxStreak===Infinity?'hand '+rp.streak+' as dealer (no limit)':'streak '+rp.streak+' of '+cfg.maxStreak)+'. Scores reset each wind round.</div></div></div>';
+    if(isP8())top=rp.done
+      ?'<div class="stop"><span class="wtile han">\u7D42</span><div><b>Round finished</b><div class="sub">All 8 games are played. Undo or edit a game if something is off.</div></div></div>'
+      :'<div class="stop"><span class="wtile han" data-w="'+rp.wind+'">'+w.h+'</span><div><b>Game '+(rp.game+1)+' of 8, '+w.en+'</b><div class="sub">Dealer: '+esc(gname(rp.dealer))+'. The dealer moves on every game. Scores add up over all 8 games and never go down.</div></div></div>';
     var mx=Math.max.apply(null,tot),ov=gOverall(rp,rp.wind);
     var g='<div class="tots">';
     for(var kk=0;kk<4;kk++){
       var i=curOrder[kk];
-      g+='<div class="tcell'+(game.events.length&&tot[i]===mx?' lead':'')+'"><div class="tn"><span class="han">'+ROUNDS[curWind[i]].h+'</span> '+esc(gname(i))+'</div><div class="tv2">'+plainNum(tot[i])+'</div><div class="ov">Overall '+sgn(Math.round(ov[i]*100)/100)+'</div>'+(!rp.done&&i===rp.dealer?'<div class="bdg">Dealer</div>':'')+'</div>';
+      g+='<div class="tcell'+(game.events.length&&tot[i]===mx?' lead':'')+'"><div class="tn"><span class="han">'+ROUNDS[curWind[i]].h+'</span> '+esc(gname(i))+'</div><div class="tv2">'+plainNum(tot[i])+'</div>'+(isP8()?'':'<div class="ov">Overall '+sgn(Math.round(ov[i]*100)/100)+'</div>')+(!rp.done&&i===rp.dealer?'<div class="bdg">Dealer</div>':'')+'</div>';
     }
     if(isRii())riiStatus(rp,tot);
     else $('gstatus').innerHTML=top+seatNote(rp,cfg)+g+'</div>';
@@ -2737,7 +3022,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       var dealer=at>=0?rp.hands[at].dealer:rp.dealer;
       if(at>=0)setSeatView(rp.hands[at].wind,rp.hands[at].dealer,cfg);
       typedDealer=dealer;
-      var h='<h2>'+(editIdx>=0?'Edit hand '+(editIdx+1):insIdx>=0?'Insert before hand '+(insIdx+1):'Record hand')+'</h2>'+(insIdx>=0?'<p class="hint">The new hand goes in front of hand '+(insIdx+1)+'. The hands after it move down by one and every dealer is worked out again.</p>':'')+'<div class="lbl">What happened?</div><div class="chips kinds">';
+      var h='<h2>'+(editIdx>=0?'Edit hand '+(editIdx+1):insIdx>=0?'Insert before hand '+(insIdx+1):isP8()?'Record game':'Record hand')+'</h2>'+(insIdx>=0?'<p class="hint">The new hand goes in front of hand '+(insIdx+1)+'. The hands after it move down by one and every dealer is worked out again.</p>':'')+'<div class="lbl">What happened?</div><div class="chips kinds">';
       kindsFor().forEach(function(k){h+='<button type="button" class="chip" data-a="kind" data-v="'+k[0]+'" aria-pressed="'+(f.kind===k[0])+'">'+k[1]+'</button>';});
       h+='</div>';
       var k=f.kind;
@@ -2761,23 +3046,26 @@ function patName(l) { return PAT_ALIAS[l] || l; }
           }else ws=othersOf(f.disc);
           ws.forEach(function(p){h+=ptsGrid(p,f.pts[p],'Points for '+gname(p));});
         }
+      }else if(isP8()&&k==='false'){
+        h+='<div class="lbl">Who broke a rule?</div>'+playerChips('who',f.who)+'<p class="hint">A false win, a wrong call, an opened wall or a repeated time-out: each other player gets +5. The game goes on, and this player can no longer win it or make a set.</p>';
       }else if(k==='invalid'||k==='false'){
         h+='<div class="lbl">'+(k==='invalid'?'Who declared an invalid win?':'Who declared a false win?')+'</div>'+playerChips('who',f.who);
       }else if(k==='draw'){
         if(cfg.rs.draw.kind!=='tenpai')h+='<p class="hint">A draw scores nothing'+(cfg.rs.stayDraw?' and the dealer stays on.':' in this mode. Save it to move the dealer on.')+'</p>';
         if(cfg.rs.draw.kind==='tenpai')h+='<div class="lbl">Players in tenpai (none, or tap each one)</div>'+playerChips('tp',f.tenpai,null,true);
       }
+      if(isP8())h+=p8QuadsHtml()+p8PenHtml();
       var ev=eventFromForm();
       typedDealer=dealer;
       h+='<div id="scorePrev">'+scorePrevHtml(ev,dealer)+'</div>';
-      h+='<div class="row-actions"><button type="button" class="btn primary" data-a="save"'+(ev?'':' disabled')+'>'+(editIdx>=0?'Save changes':insIdx>=0?'Insert hand':'Save hand')+'</button>';
+      h+='<div class="row-actions"><button type="button" class="btn primary" data-a="save"'+(ev?'':' disabled')+'>'+(editIdx>=0?'Save changes':insIdx>=0?(isP8()?'Insert game':'Insert hand'):(isP8()?'Save game':'Save hand'))+'</button>';
       if(editIdx>=0||insIdx>=0)h+='<button type="button" class="btn" data-a="cancel">Cancel</button>';
       h+='</div>';
       box.innerHTML=h;
     }
 
     // history, newest first
-    var hh='<h2>Hands</h2>';
+    var hh='<h2>'+(isP8()?'Games':'Hands')+'</h2>';
     if(!rp.hands.length)hh+='<p class="hint">No hands yet.</p>';
     var canEditHands=!(VIEW_ONLY||game.lockedAt);
     // Edit and Delete only for an open game; Share only reads the hand, so players and saved games get it too
@@ -2788,7 +3076,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       return b?'<div class="hb">'+b+'</div>':'';
     }
     rp.hands.slice().reverse().forEach(function(x){
-      hh+='<div class="hitem'+(x.i===editIdx?' editing':'')+(x.i===insIdx?' inserting':'')+'"><div class="hm"><b>'+(x.i+1)+'</b> <span class="han">'+ROUNDS[x.wind].h+'</span> '+ROUNDS[x.wind].en+(x.round!=null?' '+(x.round%4+1)+', dealer '+esc(gname(x.dealer))+(x.honba?', '+x.honba+' honba':''):', dealer '+esc(gname(x.dealer))+' x'+x.streak)+'</div>'
+      hh+='<div class="hitem'+(x.i===editIdx?' editing':'')+(x.i===insIdx?' inserting':'')+'"><div class="hm"><b>'+(x.i+1)+'</b> <span class="han">'+ROUNDS[x.wind].h+'</span> '+(x.game!=null?'Game '+(Math.min(x.game,7)+1)+(x.kind==='false'||x.kind==='invalid'?', penalty':', dealer '+esc(gname(x.dealer))):ROUNDS[x.wind].en+(x.round!=null?' '+(x.round%4+1)+', dealer '+esc(gname(x.dealer))+(x.honba?', '+x.honba+' honba':''):', dealer '+esc(gname(x.dealer))+' x'+x.streak))+'</div>'
         +'<div class="hd">'+esc(x.desc)+(x.late?' (after the game ended)':'')+'</div><div class="dls">'+deltaChips(x.round!=null?riiShown(x):x.deltas)+'</div>'+(x.round!=null&&!x.late?riiStickLine(x,x.kind):'')
         +patternsReadout(x.patterns)
         +handButtons(x)+'</div>';
@@ -3163,7 +3451,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       // changing what happened keeps who and what was already picked: the winner (or the one declaring a penalty), the discarder,
       // and the picks. Picked tiles stay as they are and are recounted when Pick Tiles is opened (Hu or Zi Mo changes some patterns).
       var ei=editIdx,ii=insIdx,old=f,ws=old.kind==='double'||old.kind==='triple'?old.winners.slice():(old.winner>=0?[old.winner]:old.who>=0?[old.who]:[]);
-      resetForm();editIdx=ei;insIdx=ii;f.kind=v;
+      resetForm();editIdx=ei;insIdx=ii;f.kind=v;f.quads=old.quads||{};f.pen=old.pen||{};
       if(old.kind&&old.kind!==v){
         if(v==='hu'||v==='zimo'){if(ws.length===1)f.winner=ws[0];if(v==='hu'&&old.disc>=0&&old.disc!==f.winner)f.disc=old.disc;}
         else if(v==='double'||v==='triple'){if(old.disc>=0)f.disc=old.disc;else if(old.kind==='hu')f.disc=-1;if(v==='double')f.winners=ws.filter(function(w){return w!==f.disc;}).slice(0,2);}
@@ -3211,6 +3499,10 @@ function patName(l) { return PAT_ALIAS[l] || l; }
         if(window.openHkPatternModal)window.openHkPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,full:!!modeConfig().hkFull,by:(f.kind==='zimo'?'zimo':'hu')});
         return;
       }
+      if(modeConfig().picker==='p108'){
+        if(window.openP108PatternModal)window.openP108PatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,by:(f.kind==='zimo'?'zimo':'hu')});
+        return;
+      }
       if(modeConfig().picker==='mcr'){
         if(window.openMcrPatternModal)window.openMcrPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint});
         return;
@@ -3235,7 +3527,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       var saved=f.tiles[tp]||null,sh=sharedTiles(tp);
       delete f.pts[tp];
       renderGame();
-      if(window.openTilePickerModal)window.openTilePickerModal({name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
+      if(window.openTilePickerModal)window.openTilePickerModal({name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,p8:modeConfig().picker==='p108',mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
         onInvalid:function(){var ei3=editIdx,ii3=insIdx;resetForm();editIdx=ei3;insIdx=ii3;f.kind='invalid';f.who=tp;renderGame();}},function(r){
         f.pts[tp]=r.patterns.total;
         f.patterns[tp]=r.patterns;
@@ -3244,7 +3536,10 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       });
       return;
     }
+    else if(a==='suggestinvalid'&&isP8()){var w8=f.winner;f.kind='';f.winner=-1;f.disc=-1;f.pts={};f.patterns={};f.tiles={};if(w8>=0)f.pen[w8]=(f.pen[w8]||0)+1;}   // Poin 108: a false win is a penalty, and the game goes on
     else if(a==='suggestinvalid'){var who0=f.winner,ei3=editIdx,ii3=insIdx;resetForm();editIdx=ei3;insIdx=ii3;f.kind='invalid';f.who=who0;}
+    else if(a==='pn'){var ps=+b.dataset.p,pv=Math.max(0,Math.min(9,(f.pen[ps]||0)+(+v)));if(pv)f.pen[ps]=pv;else delete f.pen[ps];}
+    else if(a==='q'){var qs=+b.dataset.p,qt=+b.dataset.t,qa=(f.quads[qs]||[0,0]).slice();qa[qt]=Math.max(0,Math.min(4-qa[1-qt],qa[qt]+(+v)));if(qa[0]||qa[1])f.quads[qs]=qa;else delete f.quads[qs];}
     else if(a==='who'){f.who=+v;}
     else if(a==='tp'){var tv=+v,tx=f.tenpai.indexOf(tv);if(tx>=0)f.tenpai.splice(tx,1);else f.tenpai.push(tv);}
     else if(a==='cancel'){resetForm();}
@@ -3480,7 +3775,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     }
     function showTab(name){
       placeHistory();curTab=applyTabs(name);
-      if(curTab==='story'){if(isRii())riiStoryEnter();else if(state.round===4)loadOverall();else refresh();}
+      if(curTab==='story'){if(isRii()||isP8())riiStoryEnter();else if(state.round===4)loadOverall();else refresh();}
       window.scrollTo(0,0);
     }
     function onLayout(){placeHistory();curTab=applyTabs(curTab);}
@@ -3557,7 +3852,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   $('gstory').addEventListener('click',function(){
     var rp=replay(game.events,modeConfig());
     showTab('story');
-    if(isRii())return;   // Riichi: the hanchan card, filled in by showTab
+    if(isRii()||isP8())return;   // Riichi and Poin 108: one card for the game, filled in by showTab
     if(rp.hands.length){loadRound(storyRound>=0&&rp.hands.some(function(h){return h.wind===storyRound;})?storyRound:rp.hands[rp.hands.length-1].wind);}
   });
 
@@ -6206,15 +6501,24 @@ function tesc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '
 function tUrl(i) { var m = window.TBT_TILE_IMG || {}; return m[i] || ''; }
 function T(i, cls) { return '<i class="tm-t' + (cls ? ' ' + cls : '') + '" style="background-image:url(\'' + tUrl(i) + '\')" role="img" aria-label="' + (i < 34 ? E.tileName(i) : FLN[i - 34]) + '"></i>'; }
 function mTiles(m) { return m.type === 'chi' ? [m.tile, m.tile + 1, m.tile + 2] : m.type === 'pong' ? [m.tile, m.tile, m.tile] : [m.tile, m.tile, m.tile, m.tile]; }
-function mUsed() { var c = E.countsOf(M.hand); M.melds.forEach(function (m) { mTiles(m).forEach(function (t) { c[t]++; }); }); if (M.ctx.rii) M.dora.concat(M.ura).forEach(function (t) { c[t]++; }); return c; }
+function mUsed() { var c = E.countsOf(M.hand); M.melds.forEach(function (m) { mTiles(m).forEach(function (t) { c[t]++; }); }); if (M.ctx.rii) M.dora.concat(M.ura).forEach(function (t) { c[t]++; }); if (M.ctx.p8 && M.jind != null && M.jind >= 0 && M.jind < 34) c[M.jind]++; return c; }
+// Poin 108: the joker tile (the one after the indicator), or null while no tile indicator is picked
+function p8J() { return M && M.ctx.p8 && M.jind != null && M.jind >= 0 && M.jind < 34 ? P8T.jokerOf(M.jind) : null; }
+// the indicator is a flower: 34 + its flower id (-1 / -2 a red / black one kept by an earlier version). A red one makes the black flowers jokers, a black one the red.
+function p8IndR() { return M.jind === -1 || (M.jind >= 38 && M.jind <= 41); }
+function p8IndB() { return M.jind === -2 || (M.jind >= 34 && M.jind <= 37); }
+// a flower of the joker colour held in the hand is a joker: it stands in for a hand tile
+function p8FlJ(id) { return (p8IndR() && !p8Red(id)) || (p8IndB() && p8Red(id)); }
+function p8FJ() { return M && M.ctx.p8 ? M.flowers.filter(p8FlJ).length : 0; }
 function mIndMax() { return Math.min(5, 1 + M.melds.filter(function (m) { return m.type === 'kong'; }).length); }
-function mNeed() { return 14 - 3 * M.melds.length; }
+function mNeed() { return 14 - 3 * M.melds.length - p8FJ(); }
 function mCan(t) {
   var u = mUsed(), tk = M.taken;   // tk: the copies the other winners of this hand already hold (the shared winning tile counts once)
   if (M.mode === 'hand') return M.hand.length < mNeed() && u[t] + tk[t] < 4;
   if (M.mode === 'dora') return M.dora.length < mIndMax() && u[t] < 4;
   if (M.mode === 'ura') return M.ura.length < mIndMax() && u[t] < 4;
   if (M.melds.length >= 4) return false;
+  if (M.ctx.p8 && t === p8J()) return false;   // a joker never goes into a set claimed from a discard
   if (M.mode === 'chi') return t < 27 && t % 9 <= 6 && u[t] + tk[t] < 4 && u[t + 1] + tk[t + 1] < 4 && u[t + 2] + tk[t + 2] < 4;
   if (M.mode === 'pong') return u[t] + tk[t] <= 1;
   return u[t] + tk[t] === 0;
@@ -6227,12 +6531,13 @@ function takenText() {
 function mLabel(m) { if (M && M.ctx.rii) return m.type === 'chi' ? 'Chi' : m.type === 'pong' ? 'Pon' : m.concealed ? 'Concealed Kan' : 'Kan'; return m.type === 'chi' ? 'Chi' : m.type === 'pong' ? 'Pong' : m.concealed ? 'Concealed Kong' : 'Kong'; }
 // what is kept on the hand: only numbers. h concealed tiles, m melds [c|p|k, tile, 1 if concealed], w winning tile, f flowers and seasons 0-7, c win conditions
 function toData() {
+  if (M.ctx.p8) return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, f: M.flowers.slice().sort(function (a, b) { return a - b; }), j: M.jind == null ? null : M.jind, fj: p8FJ() };
   if (M.ctx.rii) return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, d: M.dora.slice(), u: M.ura.slice(), a: M.aka };
   return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, f: M.flowers.slice().sort(function (a, b) { return a - b; }), c: condList().filter(function (c) { return M.cond[c[0]]; }).map(function (c) { return c[0]; }) };
 }
 function fromData(d) {
   var cond = {}; (d.c || []).forEach(function (k) { cond[k] = true; });
-  return { dora: (d.d || []).slice(), ura: (d.u || []).slice(), aka: +d.a || 0, hand: (d.h || []).slice(), melds: (d.m || []).map(function (a) { return { type: a[0] === 'c' ? 'chi' : a[0] === 'p' ? 'pong' : 'kong', tile: a[1], concealed: a[2] ? true : undefined }; }), win: d.w != null ? d.w : null, flowers: (d.f || []).slice(), cond: cond };
+  return { jind: d.j != null ? d.j : null, fj: +d.fj || 0, dora: (d.d || []).slice(), ura: (d.u || []).slice(), aka: +d.a || 0, hand: (d.h || []).slice(), melds: (d.m || []).map(function (a) { return { type: a[0] === 'c' ? 'chi' : a[0] === 'p' ? 'pong' : 'kong', tile: a[1], concealed: a[2] ? true : undefined }; }), win: d.w != null ? d.w : null, flowers: (d.f || []).slice(), cond: cond };
 }
 function scoreCtx() { return { winTile: M.win, winBy: M.ctx.by, seat: M.ctx.seat, prevailing: M.ctx.prev, flowers: M.flowers.slice(), minPoints: M.ctx.min || 1, cond: { last: !!M.cond.last, replacement: !!M.cond.replacement, double: !!M.cond.double, robbing: !!M.cond.robbing, gardenWin: false } }; }
 function pill(cls, txt) { return '<span class="tm-pill ' + cls + '">' + txt + '</span>'; }
@@ -6287,6 +6592,50 @@ function hkVerdict() {
   }
   return { html: h, ok: ok, invalid: invalid };
 }
+// ---- Poin 108 ----
+// flower ids as in the other modes: 0-3 the flowers (black: Plum, Orchid, Chrysanthemum, Bamboo), 4-7 the seasons (red: Spring, Summer, Autumn, Winter)
+function p8Red(id) { return id >= 4; }
+function p8Inp() {
+  var fl = M.flowers, seat = M.ctx.seat, redJ = p8IndB(), blackJ = p8IndR();   // indicator a black flower: the red ones are jokers, and the other way round
+  var rf = redJ ? 0 : fl.filter(p8Red).length, bf = blackJ ? 0 : fl.filter(function (x) { return !p8Red(x); }).length;   // the flowers of the joker colour are jokers, not flowers
+  return { hand: M.hand.slice(), melds: M.melds.map(function (m) { return { type: m.type, tile: m.tile, concealed: !!m.concealed }; }), joker: p8J(), fj: p8FJ(), by: M.ctx.by, seat: seat, round: M.ctx.prev, rf: rf, bf: bf, sr: rf && fl.indexOf(4 + seat) >= 0 ? 1 : 0, sb: bf && fl.indexOf(seat) >= 0 ? 1 : 0, min: M.ctx.min || 0 };
+}
+function p8Anal() { var n = mNeed(); if (M.hand.length < n) return { status: 'short', missing: n - M.hand.length }; if (M.hand.length > n) return { status: 'long', extra: M.hand.length - n }; if (M.jind == null) return { status: 'valid' }; return { status: P8T.analyze(p8Inp()) ? 'valid' : 'invalid' }; }
+function p8Verdict() {
+  var an = p8Anal(), h = '', ok = false, over = [];
+  (function () { var u = mUsed(); for (var q = 0; q < 34; q++) if (u[q] > 4) over.push(E.tileName(q)); })();
+  if (over.length) return { html: pill('bad', 'More than four of a tile') + '<p class="tm-sub warn">Only four of each tile exist (the joker indicator included): ' + over.join(', ') + '.</p>', ok: false };
+  if (an.status === 'long') h = pill('info', 'Remove ' + an.extra + ' tile' + (an.extra > 1 ? 's' : '')) + '<p class="tm-sub">With ' + M.melds.length + ' meld' + (M.melds.length === 1 ? '' : 's') + (p8FJ() ? ' and ' + p8FJ() + ' flower joker' + (p8FJ() > 1 ? 's' : '') : '') + ' the hand holds ' + mNeed() + ' tiles.</p>';
+  else if (an.status === 'short') h = M.hand.length === 0 && M.melds.length === 0 ? pill('info', 'Pick the winning hand') + '<p class="tm-sub">Tap the tiles of the hand that won, melds included. Then the joker indicator and the flowers.</p>' : pill('info', 'Add ' + an.missing + ' more tile' + (an.missing > 1 ? 's' : '')) + '<p class="tm-sub">A winning hand has ' + mNeed() + ' tiles' + (M.melds.length ? ' besides its melds' : '') + '. Jokers are tiles of the hand too.</p>';
+  else if (M.jind == null) h = pill('info', 'Pick the joker indicator') + '<p class="tm-sub">The tile turned over in the wall. The joker is the next tile. Pick it under Joker indicator below.</p>';
+  else if (an.status === 'invalid') h = pill('bad', 'Not a winning hand') + '<p class="tm-sub">These tiles do not make a winning hand, even with the jokers. Check them against the real tiles.</p>';
+  else if (M.win === null) h = pill('info', 'Tap the tile that won') + '<p class="tm-sub">It is kept with the hand.</p>';
+  else {
+    var r = P8T.analyze(p8Inp()); M.p8Pick = r; ok = true;
+    h = pill(r.valid ? 'ok' : 'bad', 'Suggested: ' + plural(r.total, 'point')) + '<p class="tm-sub">' + r.counted.map(function (c) { return tesc(c.label) + (c.count > 1 ? ' \u00d7' + c.count : '') + ' +' + c.p; }).join(', ') + '</p>'
+      + (r.valid ? '' : '<p class="tm-sub warn">Below the minimum of ' + plural(M.ctx.min, 'point') + ' to win. Declaring this win is a false win: give a penalty in the form instead.</p>')
+      + '<p class="tm-sub">Next you check this in the pattern picker, and change anything that is wrong.</p>';
+  }
+  return { html: h, ok: ok, invalid: false };
+}
+function p8WinHtml(tiles) {
+  var ji = M.jind, jt = p8J(), h = '<div class="tm-pl">Winning tile</div>' + tiles;
+  h += '<div class="tm-pl">Joker indicator</div>';
+  if (ji == null) {
+    var u2 = mUsed(); h += '<p class="tm-sub" style="margin:0 0 6px">The tile turned over in the wall. The joker is the next tile (9 goes to 1, North to East, Red to Green to White).</p>';
+    [['Dots', 0, 9], ['Bamboo', 9, 9], ['Characters', 18, 9], ['Winds and dragons', 27, 7]].forEach(function (g) { h += '<div class="tm-pr" style="margin-bottom:6px">'; for (var q = 0; q < g[2]; q++) { var tt = g[1] + q; h += '<button type="button" class="tm-pt" data-tm="jind" data-v="' + tt + '" aria-label="' + E.tileName(tt) + '"' + (u2[tt] >= 4 ? ' disabled' : '') + '>' + T(tt) + '</button>'; } h += '</div>'; });
+    h += '<div class="tm-pr" style="margin-bottom:6px">' + [4, 5, 6, 7, 0, 1, 2, 3].map(function (id) { return '<button type="button" class="tm-pt" data-tm="jind" data-v="' + (34 + id) + '" aria-label="' + FLN[id] + '">' + T(34 + id) + '</button>'; }).join('') + '</div>';
+  } else {
+    h += '<div class="tm-wt" role="group" style="align-items:center">' + (ji >= 0 && ji < 34 ? '<button type="button" class="tm-wb" data-tm="jind" data-v="x" aria-label="Remove the indicator ' + E.tileName(ji) + '">' + T(ji) + '</button><span class="tm-wb" aria-hidden="true">' + T(jt, 'jk') + '</span><span class="tm-sub" style="grid-column:3 / -1;align-self:center;margin:0 0 0 6px">Indicator, then the joker: <b>' + E.tileName(jt) + '</b>. Tap the indicator to change it.</span>'
+      : (ji >= 34 ? '<button type="button" class="tm-wb" data-tm="jind" data-v="x" aria-label="Remove the indicator ' + FLN[ji - 34] + '">' + T(ji) + '</button>' : '<button type="button" class="chip" data-tm="jind" data-v="x">' + (ji === -1 ? 'A red flower (season)' : 'A black flower') + ' \u00d7</button>')
+        + '<span class="tm-sub" style="grid-column:' + (ji >= 34 ? 2 : 3) + ' / -1;align-self:center;margin:0 0 0 6px">' + (p8IndR() ? 'A red flower: every black flower is a joker. Pick the ones held below.' : 'A black flower: every red flower (season) is a joker. Pick the ones held below.') + ' Tap the indicator to change it.</span>') + '</div>';
+  }
+  var seat = M.ctx.seat;
+  var fb = function (id) { var jk = p8FlJ(id); return '<button type="button" class="tm-fb" data-tm="flower" data-v="' + id + '" aria-pressed="' + (M.flowers.indexOf(id) >= 0) + '"' + (ji === 34 + id ? ' disabled' : '') + ' aria-label="' + FLN[id] + (jk ? ' (a joker)' : id % 4 === seat ? ' (your seat number)' : '') + '">' + T(34 + id, jk ? 'jk' : '') + '</button>'; };
+  h += '<div class="tm-pl">Flowers and seasons held</div><div class="tm-fls" role="group" aria-label="Flowers and seasons held">' + [0, 1, 2, 3, 4, 5, 6, 7].map(fb).join('') + '</div>'
+    + '<p class="tm-sub" style="margin-top:6px">Your seat number is ' + (seat + 1) + ' (' + SEATN[seat] + '). Seasons (red) +1 each, a flower or season of your seat number +1, all four seasons +7, all four black flowers +3, all eight +10.' + (p8IndR() || p8IndB() ? ' The ' + (p8IndR() ? 'black flowers' : 'seasons') + ' (marked J) are jokers: they count as tiles of the hand.' : '') + '</p>';
+  return h;
+}
 function riiInp(win) { return { hand: M.hand.slice(), melds: M.melds.map(function (m) { return { type: m.type, tile: m.tile, concealed: !!m.concealed }; }), win: win, by: M.ctx.by === 'zimo' ? 'tsumo' : 'ron', seat: M.ctx.seat, round: M.ctx.prev, dora: M.dora.slice(), ura: M.ctx.riichi ? M.ura.slice() : [], aka: M.ctx.akaOn ? M.aka : 0, riichi: !!M.ctx.riichi }; }
 function riiAnal() {
   var n = mNeed(); if (M.hand.length < n) return { status: 'short', missing: n - M.hand.length }; if (M.hand.length > n) return { status: 'long', extra: M.hand.length - n };
@@ -6318,7 +6667,7 @@ function riiVerdict() {
   }
   return { html: h, ok: ok, invalid: false };
 }
-function anal() { return M.ctx.rii ? riiAnal() : M.ctx.hk ? HKT.shape(M.hand, M.melds) : M.ctx.mcr ? mcrAnal() : E.analyze({ hand: M.hand, melds: M.melds }); }
+function anal() { return M.ctx.p8 ? p8Anal() : M.ctx.rii ? riiAnal() : M.ctx.hk ? HKT.shape(M.hand, M.melds) : M.ctx.mcr ? mcrAnal() : E.analyze({ hand: M.hand, melds: M.melds }); }
 function mcrVerdict() {
   var h = '', ok = false, invalid = false, an = mcrAnal(), min = M.ctx.min || 0, over = [];
   (function () { var u = mUsed(); for (var q = 0; q < 34; q++) if (u[q] + M.taken[q] > 4) over.push(E.tileName(q)); })();
@@ -6335,6 +6684,7 @@ function mcrVerdict() {
   return { html: h, ok: ok, invalid: invalid };
 }
 function verdict() {
+  if (M.ctx.p8) return p8Verdict();
   if (M.ctx.rii) return riiVerdict();
   if (M.ctx.hk) return hkVerdict();
   if (M.ctx.mcr) return mcrVerdict();
@@ -6367,7 +6717,7 @@ function verdict() {
 function seg(act, items, cur) { return '<div class="tm-seg" role="group">' + items.map(function (it) { return '<button type="button" class="chip" data-tm="' + act + '" data-v="' + it[0] + '" aria-pressed="' + (String(cur) === String(it[0])) + '">' + it[1] + '</button>'; }).join('') + '</div>'; }
 function drawHand() {
   var n = mNeed(), slots = '';
-  for (var i = 0; i < n; i++) slots += i < M.hand.length ? '<button type="button" class="tm-tb" data-tm="rm" data-i="' + i + '" aria-label="Remove ' + E.tileName(M.hand[i]) + '">' + T(M.hand[i]) + '</button>' : '<span class="tm-slot" aria-hidden="true"></span>';
+  for (var i = 0; i < n; i++) slots += i < M.hand.length ? '<button type="button" class="tm-tb" data-tm="rm" data-i="' + i + '" aria-label="Remove ' + E.tileName(M.hand[i]) + (M.hand[i] === p8J() ? ' (joker)' : '') + '">' + T(M.hand[i], M.hand[i] === p8J() ? 'jk' : '') + '</button>' : '<span class="tm-slot" aria-hidden="true"></span>';
   var melds = M.melds.map(function (m, i) { return '<button type="button" class="tm-meld" data-tm="rmMeld" data-i="' + i + '" aria-label="Remove ' + mLabel(m) + ' of ' + E.tileName(m.tile) + '"><span class="mt">' + mLabel(m) + '</span><span class="tl">' + mTiles(m).map(function (t) { return T(t); }).join('') + '</span><span class="x" aria-hidden="true">\u00d7</span></button>'; }).join('');
   $t('tmHand').innerHTML = '<div class="tm-cap"><h3>Hand</h3><span class="tm-count"><b>' + M.hand.length + '</b> of ' + n + ' tiles' + (M.melds.length ? ' + ' + M.melds.length + ' meld' + (M.melds.length > 1 ? 's' : '') : '') + '</span></div>' + (melds ? '<div class="tm-melds">' + melds + '</div>' : '') + '<div class="tm-tray">' + slots + '</div>';
 }
@@ -6384,12 +6734,13 @@ function drawWin() {
   if (M.shared !== null) M.win = M.hand.indexOf(M.shared) >= 0 ? M.shared : null;   // Double and Triple Hu: one discard won every hand, so the winning tile is the same
   var tiles = valid ? (M.shared !== null
       ? (M.win !== null ? '<div class="tm-wt" role="group" aria-label="Winning tile"><button type="button" class="tm-wb" aria-pressed="true" disabled aria-label="' + E.tileName(M.shared) + '">' + T(M.shared) + '</button></div><p class="tm-sub" style="margin:6px 0 0">The same tile won every hand of this Double or Triple Hu, so it is fixed. It counts once.</p>' : '<p class="tm-sub" style="margin:0">The winning tile of this hand is shared with the other winner: <b>' + E.tileName(M.shared) + '</b>. It has to be in this hand too.</p>')
-      : '<div class="tm-wt" role="group" aria-label="Winning tile">' + distinct.map(function (t) { return '<button type="button" class="tm-wb" data-tm="win" data-v="' + t + '" aria-pressed="' + (M.win === t) + '" aria-label="' + E.tileName(t) + '">' + T(t) + '</button>'; }).join('') + '</div>')
+      : '<div class="tm-wt" role="group" aria-label="Winning tile">' + distinct.map(function (t) { return '<button type="button" class="tm-wb" data-tm="win" data-v="' + t + '" aria-pressed="' + (M.win === t) + '" aria-label="' + E.tileName(t) + '">' + T(t, t === p8J() ? 'jk' : '') + '</button>'; }).join('') + '</div>')
     : '<p class="tm-sub" style="margin:0">Complete a winning hand first, then tap the tile that won.' + (M.shared !== null ? ' It is the one shared with the other winner: <b>' + E.tileName(M.shared) + '</b>.' : '') + '</p>';
   var nfl = M.flowers.length;
   var flowers = '<div class="tm-fls" role="group" aria-label="Flowers and seasons held">' + [0, 1, 2, 3, 4, 5, 6, 7].map(function (id) { return '<button type="button" class="tm-fb" data-tm="flower" data-v="' + id + '" aria-pressed="' + (M.flowers.indexOf(id) >= 0) + '"' + (M.takenF.indexOf(id) >= 0 ? ' disabled' : '') + ' aria-label="' + FLN[id] + (M.takenF.indexOf(id) >= 0 ? ' (held by the other winner)' : '') + '">' + T(34 + id) + '</button>'; }).join('') + '</div>' + flowerNote(nfl);
   var conds = '<div class="tm-seg" role="group" aria-label="Win conditions">' + condList().map(function (c) { return '<button type="button" class="chip" data-tm="cond" data-v="' + c[0] + '" aria-pressed="' + !!M.cond[c[0]] + '">' + c[1] + '</button>'; }).join('') + '</div>';
-  if (M.ctx.rii) {
+  if (M.ctx.p8) { M.flowers = M.flowers.filter(function (id) { return M.jind !== 34 + id; }); $t('tmWin').innerHTML = p8WinHtml(tiles); }
+  else if (M.ctx.rii) {
     var mx = mIndMax(); if (M.dora.length > mx) M.dora.length = mx; if (M.ura.length > mx) M.ura.length = mx;
     var tg = indTarget();
     var slots = function (arr, act, key) { var h2 = '<div class="tm-wt" role="group">'; for (var i = 0; i < mx; i++) h2 += i < arr.length ? '<button type="button" class="tm-wb" data-tm="' + act + '" data-v="' + i + '" aria-label="Remove ' + E.tileName(arr[i]) + '">' + T(arr[i]) + '</button>' : '<button type="button" class="tm-slot" data-tm="indTo" data-v="' + key + '" aria-label="Pick ' + (key === 'ura' ? 'an ura dora' : 'a dora') + ' indicator" style="cursor:pointer;background:none' + (tg === key && i === arr.length ? ';border-color:var(--accent);border-style:solid;border-width:2px' : '') + '"></button>'; return h2 + '</div>'; };
@@ -6434,12 +6785,16 @@ window.openTilePickerModal = function (opts, onUse, onCancel) {
   M.flowers = M.flowers.filter(function (id) { return M.takenF.indexOf(id) < 0; });
   tmUse = onUse; tmCancel = onCancel || null;
   $t('tmUseBtn').textContent = opts.rii ? 'Check yaku' : 'Check patterns';
+  M.jind = st.jind != null ? st.jind : null; M.fj = st.fj || 0;
+  if (opts.p8) { $t('tmInfo').innerHTML = '<b>' + tesc(opts.name) + '</b> wins by <b>' + (opts.by === 'zimo' ? 'Zi Mo (self draw)' : 'Hu (discard)') + '</b>. Seat wind <b>' + SEATN[opts.seat] + '</b>, round wind <b>' + SEATN[opts.prev] + '</b>. Minimum to win: <b>' + (opts.min ? plural(opts.min, 'point') : 'none') + '</b>. All of this comes from the game.'; buildPalette(); tmUpdate(); tmShow(); $t('tmBody').scrollTop = 0; return; }
   if (opts.rii) { $t('tmInfo').innerHTML = '<b>' + tesc(opts.name) + '</b> wins by <b>' + (opts.by === 'zimo' ? 'Tsumo' : 'Ron') + '</b>' + (opts.riichi ? ' in riichi' : '') + '. Seat wind <b>' + SEATN[opts.seat] + '</b>, round wind <b>' + SEATN[opts.prev] + '</b>. All of this comes from the game.'; buildPalette(); tmUpdate(); tmShow(); $t('tmBody').scrollTop = 0; return; }
   $t('tmInfo').innerHTML = '<b>' + tesc(opts.name) + '</b> wins by <b>' + (opts.by === 'zimo' ? 'Zi Mo (self draw)' : 'Hu (discard)') + '</b>. Seat wind <b>' + SEATN[opts.seat] + '</b>, prevailing wind <b>' + SEATN[opts.prev] + '</b>. Minimum to win: <b>' + (opts.hk ? (opts.min || 3) + ' fan' : (opts.min || 1) + ' point' + ((opts.min || 1) === 1 ? '' : 's')) + '</b>. All of this comes from the game.' + (M.shared !== null || M.takenF.length || M.taken.some(function (x) { return x > 0; }) ? ' Several players won this hand, so the tiles are shared out: what another winner holds is not available here.' : '');
   buildPalette(); tmUpdate(); tmShow(); $t('tmBody').scrollTop = 0;
 };
 $t('tmBody').addEventListener('click', function (e) {
   var b = e.target.closest ? e.target.closest('[data-tm]') : null; if (!b || !M) return; var a = b.dataset.tm;
+  if (a === 'jind') { var jv = b.dataset.v; M.jind = jv === 'x' ? null : +jv; if (M.jind == null || (M.jind >= 0 && M.jind < 34)) M.fj = 0; var jt2 = p8J(); if (jt2 != null) M.melds = M.melds.filter(function (m) { return mTiles(m).indexOf(jt2) < 0; }); tmUpdate(); return; }
+  if (a === 'fj') { M.fj = +b.dataset.v; tmUpdate(); return; }
   if (a === 'indAdd') { var ti = +b.dataset.t, tg = indTarget(); if (!tg || mUsed()[ti] >= 4) return; M[tg].push(ti); M.ind = null; tmUpdate(); return; }
   if (a === 'indTo') { M.ind = b.dataset.v; tmUpdate(); return; }
   if (a === 'rmDora') { M.dora.splice(+b.dataset.v, 1); if (M.ura.length > M.dora.length) M.ura.length = M.dora.length; tmUpdate(); return; }
@@ -6453,7 +6808,7 @@ $t('tmBody').addEventListener('click', function (e) {
   else if (a === 'flower') { var id = +b.dataset.v, k = M.flowers.indexOf(id); if (k >= 0) M.flowers.splice(k, 1); else M.flowers.push(id); M.focus = [a, b.dataset.v]; tmUpdate(); }
   else if (a === 'cond') { var ck = b.dataset.v; M.cond[ck] = !M.cond[ck]; if (M.cond[ck] && ck === 'replacement') M.cond.double = false; if (M.cond[ck] && ck === 'double') M.cond.replacement = false; M.focus = [a, b.dataset.v]; tmUpdate(); }   // a double replacement is also a replacement: only one of the two
 });
-$t('tmClear').addEventListener('click', function () { if (!M) return; M.hand = []; M.melds = []; M.win = null; if (M.ctx.rii) { M.dora = []; M.ura = []; M.aka = 0; } tmUpdate(); });
+$t('tmClear').addEventListener('click', function () { if (!M) return; M.hand = []; M.melds = []; M.win = null; if (M.ctx.p8) { M.jind = null; M.fj = 0; M.flowers = []; } if (M.ctx.rii) { M.dora = []; M.ura = []; M.aka = 0; } tmUpdate(); });
 $t('tmClose').addEventListener('click', function () { var cb = tmCancel; tmClose(); if (cb) cb(); });
 $t('tmCancelBtn').addEventListener('click', function () { var cb = tmCancel; tmClose(); if (cb) cb(); });
 $t('tileModal').addEventListener('click', function (e) { if (e.target === $t('tileModal')) { var cb = tmCancel; tmClose(); if (cb) cb(); } });
@@ -6462,6 +6817,12 @@ $t('tmUseBtn').addEventListener('click', function () {
   if (!M) return;
   if (M.ctx.rii) { var vr = riiVerdict(); if (!vr.ok || !M.riiPick) return; var pk = M.riiPick, dr = toData(), keepR = M, useR = tmUse, cancelR = tmCancel; tmClose();
     if (useR) useR({ rii: pk, tiles: dr, back: function () { M = keepR; tmUse = useR; tmCancel = cancelR; tmUpdate(); tmShow(); } }); return; }
+  if (M.ctx.p8) {
+    var v8 = p8Verdict(); if (!v8.ok || !M.p8Pick) return; var pk8 = M.p8Pick, d8 = toData(), keep8 = M, use8 = tmUse, cancel8 = tmCancel; tmClose();
+    window.openP108PatternModal(function (picked) { if (use8) use8({ patterns: picked, tiles: d8 }); }, { p108: 1, sel: pk8.sel },
+      { min: keep8.ctx.min || 0, by: keep8.ctx.by, note: 'Suggested from the tiles: ' + plural(pk8.total, 'point') + '. Check it, change anything that is wrong, then tap Use total.', onCancel: function () { M = keep8; tmUse = use8; tmCancel = cancel8; tmUpdate(); tmShow(); } });
+    return;
+  }
   if (M.ctx.hk) {
     var vh = hkVerdict(); if (!vh.ok || !M.hkPick) return;
     var pick = M.hkPick, flOnly = !!(pick.sel.SevenFlowers || pick.sel.EightFlowers), dataH = flOnly ? null : toData(), keepH = M, useH = tmUse, cancelH = tmCancel;
@@ -6525,10 +6886,13 @@ function mpEnsure() {
     if (a === 'fan') { var r = MP.R.toggle(MP.sel, b.dataset.id, MP.by); if (r.why) { mpToast(r.why); return; } MP.sel = r.sel; mpDraw(); }
     else if (a === 'rm') { var c = Object.assign({}, MP.sel); delete c[b.dataset.id]; MP.sel = c; mpDraw(); }
     else if (a === 'fl') { var n = Math.max(0, Math.min(8, (MP.sel.FlowerTiles || 0) + (+b.dataset.d))), c2 = Object.assign({}, MP.sel); if (n) c2.FlowerTiles = n; else delete c2.FlowerTiles; MP.sel = c2; mpDraw(); }
-    else if (a === 'reset') { MP.sel = {}; mpDraw(); }
+    else if (a === 'reset') { MP.sel = MP.p8 && MP.by === 'zimo' ? { SelfDrawn: 1 } : {}; mpDraw(); }
+    else if (a === 'p8n') { MP.sel = P8R.setv(MP.sel, b.dataset.k, (+MP.sel[b.dataset.k] || 0) + (+b.dataset.d), MP.by); mpDraw(); }
+    else if (a === 'p8b') { MP.sel = P8R.setv(MP.sel, b.dataset.k, MP.sel[b.dataset.k] ? 0 : 1, MP.by); mpDraw(); }
   });
   $t('mpUse').addEventListener('click', function () {
     if (!MP) return; var t = MP.R.total(MP.sel, MP.min), counted = t.counted.map(function (c) { return { label: c.label, count: c.count, p: c.p }; });
+    if (MP.p8) { var t8 = P8R.total(MP.sel, MP.min), use8 = MP.onUse, out8 = { total: t8.total, counted: t8.counted.map(function (c) { return { label: c.label, count: c.count, p: c.p }; }), state: { p108: 1, sel: Object.assign({}, MP.sel) }, valid: t8.valid }; mpHide(); MP = null; if (use8) use8(out8); return; }
     if (MP.hk) { var useH = MP.onUse, outH = { total: t.fan, counted: counted, state: { hk: 1, sel: Object.assign({}, MP.sel) }, patternPoints: t.fan, flowers: 0, valid: t.valid }; mpHide(); MP = null; if (useH) useH(outH); return; }
     if (t.valid && t.flowers) counted.push({ label: 'Flower Tiles', count: t.flowers, p: t.flowers });   // one label, so the pattern statistics do not split into "1 flower", "2 flowers" ...
     var use = MP.onUse, out = { total: t.valid ? t.patternPoints + t.flowers : t.patternPoints, counted: counted, state: { mcr: 1, sel: Object.assign({}, MP.sel) }, patternPoints: t.patternPoints, flowers: t.flowers, valid: t.valid };
@@ -6544,6 +6908,7 @@ function mpChip(f, an) {
   return '<button type="button" class="chip mp-chip" data-mp="fan" data-id="' + f.id + '" aria-pressed="' + (n > 0) + '" aria-disabled="' + (off ? 'true' : 'false') + '"' + (off && why ? ' title="' + tesc(why) + '"' : '') + '><span>' + tesc(f.name) + (n > 1 ? ' (\u00d7' + n + ')' : '') + '</span><span class="pv">' + f.pts + '</span></button>';
 }
 function mpDrawSum() {
+  if (MP.p8) return p8DrawSum();
   if (MP.hk) return hkDrawSum();
   if (window.PP2) {
     var u = MR.total(MP.sel, MP.min), none = !u.patternPoints && !u.flowers, tot = u.valid ? u.patternPoints + u.flowers : u.patternPoints;
@@ -6563,6 +6928,7 @@ function mpDrawSum() {
   $t('mpUse').disabled = nothing;
 }
 function mpDrawTiers() {
+  if (MP.p8) return p8DrawTiers();
   if (MP.hk) return hkDrawTiers();
   var an = MR.analyze(MP.sel), q = MP.q.trim().toLowerCase(), fans = MR.FANS.filter(function (f) { return f.id !== 'FlowerTiles' && !MR.isOff(f.id) && (!q || f.name.toLowerCase().indexOf(q) >= 0); });
   var tiers = []; MR.FANS.forEach(function (f) { if (f.id !== 'FlowerTiles' && !MR.isOff(f.id) && tiers.indexOf(f.pts) < 0) tiers.push(f.pts); }); tiers.sort(function (a, b) { return b - a; });
@@ -6573,7 +6939,7 @@ function mpDrawTiers() {
   }).join('') || '<p class="tm-sub" style="text-align:center">No fan matches \u201c' + tesc(MP.q) + '\u201d.</p>';
   $t('mpTiers').innerHTML = h;
 }
-function mpDrawFl() { if (MP.hk) return hkDrawTotal(); var n = MP.sel.FlowerTiles || 0; $t('mpFl').innerHTML = '<div class="mp-fl"><div><b>Flower tiles</b><div class="tm-sub" style="margin:2px 0 0">1 point each, up to 8. They do not count toward the minimum.</div></div><div class="st"><button type="button" data-mp="fl" data-d="-1" aria-label="One flower less">\u2212</button><output>' + n + '</output><button type="button" data-mp="fl" data-d="1" aria-label="One flower more">+</button></div></div>'; }
+function mpDrawFl() { if (MP.p8) return p8DrawExtra(); if (MP.hk) return hkDrawTotal(); var n = MP.sel.FlowerTiles || 0; $t('mpFl').innerHTML = '<div class="mp-fl"><div><b>Flower tiles</b><div class="tm-sub" style="margin:2px 0 0">1 point each, up to 8. They do not count toward the minimum.</div></div><div class="st"><button type="button" data-mp="fl" data-d="-1" aria-label="One flower less">\u2212</button><output>' + n + '</output><button type="button" data-mp="fl" data-d="1" aria-label="One flower more">+</button></div></div>'; }
 function mpDraw() { var sc = $t('mpBody').scrollTop; mpDrawSum(); mpDrawTiers(); mpDrawFl(); $t('mpBody').scrollTop = sc; }
 // onUse(result) gets { total, counted, state, patternPoints, flowers, valid }; restoreState is { mcr: 1, sel }; opts: { min, note, onCancel }
 window.openMcrPatternModal = function (onUse, restoreState, opts) {
@@ -6628,6 +6994,60 @@ window.openHkPatternModal = function (onUse, restoreState, opts) {
   MP = { R: HR, hk: true, full: !!opts.full, by: by, sel: HR.sanitize(start, by), q: '', open: {}, min: opts.min || 0, onUse: onUse, onCancel: opts.onCancel || null, tt: 0 };
   $t('mpTitle').textContent = 'Pick patterns';
   var nt = $t('mpNote'); nt.textContent = opts.note || (by === 'zimo' && !(restoreState && restoreState.sel) ? 'Zi Mo: Self-Pick is already in.' : ''); nt.hidden = !nt.textContent; $t('mpSearch').value = '';
+  mpDraw(); $t('mcrPatModal').hidden = false; $t('mpBody').scrollTop = 0;
+};
+
+// ---- Poin 108 in the same window: the patterns in their groups, then the jokers and the flowers of the hand ----
+function p8DrawSum() {
+  $t('mpSearch').hidden = true;
+  var t = P8R.total(MP.sel, MP.min), any = t.counted.length > 0;
+  var pay = !any ? '' : MP.by === 'zimo' ? t.total + ' \u00d7 8 = <b>' + (t.total * 8) + '</b> for you' : t.total + ' \u00d7 6 = <b>' + (t.total * 6) + '</b> for you, +' + t.total + ' each for the two who did not discard';
+  $t('mpSum').className = 'pps'; $t('mpSum').hidden = false;
+  $t('mpSum').innerHTML = window.ppSumHtml({ n: t.total, unit: t.total === 1 ? 'point' : 'points', pill: !any || !MP.min ? null : t.valid ? { cls: 'ok', text: 'Valid win' } : { cls: 'bad', text: MP.min + ' needed' }, pay: pay, clear: any ? 'data-mp="reset"' : '',
+    tags: t.counted.map(function (c) { return { label: c.label, count: c.count, p: c.p, rm: c.id && P8R.BY[c.id] ? c.id : null }; }), rmAttr: 'data-mp="rm" data-id' });
+  $t('mpUse').disabled = !any;
+}
+function p8DrawTiers() {
+  var an = P8R.analyze(MP.sel, MP.by), j = +MP.sel._J || 0;
+  var h = P8R.GROUPS.map(function (g, gi) {
+    if (gi === 4) return '';   // the joker patterns sit with the joker count, below
+    var list = P8R.FANS.filter(function (f) { return f.grp === gi; });
+    var picked = list.filter(function (f) { return MP.sel[f.id] > 0; }).length, open = MP.open['g' + gi] !== undefined ? MP.open['g' + gi] : (gi !== 1 || picked > 0);
+    return '<details class="pattier" data-tier="g' + gi + '"' + (open ? ' open' : '') + '><summary><span>' + g + '</span>' + (picked ? '<span class="pn">' + picked + ' picked</span>' : '') + '</summary><div class="chips">'
+      + list.map(function (f) {
+        var n = MP.sel[f.id] || 0, off = n === 0 && an.locked[f.id], why = an.locked[f.id] || '';
+        var pv = f.pn ? (j ? '<b>' + f.pts + '</b>/' + f.pn : f.pts + '/<b>' + f.pn + '</b>') : f.pts;
+        return '<button type="button" class="chip" data-mp="fan" data-id="' + f.id + '" aria-pressed="' + (n > 0) + '"' + (off ? ' aria-disabled="true"' : '') + (why && off ? ' title="' + tesc(why) + '"' : '') + '><span>' + tesc(f.name) + (n > 1 ? ' (\u00d7' + n + ')' : '') + '</span><span class="pt">+' + pv + '</span></button>';
+      }).join('') + '</div></details>';
+  }).join('');
+  $t('mpTiers').innerHTML = '<div class="patbox hkbox">' + h + '</div>';
+}
+function p8Step(k, label, sub, max) {
+  var n = +MP.sel[k] || 0;
+  return '<div class="mp-fl"><div><b>' + label + '</b><div class="tm-sub" style="margin:2px 0 0">' + sub + '</div></div><div class="st"><button type="button" data-mp="p8n" data-k="' + k + '" data-d="-1" aria-label="One fewer"' + (n ? '' : ' disabled') + '>\u2212</button><output>' + n + '</output><button type="button" data-mp="p8n" data-k="' + k + '" data-d="1" aria-label="One more"' + (n >= max ? ' disabled' : '') + '>+</button></div></div>';
+}
+function p8Switch(k, label, on) { return '<button type="button" class="chip" data-mp="p8b" data-k="' + k + '" aria-pressed="' + !!on + '">' + label + '</button>'; }
+function p8DrawExtra() {
+  var an = P8R.analyze(MP.sel, MP.by), j = +MP.sel._J || 0;
+  var h = p8Step('_J', 'Jokers in the hand', j ? '+1 each (not the ones in a joker pair or trio). Big hands count their lower value.' : 'None: +2 No Joker, and big hands count their higher value.', 4);
+  if (j >= 2) h += '<div class="chips" style="margin:-4px 0 10px">' + P8R.FANS.filter(function (f) { return f.grp === 4; }).map(function (f) {
+    var n = MP.sel[f.id] || 0, off = n === 0 && an.locked[f.id];
+    return '<button type="button" class="chip" data-mp="fan" data-id="' + f.id + '" aria-pressed="' + (n > 0) + '"' + (off ? ' aria-disabled="true"' : '') + '><span>' + tesc(f.name) + '</span><span class="pt">+' + f.pts + '</span></button>';
+  }).join('') + '</div>';
+  var rf = +MP.sel._RF || 0, bf = +MP.sel._BF || 0;
+ h += p8Step('_RF', 'Red flowers (seasons)', rf === 4 ? (bf === 4 ? 'All eight flowers: +10 on their own.' : 'All four: +7 (instead of +1 each).') : '+1 each.', 4);
+  if (rf && rf < 4) h += '<div class="chips" style="margin:-4px 0 10px">' + p8Switch('_SR', 'One of them is my seat number (+1)', MP.sel._SR) + '</div>';
+  h += p8Step('_BF', 'Black flowers (flowers)', bf === 4 ? (rf === 4 ? 'All eight flowers: +10 on their own.' : 'All four: +3.') : 'Only the one of your seat number counts.', 4);
+  if (bf && bf < 4) h += '<div class="chips" style="margin:-4px 0 10px">' + p8Switch('_SB', 'One of them is my seat number (+1)', MP.sel._SB) + '</div>';
+  $t('mpFl').innerHTML = h;
+}
+// onUse(result) gets { total, counted, state, valid }; restoreState is { p108: 1, sel }; opts: { min, by: 'hu' | 'zimo', onCancel }
+window.openP108PatternModal = function (onUse, restoreState, opts) {
+  mpEnsure(); opts = opts || {};
+  var by = opts.by === 'zimo' ? 'zimo' : 'hu', start = restoreState && restoreState.p108 && restoreState.sel ? restoreState.sel : (by === 'zimo' ? { SelfDrawn: 1 } : {});
+  MP = { R: P8R, p8: true, by: by, sel: P8R.sanitize(start, by), q: '', open: {}, min: opts.min || 0, onUse: onUse, onCancel: opts.onCancel || null, tt: 0 };
+  $t('mpTitle').textContent = 'Pick patterns';
+  var nt = $t('mpNote'); nt.textContent = opts.note || (by === 'zimo' && !(restoreState && restoreState.sel) ? 'Zi Mo: Self-Drawn is already in.' : ''); nt.hidden = !nt.textContent; $t('mpSearch').value = '';
   mpDraw(); $t('mcrPatModal').hidden = false; $t('mpBody').scrollTop = 0;
 };
 

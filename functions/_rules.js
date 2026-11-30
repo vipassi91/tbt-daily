@@ -54,7 +54,7 @@
   // rank: the family a new family's tables are ranked with on the leaderboard ('own' = a group of its own).
   var BUILTIN_FAMILIES = [
     { id: 'tbt', name: 'TBT', col: '#2D6A4F', rank: 'own', order: 1 }, { id: 'hk', name: 'HK Classic', col: '#B72323', rank: 'own', order: 2 }, { id: 'mcr', name: 'MCR', col: '#2F5D9E', rank: 'own', order: 3 },
-    { id: 'riichi', name: 'Riichi', col: '#7A4B8C', rank: 'own', order: 4 }
+    { id: 'riichi', name: 'Riichi', col: '#7A4B8C', rank: 'own', order: 4 }, { id: 'p108', name: 'Poin 108', col: '#1F6F78', rank: 'own', order: 5 }
   ];
   var FAMILIES = clone(BUILTIN_FAMILIES);   // the same array is kept (and refilled) so pages holding it see new families
   var FAM_COLOURS = ['#2D6A4F', '#B72323', '#2F5D9E', '#7A5C14', '#7A4B8C', '#1F6F78', '#B4532A'];
@@ -69,6 +69,11 @@
   // Riichi (WRC 2025): scored by its own engine below (pay 'riichi'); the table picks the starting score, the length and red fives
   var RIICHI = { fam: 'riichi', unit: 'han', entry: 'hanfu', picker: 'riichi', pay: 'riichi', table: [], limit: 0, min: 1, hu: { disc: 1, others: 0 }, zimo: 1, dealerMult: 1, multi: false, streak: 0, stayDraw: true,
     draw: { kind: 'tenpai', t: [3, 2, 1], byMin: false }, seat: 'off', start: false };
+  // Poin 108 (PB ORAMA, Majiang Sport Indonesia): 8 games a round, the dealer moves on every game, East then South.
+  // Nobody loses points: a Zi Mo gets points x 8, a Hu gets points x 6 and the two who did not discard get points x 1 each.
+  // A kong scores at once for whoever made it (concealed +6, open or promoted +3), and a penalty gives each other player +5.
+  var P108 = { fam: 'p108', unit: 'points', entry: 'typed', picker: 'p108', pay: 'p108', table: [], limit: 0, min: 0, hu: { disc: 0, others: 1 }, zimo: 8, dealerMult: 1, multi: false, streak: 1,
+    pen: { invalid: { kind: 'each', amount: 5 }, false: { kind: 'each', amount: 5 } }, draw: { kind: 'zero', t: [3, 2, 1], byMin: false }, seat: 'off', start: false };
   var BUILTIN = [
     R({ id: 'casual', name: 'Casual', order: 1, min: 1, streak: 4 }),
     R({ id: 'default', name: 'Default', order: 2, min: 2, streak: 4 }),
@@ -79,7 +84,9 @@
     R(ext(MCR, { id: 'mcr4', name: 'MCR-4', order: 1, base: 4, min: 4 })),
     R(ext(MCR, { id: 'mcr8', name: 'MCR-8', order: 2, base: 8, min: 8 })),
     R(ext(MCR, { id: 'mcrc', name: 'MCR-Custom', order: 3, base: 3, min: 3, baseHost: true })),
-    R(ext(RIICHI, { id: 'wrc', name: 'WRC 2025', short: 'Riichi WRC 2025', order: 1 }))
+    R(ext(RIICHI, { id: 'wrc', name: 'WRC 2025', short: 'Riichi WRC 2025', order: 1 })),
+    R(ext(P108, { id: 'p108b', name: 'Beginner', short: 'Poin 108 Beginner', order: 1, min: 0 })),
+    R(ext(P108, { id: 'p108a', name: 'Advanced', short: 'Poin 108 Advanced', order: 2, min: 5 }))
   ];
   BUILTIN.forEach(function (r) { r.v = 1; });
 
@@ -147,6 +154,7 @@
     cfg.value = function (n) { return valueOf(rs, n); };
     // names the scoreboard already uses
     cfg.mcr = cfg.typed; cfg.hk = rs.picker === 'hk'; cfg.hkFull = rs.pay === 'double';
+    if (rs.pay === 'p108') cfg.maxStreak = 1;
     if (rs.pay === 'riichi') { var ro = g.riichi || {}; cfg.riichi = { start: +ro.start === 25000 ? 25000 : 30000, len: ro.len === 'east' ? 'east' : 'south', aka: !!ro.aka }; cfg.maxStreak = Infinity; }
     return cfg;
   }
@@ -284,12 +292,49 @@
     });
   }
 
+  // ---- Poin 108 ----
+  // Hands: {kind:'hu', winner, disc, pts:{w:n}, quads, pen} {kind:'zimo', winner, pts, quads, pen} {kind:'draw', quads, pen}
+  // quads: {seat: [concealed, open]} the kongs each player declared in that game, won or not; pen: {seat: n} the penalties in that game
+  // (the game goes on after one). A hand {kind:'false', who} is an older way of writing one penalty: it does not end the game.
+  var P108_GAMES = 8;
+  function p108Quads(ev, d) {
+    var q = ev.quads || {};
+    Object.keys(q).forEach(function (k) { var s = +k, a = q[k] || []; if (s >= 0 && s < 4) d[s] += 6 * Math.max(0, Math.round(num(a[0]))) + 3 * Math.max(0, Math.round(num(a[1]))); });
+  }
+  function p108Replay(events) {
+    var g = 0, hands = [];
+    (events || []).forEach(function (ev, i) {
+      var late = g >= P108_GAMES, dealer = Math.min(g, P108_GAMES - 1) % 4, wind = Math.min(g, P108_GAMES - 1) < 4 ? 0 : 1, d = [0, 0, 0, 0], winners = [];
+      if (!late) {
+        var p = ev.pts && ev.winner != null ? Math.max(0, num(ev.pts[ev.winner])) : 0;
+        if (ev.kind === 'hu') { d[ev.winner] += 6 * p; for (var k = 0; k < 4; k++) if (k !== ev.winner && k !== ev.disc) d[k] += p; winners.push(ev.winner); }
+        else if (ev.kind === 'zimo') { d[ev.winner] += 8 * p; winners.push(ev.winner); }
+        else if (ev.kind === 'false' || ev.kind === 'invalid') { for (var j = 0; j < 4; j++) if (j !== ev.who) d[j] += 5; }
+        if (ev.kind !== 'false' && ev.kind !== 'invalid') p108Quads(ev, d);
+        Object.keys(ev.pen || {}).forEach(function (k) { var s = +k, n = Math.max(0, Math.round(num(ev.pen[k]))); if (s >= 0 && s < 4) for (var q = 0; q < 4; q++) if (q !== s) d[q] += 5 * n; });
+      }
+      hands.push({ i: i, kind: ev.kind, wind: wind, dealer: dealer, streak: 1, game: g, deltas: d, winners: winners, disc: ev.disc, late: late, patterns: ev.patterns });
+      if (!late && ev.kind !== 'false' && ev.kind !== 'invalid') g++;
+    });
+    var done = g >= P108_GAMES, at = Math.min(g, P108_GAMES - 1);
+    return { hands: hands, wind: at < 4 ? 0 : 1, dealer: at % 4, streak: 1, done: done, turn: at % 4, game: g, total: P108_GAMES };
+  }
+  // the order of a finished round: the highest score; then the most games won; then the fewest winning tiles given (Hu off them)
+  function p108Order(hands) {
+    var t = [0, 0, 0, 0], w = [0, 0, 0, 0], dl = [0, 0, 0, 0];
+    hands.forEach(function (h) { if (h.late) return; h.deltas.forEach(function (v, i) { t[i] += v; }); h.winners.forEach(function (x) { w[x]++; }); if (h.kind === 'hu' && h.disc >= 0) dl[h.disc]++; });
+    var idx = [0, 1, 2, 3].sort(function (a, b) { return t[b] - t[a] || w[b] - w[a] || dl[a] - dl[b] || a - b; }), place = [0, 0, 0, 0];
+    idx.forEach(function (s, k) { var p = idx[k - 1]; place[s] = k && t[p] === t[s] && w[p] === w[s] && dl[p] === dl[s] ? place[p] : k + 1; });
+    return { totals: t, wins: w, dealIns: dl, place: place };
+  }
+
   // MCR seat rotation: which seat deals each of the 4 hands in a wind round (row 0 East; rows 1-3 the fixed MCR permutations)
   var SEAT_ORDER = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 1, 0], [3, 2, 0, 1]];
   function seatAt(wind, turn, seatRotation) { return seatRotation ? SEAT_ORDER[wind][turn] : turn; }
   // every hand in order: dealer, streak, wind round and each hand's score changes. A wind round ends once 4 dealer turns have passed.
   function replay(events, cfg) {
     if (cfg.rs && cfg.rs.pay === 'riichi') return riichiReplay(events, cfg);
+    if (cfg.rs && cfg.rs.pay === 'p108') return p108Replay(events);
     var wind = 0, turn = 0, dealer = seatAt(0, 0, cfg.seatRotation), streak = 1, done = false, hands = [];
     var roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase];
     (events || []).forEach(function (ev, i) {
@@ -312,7 +357,7 @@
     });
     return { hands: hands, wind: wind, dealer: dealer, streak: streak, done: done, turn: turn };
   }
-  function kinds(rs) { if (rs.pay === 'riichi') return ['hu', 'zimo', 'draw', 'chombo']; return rs.multi ? ['hu', 'zimo', 'double', 'triple', 'invalid', 'false', 'draw'] : ['hu', 'zimo', 'invalid', 'false', 'draw']; }
+  function kinds(rs) { if (rs.pay === 'riichi') return ['hu', 'zimo', 'draw', 'chombo']; if (rs.pay === 'p108') return ['hu', 'zimo', 'draw']; return rs.multi ? ['hu', 'zimo', 'double', 'triple', 'invalid', 'false', 'draw'] : ['hu', 'zimo', 'invalid', 'false', 'draw']; }
 
   // ---- a saved ruleset, checked: wrong shapes are refused, numbers kept in range ----
   function cleanPatterns(P, e) {
@@ -360,13 +405,14 @@
     if (!family(r.fam)) e.push('Unknown family');
     if (['points', 'fan', 'han'].indexOf(r.unit) < 0) r.unit = 'points';
     if (['grid', 'typed', 'hanfu'].indexOf(r.entry) < 0) r.entry = 'grid';
-    if (['tbt', 'hk', 'mcr', 'none', 'riichi'].indexOf(r.picker) < 0) r.picker = ['tbt', 'hk', 'mcr', 'riichi'].indexOf(r.fam) >= 0 ? r.fam : 'none';
-    if (['table', 'double', 'same', 'flat', 'riichi'].indexOf(r.pay) < 0) r.pay = 'table';
+    if (['tbt', 'hk', 'mcr', 'none', 'riichi', 'p108'].indexOf(r.picker) < 0) r.picker = ['tbt', 'hk', 'mcr', 'riichi', 'p108'].indexOf(r.fam) >= 0 ? r.fam : 'none';
+    if (['table', 'double', 'same', 'flat', 'riichi', 'p108'].indexOf(r.pay) < 0) r.pay = 'table';
+    if (r.fam === 'p108') { r.unit = 'points'; r.entry = 'typed'; r.picker = 'p108'; r.pay = 'p108'; r.limit = 0; r.start = false; r.seat = 'off'; r.multi = false; r.streak = 1; }
     if (r.fam === 'riichi') { r.unit = 'han'; r.entry = 'hanfu'; r.picker = 'riichi'; r.pay = 'riichi'; r.limit = 0; r.start = false; r.seat = 'off'; r.multi = false; }   // riichi scores by its own engine
     r.flat = n(r.flat, 0, 1000000, 1); r.stack = Math.round(n(r.stack, 0, 99, 10));
     r.limit = Math.round(n(r.limit, 0, 99, 13));
     r.table = (Array.isArray(r.table) ? r.table : []).slice(0, 100).map(function (x) { return n(x, 0, 1000000, 0); });
-    if (r.pay === 'table' && r.fam !== 'riichi' && r.table.length < (r.limit || 13) + 1) e.push('The payout table needs a value up to the limit');
+    if (r.pay === 'table' && r.fam !== 'riichi' && r.fam !== 'p108' && r.table.length < (r.limit || 13) + 1) e.push('The payout table needs a value up to the limit');
     r.min = Math.round(n(r.min, 0, 99, 1)); r.base = n(r.base, 0, 99, 0);
     r.hu = { disc: n(r.hu && r.hu.disc, 0, 100, 2), others: n(r.hu && r.hu.others, 0, 100, 0) };
     r.zimo = n(r.zimo, 0, 100, 1); r.dealerMult = n(r.dealerMult, 0.5, 10, 1);
@@ -382,6 +428,6 @@
 
   var api = { DEFAULTS: DEFAULTS, BUILTIN: BUILTIN, FAMILIES: FAMILIES, BUILTIN_FAMILIES: BUILTIN_FAMILIES, FAM_COLOURS: FAM_COLOURS, family: family, cleanFamily: cleanFamily, registry: registry, setSaved: setSaved, current: current, version: version, list: list, exists: exists,
     rulesOf: rulesOf, pinVersion: pinVersion, config: config, valueOf: valueOf, scoreEvent: scoreEvent, replay: replay, seatAt: seatAt, SEAT_ORDER: SEAT_ORDER, kinds: kinds, clean: clean,
-    riichiReplay: riichiReplay, riichiWin: riiWin, riichiDraw: riiDraw, riichiBasic: riiBasic, riichiLimit: riiLimit, riichiFinal: riichiFinal };
+    riichiReplay: riichiReplay, riichiWin: riiWin, riichiDraw: riiDraw, riichiBasic: riiBasic, riichiLimit: riiLimit, riichiFinal: riichiFinal, p108Replay: p108Replay, p108Order: p108Order, P108_GAMES: P108_GAMES };
   root.TBTRules = api;
 })(typeof globalThis !== 'undefined' ? globalThis : (typeof window !== 'undefined' ? window : this));

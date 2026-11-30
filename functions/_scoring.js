@@ -65,7 +65,7 @@ export function scoreGame(rawNames, gameLike) {
       for (let k = i; k <= j; k++) { places[sorted[k]] = i + 1; placementCurve[sorted[k]] = avgCurve; }
       i = j + 1;
     }
-    return { wind: w, hands: wHands, totals, nets, places, placementCurve, handsWon, totalHands: wHands.length };
+    return { wind: w, hands: wHands, totals, nets, places, placementCurve, handsWon, totalHands: wHands.filter(h => !(cfg.rs && cfg.rs.pay === 'p108' && (h.kind === 'false' || h.kind === 'invalid'))).length };   // Poin 108: a penalty is not a game
   });
 
   const totalHands = rounds.reduce((s, r) => s + r.totalHands, 0);
@@ -99,6 +99,11 @@ export function scoreGame(rawNames, gameLike) {
     rp.hands.forEach(h => { if (!h.late) h.deltas.forEach((v, i) => { pts[i] += v; }); });
     const fin = T.riichiFinal(pts, rp.chombo, s0);
     names.forEach((p, idx) => { const a = aggregates[p]; a.netTotal = fin[idx].total; a.leagueScore = fin[idx].total; a.points = pts[idx]; a.place = fin[idx].place + 1; a.chombo = rp.chombo[idx] || 0; });
+  }
+  // Poin 108: the score is simply what each player gained (nobody loses points), and the place follows the tie-break of the rules
+  if (cfg.rs && cfg.rs.pay === 'p108') {
+    const o = T.p108Order(rp.hands);
+    names.forEach((p, idx) => { const a = aggregates[p]; a.netTotal = o.totals[idx]; a.leagueScore = o.totals[idx]; a.place = o.place[idx]; });
   }
   return { names, rounds, aggregates, totalHands, wind: rp.wind, dealer: rp.dealer, turn: rp.turn, done: rp.done, mode: gameLike && gameLike.mode };
 }
