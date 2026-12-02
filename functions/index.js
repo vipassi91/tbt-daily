@@ -1,4 +1,5 @@
 import { loadHome, headlineHtml, escHtml } from './_home.js';
+import { ensureEventTables, loadEvents, slugOf, wibMs } from './_events.js';
 
 // The home page (/). The page itself is index.html; before it is sent, the words the admin chose on admin-home.html
 // are written into it (the title, the description for search engines and link previews, and the headline), so search engines
@@ -20,6 +21,20 @@ export async function onRequestGet(context) {
 
   let h;
   try { h = await loadHome(env); } catch (e) { return res; }
+  // the events coming up, as plain links, so search engines find them without running the page script (the script draws its own list)
+  let evHtml = '';
+  try {
+    await ensureEventTables(env);
+    const now = Date.now(), MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const list = (await loadEvents(env, "status = 'published'", [])).map(function (e) {
+      const next = e.sessions.filter(function (x) { return wibMs(x.start) + x.hours * 3600e3 > now; })[0];
+      return next ? { e: e, s: next } : null;
+    }).filter(Boolean).sort(function (a, b) { return a.s.start < b.s.start ? -1 : 1; }).slice(0, 6);
+    if (list.length) evHtml = '<section><h2>Coming up in Surabaya</h2><ul>' + list.map(function (o) {
+      const st = o.s.start;
+      return '<li><a href="/events/' + o.e.id + '/' + slugOf(o.e.title) + '">' + escHtml(o.e.title) + '</a>, ' + (+st.slice(8, 10)) + ' ' + MON[+st.slice(5, 7) - 1] + ' ' + st.slice(0, 4) + ' ' + st.slice(11, 16) + (o.e.place ? ', ' + escHtml(o.e.place) : '') + '</li>';
+    }).join('') + '</ul></section>';
+  } catch (e) { evHtml = ''; }
   const set = function (attr, value) { return { element: function (el) { el.setAttribute(attr, value); } }; };
   const html = function (value) { return { element: function (el) { el.setInnerContent(value, { html: true }); } }; };
   const json = JSON.stringify(h).replace(/</g, '\\u003c');
@@ -34,6 +49,7 @@ export async function onRequestGet(context) {
     .on('#seoKick', html(escHtml(h.kick)))
     .on('#seoH1', html(headlineHtml(h)))
     .on('#seoIntro', html(escHtml(h.intro)))
+    .on('#seoEvents', html(evHtml))
     .transform(res);
   // a page that carries words from the database is not kept by browsers for long: a change shows within a minute
   const headers = new Headers(out.headers);

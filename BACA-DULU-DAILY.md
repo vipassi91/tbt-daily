@@ -1947,3 +1947,50 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `scoreboard.html`, `leaderboard.html`, `player.html`, `admin-ruleset.html`, `assets/js/rules.js`, `functions/_rules.js`, `functions/_tables.js`, `functions/_scoring.js`, `functions/api/admin/rulesets.js`, dan catatan ini.
+
+## Update terbaru (v94): Story card dua format, tanda di Share hand, Poin 108 dirapikan
+
+**Story card (semua mode):**
+- Di tab Story, bagian Style, ada pilihan **Card**:
+  - **Hands table:** format TBT/MCR/HK, berisi tabel skor per hand untuk satu wind round dan Overall.
+  - **Result:** format Riichi/Poin 108, berisi pemain urut peringkat dengan skor dan rinciannya.
+- Riichi dan Poin 108 awalnya membuka Result, mode lain awalnya membuka Hands table. Pilihan yang diganti diingat per keluarga mode.
+- Di Hands table Riichi, poin ditulis dengan titik ribuan. Di Riichi dan Poin 108 tidak ada tanda merah "skor hand tidak nol".
+
+**Share hand:**
+- Winning tile diletakkan di atas plate warna aksen. Ini berlaku di semua mode.
+- Poin 108: joker (termasuk bunga yang jadi joker) diberi badge emas **J**.
+
+**Poin 108:**
+- Pick Tiles: kalau menang dengan Hu, joker tidak bisa dipilih sebagai winning tile, karena joker tidak boleh dibuang.
+- Kong di tile pemenang otomatis masuk ke counter Kongs this game: Concealed Kong ke kolom Concealed, Kong ke kolom Open.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `scoreboard.html` dan catatan ini.
+
+## Update terbaru (v95): SEO, tombol bahasa EN/ID, bunga joker sebagai winning tile, kode ronde Riichi
+
+**SEO:**
+- Beranda punya bagian FAQ (6 tanya jawab dalam bahasa Inggris), juga dalam versi teks biasa untuk mesin pencari.
+- Data terstruktur diganti jadi SportsOrganization (Mahjong) dan ditambah FAQPage.
+- Server mengisi beranda dengan maksimal 6 event mendatang yang sudah dipublikasikan, berupa link biasa yang bisa dibaca Google.
+- Quiz punya deskripsi, canonical `/quiz`, dan meta untuk share (og/twitter).
+
+**Bahasa EN/ID (halaman publik):**
+- Ada tombol EN / ID di menu header: beranda, events, leaderboard, players, halaman pemain, daftar, masuk, claim, 404.
+- Tanpa pilihan, bahasa mengikuti bahasa HP atau browser. Pilihan disimpan di perangkat.
+- Istilah permainan (nama pola, Hu, Zi Mo, Pong, Kong, dan lainnya) serta nama pemain dan event tidak diterjemahkan.
+- Quiz tetap Bahasa Indonesia.
+- Scoreboard, host desk, dan admin belum ikut (tahap berikutnya).
+
+**Poin 108:**
+- Pick Tiles: bunga joker yang dipegang muncul di baris Winning tile. Bisa dipilih sebagai tile pemenang untuk Zi Mo. Untuk Hu tampil pudar dan tidak bisa dipilih.
+- Share hand: bunga pemenang tampil di atas plate dengan badge J.
+- Tombol simpan sekarang "Save hand" (dan "Insert hand"), sama seperti mode lain. "Save game" hanya untuk mengunci seluruh permainan.
+
+**Riichi:**
+- Di papan, kode ronde (E1, E2, S1, ...) tampil di pojok kosong seberang tongkat riichi dan honba, menghadap dealer, seukuran angka skor.
+- Full screen: nama ronde di kiri atas lebih besar, honba dan riichi stick di baris kecil di bawahnya.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `daftar.html`, `masuk.html`, `claim.html`, `404.html`, `quiz.html`, `scoreboard.html`, `assets/js/i18n.js` (baru), `assets/js/i18n-id.js` (baru), `functions/index.js`, `functions/_tables.js`, dan catatan ini.

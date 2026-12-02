@@ -78,7 +78,10 @@ function okTileRecord(r) {
   const fj = r.fj === undefined ? 0 : r.fj;
   if (!Number.isInteger(fj) || fj < 0 || fj > 4 || (r.j !== undefined && r.j !== null && !(Number.isInteger(r.j) && r.j >= -2 && r.j <= 41))) return false;
   if (r.m.length > 4 || r.f.length > 8 || r.h.length + 3 * r.m.length + fj !== 14) return false;
-  if (!r.h.every(isT) || !isT(r.w) || r.h.indexOf(r.w) < 0) return false;
+  // Poin 108: a flower joker can win a Zi Mo: then wf is that flower (one of r.f) and there is no winning hand tile
+  const wonByFlower = r.wf !== undefined && r.wf !== null;
+  if (wonByFlower ? !(Number.isInteger(r.wf) && r.f.indexOf(r.wf) >= 0 && (r.w === null || r.w === undefined)) : false) return false;
+  if (!r.h.every(isT) || (!wonByFlower && (!isT(r.w) || r.h.indexOf(r.w) < 0))) return false;
   const count = new Array(34).fill(0); r.h.forEach(x => { count[x]++; });
   for (const m of r.m) {
     if (!Array.isArray(m) || m.length !== 3 || ['c', 'p', 'k'].indexOf(m[0]) < 0 || !isT(m[1]) || (m[2] !== 0 && m[2] !== 1)) return false;
@@ -93,7 +96,7 @@ function okTileRecord(r) {
 export function cleanTiles(ev) {
   if (!ev || ev.tiles === undefined) return;
   const winners = ev.winner != null ? [ev.winner] : (Array.isArray(ev.winners) ? ev.winners : []), out = {};
-  if (ev.tiles && typeof ev.tiles === 'object') for (const k of Object.keys(ev.tiles)) { if (winners.indexOf(+k) < 0 || !okTileRecord(ev.tiles[k])) continue; const r = ev.tiles[k]; out[k] = { h: r.h.slice(), m: r.m.map(x => x.slice()), w: r.w, f: r.f.slice(), c: (r.c || []).slice() }; if (r.j !== undefined && r.j !== null) out[k].j = r.j; if (r.fj) out[k].fj = r.fj; }
+  if (ev.tiles && typeof ev.tiles === 'object') for (const k of Object.keys(ev.tiles)) { if (winners.indexOf(+k) < 0 || !okTileRecord(ev.tiles[k])) continue; const r = ev.tiles[k]; out[k] = { h: r.h.slice(), m: r.m.map(x => x.slice()), w: r.w, f: r.f.slice(), c: (r.c || []).slice() }; if (r.j !== undefined && r.j !== null) out[k].j = r.j; if (r.fj) out[k].fj = r.fj; if (r.wf !== undefined && r.wf !== null) { out[k].wf = r.wf; out[k].w = null; } }
   // the winners of one hand hold tiles from one set: four of each tile in all, the winning tile is one shared tile and counts once, and a flower exists once
   const recs = Object.values(out);
   if (recs.length > 1) {
