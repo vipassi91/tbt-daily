@@ -1994,3 +1994,12 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `daftar.html`, `masuk.html`, `claim.html`, `404.html`, `quiz.html`, `scoreboard.html`, `assets/js/i18n.js` (baru), `assets/js/i18n-id.js` (baru), `functions/index.js`, `functions/_tables.js`, dan catatan ini.
+
+## Update terbaru (v96): Poin 108, All Sequences bisa digabung dengan No Flowers, No Honors
+
+**Poin 108:**
+- All Sequences dan No Flowers, No Honors sekarang bisa dihitung bersamaan, sesuai panduan ORAMA. Sebelumnya scoreboard keliru menganggap keduanya tidak boleh digabung, sehingga No Flowers, No Honors (+2) hilang setiap kali All Sequences terdeteksi. Ini berlaku di saran Pick Tiles dan di pattern picker manual.
+- Aturan larangan gabung lainnya sudah dicek ulang dan sesuai panduan.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `scoreboard.html` dan catatan ini.
