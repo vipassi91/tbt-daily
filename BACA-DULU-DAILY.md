@@ -2003,3 +2003,14 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `scoreboard.html` dan catatan ini.
+
+## Update terbaru (v97): Poin 108, tunggu dan fungsi joker di Pick Tiles
+
+**Poin 108, Pick Tiles:**
+- Setelah winning tile dipilih, hasil Suggested menampilkan **Jokers as:**, yaitu fungsi setiap joker pada tangan yang menang. Wasit bisa mencocokkannya dengan deklarasi pemain.
+- Di bawahnya ada bagian lipat **Waits without the winning tile**. Dalam keadaan tertutup, bagian ini menunjukkan jumlah tunggu dan berapa yang mencapai poin minimum untuk Hu dan untuk Zi Mo. Kalau diketuk, setiap tile tunggu tampil dengan poin Hu · Zi Mo (abu-abu kalau di bawah minimum), dikelompokkan per fungsi joker ("J = 1 bamboo").
+- Joker hanya bisa menjadi tunggu untuk Zi Mo, karena joker tidak boleh dibuang.
+- Joker dibaca dengan cara yang paling tinggi poinnya. Kalau ada beberapa cara dengan poin yang sama, yang ditampilkan hanya satu.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `scoreboard.html` dan catatan ini.
