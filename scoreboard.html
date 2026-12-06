@@ -427,7 +427,8 @@ a.brandmark{text-decoration:none;color:inherit;min-height:40px}
 .tm-pt .bd{position:absolute;right:-3px;top:-4px;min-width:16px;height:16px;border-radius:999px;background:var(--accent);color:var(--onaccent);font-size:10.5px;font-weight:700;display:none;align-items:center;justify-content:center;padding:0 4px}.tm-pt.has .bd{display:flex}
 .tm-pl{font-size:12px;line-height:16px;letter-spacing:0;text-transform:none;color:var(--muted);margin:16px 0 8px;font-weight:500}
 .tm-wl{display:flex;flex-direction:column;gap:8px}.tm-wr{display:grid;grid-template-columns:34px auto 1fr;gap:10px;align-items:center;font-size:13px;line-height:1.4;color:var(--muted)}.tm-wr b{color:var(--text);white-space:nowrap}.tm-wr .tm-wb{display:block;width:34px}
-.tm-waits .tm-wb{padding-bottom:20px;display:block}.tm-wp{position:absolute;left:-4px;right:-4px;bottom:0;text-align:center;font-size:12px;font-weight:700;line-height:18px;color:var(--text);white-space:nowrap;letter-spacing:-.2px}.tm-wp .lo{color:var(--muted);opacity:.6;font-weight:500}.tm-wd{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.tm-wd summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;cursor:pointer;list-style:none;padding:4px 0;min-height:32px}.tm-wd summary::-webkit-details-marker{display:none}.tm-wd summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;align-self:center}.tm-wd[open] summary::after{transform:rotate(-135deg)}.tm-wd[open] summary{margin-bottom:6px}
+.tm-waits .tm-wb{padding-bottom:20px;display:block}.tm-wp{position:absolute;left:-4px;right:-4px;bottom:0;text-align:center;font-size:12px;font-weight:700;line-height:18px;color:var(--text);white-space:nowrap;letter-spacing:-.2px}.tm-wp .lo{color:var(--muted);opacity:.6;font-weight:500}.tm-jrows{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px}.tm-jrow{display:grid;grid-template-columns:40px auto 40px 1fr;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;text-align:left;color:var(--text);cursor:pointer}.tm-jrow[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.tm-jrow .tm-wb{display:block;width:40px}.tm-jarrow{font-size:13px;color:var(--muted)}.tm-jq{width:40px;height:52px;border:2px dashed var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted)}.tm-jname{font-size:14px;font-weight:600}.tm-jpal{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px}.tm-better{color:var(--text);background:var(--field);border-left:3px solid var(--accent);padding:6px 10px;border-radius:6px}
+.tm-wd{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.tm-wd summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;cursor:pointer;list-style:none;padding:4px 0;min-height:32px}.tm-wd summary::-webkit-details-marker{display:none}.tm-wd summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;align-self:center}.tm-wd[open] summary::after{transform:rotate(-135deg)}.tm-wd[open] summary{margin-bottom:6px}
 .tm-wgr{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-bottom:8px}.tm-wgr .tm-sub{margin:0 0 18px;flex:1 1 120px}.tm-wgr .tm-waits{display:flex;gap:6px;flex-wrap:wrap}.tm-wgr .tm-waits .tm-wb{width:40px}
 .tm-wt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 4px}.tm-wb{width:auto}   /* the winning tile choices are the size of the other tiles: the same 9 columns */
 .tm-wb[aria-pressed="true"],.tm-fb[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:1px}
@@ -1075,6 +1076,7 @@ function readHand(groups,info){
   if(setOf(31))sel.RedD=1;var od=setOf(32)+setOf(33);if(od)sel.OtherD=od;
   if(setOf(27+info.round))sel.RoundW=1;if(setOf(27+info.seat))sel.SeatW=1;
   if(pair&&!pair.wild&&pair.tile<27&&(rank(pair.tile)===2||rank(pair.tile)===8))sel.Pair28=1;
+  if(info.dc){if(pair&&info.dc[pair.tile]>=2)sel.JokerPair=1;if(sets.some(function(g){return g.t==='trip'&&info.dc[g.tile]>=3;}))sel.JokerTrio=1;}
   if(pair&&pair.wild)sel.JokerPair=1;if(sets.some(function(g){return g.wild;}))sel.JokerTrio=1;
   if(!hon&&!info.fl)sel.NoFlHon=1;
   var jkl=[];groups.forEach(function(g){if(g.wild)jkl.push(g.t);else if(g.js)jkl=jkl.concat(g.js);});sel.__jk=jkl;
@@ -1085,7 +1087,7 @@ function special(c,j,info){
   // seven pairs: pairs of the tiles held, the odd ones matched with a joker, the jokers left in pairs
   var singles=0;for(i=0;i<34;i++)singles+=c[i]%2;
   if(singles<=j&&(j-singles)%2===0){var s={SevenPairs:1},hon=false,suits={};for(i=0;i<34;i++)if(c[i]){if(i>=27)hon=true;else suits[suit(i)]=1;}
-    var ns=Object.keys(suits).length;if(ns===1&&!hon)s.AllFlush=1;if(ns===1&&hon)s.MixFlush=1;if(j-singles>=2)s.JokerPair=1;var sj=[];for(i=0;i<34;i++)if(c[i]%2)sj.push(i);for(i=0;i<(j-singles)/2;i++)sj.push('pair');s.__jk=sj;if(!hon&&!info.fl)s.NoFlHon=1;
+    var ns=Object.keys(suits).length;if(ns===1&&!hon)s.AllFlush=1;if(ns===1&&hon)s.MixFlush=1;if(j-singles>=2||(info.dc&&info.dc.some(function(d,q){return d>=2&&c[q]>=2;})))s.JokerPair=1;var sj=[];for(i=0;i<34;i++)if(c[i]%2)sj.push(i);for(i=0;i<(j-singles)/2;i++)sj.push('pair');s.__jk=sj;if(!hon&&!info.fl)s.NoFlHon=1;
     var all=[];for(i=0;i<34;i++)if(c[i])all.push(i);if(all.length&&all.every(function(t){return t>=27||term(t);})){if(hon&&all.some(term))s.MixTerm=1;if(!hon)s.AllTerm=1;}if(all.length&&all.every(function(t){return t>=27;}))s.AllHonors=1;
     out.push(s);}
   // thirteen orphans: one of each terminal and honor, one of them twice
@@ -1111,18 +1113,20 @@ function bestOf(cands,base,min){
 function analyze(inp){
   var jt=inp.joker,c=new Array(34).fill(0),j=+inp.fj||0;
   inp.hand.forEach(function(t){if(t===jt)j++;else c[t]++;});
-  var info={seat:inp.seat,round:inp.round,fl:(inp.rf||0)+(inp.bf||0)};
+  var info={seat:inp.seat,round:inp.round,fl:(inp.rf||0)+(inp.bf||0)},js=j,decl=inp.decl;
+  // the jokers declared: each one is the tile the player named, and is read as that tile; the jokers still score as jokers
+  if(decl){if(decl.length!==j||decl.some(function(t){return t==null;}))return null;var dc=new Array(34).fill(0);decl.forEach(function(t){c[t]++;dc[t]++;});info.dc=dc;js=0;}
   var base={_by:inp.by};if(j)base._J=Math.min(4,j);if(inp.rf)base._RF=inp.rf;if(inp.bf)base._BF=inp.bf;if(inp.sr)base._SR=1;if(inp.sb)base._SB=1;
   var closed=inp.melds.every(function(m){return m.concealed;});
   var common={};if(inp.by==='zimo')common.SelfDrawn=1;if(closed)common.Closed=1;if(closed&&inp.by==='zimo')common.PureWall=1;
   var melds=inp.melds.map(function(m){return {t:m.type==='chi'?'seq':m.type==='pong'?'trip':'quad',tile:m.tile};});
-  var cands=[],sp=[];splits(c.slice(),j,4-melds.length,false,[],sp);
+  var cands=[],sp=[];splits(c.slice(),js,4-melds.length,false,[],sp);
   sp.forEach(function(g){cands.push(Object.assign({},common,readHand(melds.concat(g),info)));});
-  if(!melds.length)special(c,j,info).forEach(function(s){cands.push(Object.assign({},common,s));});
+  if(!melds.length)special(c,js,info).forEach(function(s){cands.push(Object.assign({},common,s));});
   if(j>=4)cands.push(Object.assign({FourJokers:1,__jk:['four']},inp.by==='zimo'?{SelfDrawn:1}:{}));
   delete base._by;var b2=Object.assign({},base);b2._by=inp.by;
   if(!cands.length)return null;
-  var r=bestOf(cands,b2,inp.min);if(r){delete r.sel._by;}
+  var r=bestOf(cands,b2,inp.min);if(r){delete r.sel._by;if(decl&&!r.sel.FourJokers)r.jk=decl.slice();}
   return r;
 }
 // what the jokers stand for, in words: "4 bamboo, 7 characters", "3 jokers as a set"
@@ -6653,13 +6657,38 @@ function p8Verdict() {
   else if (an.status === 'invalid') h = pill('bad', 'Not a winning hand') + '<p class="tm-sub">These tiles do not make a winning hand, even with the jokers. Check them against the real tiles.</p>';
   else if (M.win === null && M.winF == null) h = pill('info', 'Tap the tile that won') + '<p class="tm-sub">It is kept with the hand.' + (M.ctx.by !== 'zimo' && p8J() !== null ? ' A joker cannot win a Hu: nobody may discard one.' : '') + '</p>';
   else {
-    var r = P8T.analyze(p8Inp()); M.p8Pick = r; ok = true;
-    h = pill(r.valid ? 'ok' : 'bad', 'Suggested: ' + plural(r.total, 'point')) + '<p class="tm-sub">' + r.counted.map(function (c) { return tesc(c.label) + (c.count > 1 ? ' \u00d7' + c.count : '') + ' +' + c.p; }).join(', ') + '</p>'
-      + (r.jk && r.jk.length ? '<p class="tm-sub"><b>Jokers as:</b> ' + P8T.jokerText(r.jk, E.tileName) + '</p>' : '')
+    var nj = p8JokerList().length, auto = P8T.analyze(p8Inp()), r = auto, dec = !!(M.jset && nj);
+    var setBtn = nj ? '<p class="tm-sub"><button type="button" class="chip" data-tm="jset">' + (dec ? 'Back to automatic' : 'Set jokers') + '</button>' + (dec ? '' : ' Name what each joker stands for, as the player declared it.') + '</p>' : '';
+    if (dec) {
+      var inp = p8Inp(); inp.decl = M.jset.slice(); var done = M.jset.filter(function (t) { return t != null; }).length;
+      h = p8JokerRows();
+      if (done < nj) { h = pill('info', 'Set the jokers: ' + done + ' of ' + nj) + '<p class="tm-sub">Tap a joker, then the tile it stands for.</p>' + h + setBtn; return { html: h, ok: false, invalid: false }; }
+      r = P8T.analyze(inp);
+      if (!r) { h = pill('bad', 'Not a winning hand with these jokers') + '<p class="tm-sub">Read as ' + P8T.jokerText(M.jset, E.tileName) + ', the tiles do not make a winning hand. Check what the player declared.</p>' + h + setBtn; return { html: h, ok: false, invalid: true }; }
+    }
+    M.p8Pick = r; ok = true;
+    h = pill(r.valid ? 'ok' : 'bad', (dec ? 'Declared: ' : 'Suggested: ') + plural(r.total, 'point')) + '<p class="tm-sub">' + r.counted.map(function (c) { return tesc(c.label) + (c.count > 1 ? ' ×' + c.count : '') + ' +' + c.p; }).join(', ') + '</p>'
+      + (dec ? p8JokerRows() : (r.jk && r.jk.length ? '<p class="tm-sub"><b>Jokers as:</b> ' + P8T.jokerText(r.jk, E.tileName) + '</p>' : ''))
+      + (dec && auto && auto.total > r.total ? '<p class="tm-sub tm-better">Could be higher: <b>' + plural(auto.total, 'point') + '</b> with J = ' + P8T.jokerText(auto.jk, E.tileName) + (function () { var have = r.counted.map(function (c) { return c.label + c.p; }), more = auto.counted.filter(function (c) { return have.indexOf(c.label + c.p) < 0; }); return more.length ? ': ' + more.map(function (c) { return tesc(c.label) + ' +' + c.p; }).join(', ') : ''; })() + '.</p>' : '')
+      + (dec && auto && auto.total <= r.total ? '<p class="tm-sub">This is the most this hand can score.</p>' : '')
       + (r.valid ? '' : '<p class="tm-sub warn">Below the minimum of ' + plural(M.ctx.min, 'point') + ' to win. Declaring this win is a false win: give a penalty in the form instead.</p>')
+      + setBtn
       + '<p class="tm-sub">Next you check this in the pattern picker, and change anything that is wrong.</p>' + p8Waits();
   }
   return { html: h, ok: ok, invalid: false };
+}
+// the jokers of the hand, in order: the joker tiles, then the flower jokers held
+function p8JokerList() { var jt = p8J(), l = []; if (jt !== null) M.hand.forEach(function (t) { if (t === jt) l.push(jt); }); M.flowers.filter(p8FlJ).sort(function (a, b) { return a - b; }).forEach(function (id) { l.push(34 + id); }); return l; }
+// the jokers set by hand: one row each (the joker, then the tile it stands for), and the tiles to choose from under the one being set
+function p8JokerRows() {
+  var l = p8JokerList(); if (!M.jset) return '';
+  while (M.jset.length < l.length) M.jset.push(null); M.jset.length = l.length;
+  var h = '<div class="tm-jrows">' + l.map(function (jt, i) { var v = M.jset[i];
+    return '<button type="button" class="tm-jrow" data-tm="jpick" data-v="' + i + '" aria-pressed="' + (M.jpick === i) + '"><span class="tm-wb">' + T(jt, 'jk') + '</span><span class="tm-jarrow">as</span>' + (v != null ? '<span class="tm-wb">' + T(v) + '</span><span class="tm-jname">' + E.tileName(v) + '</span>' : '<span class="tm-jq">?</span><span class="tm-jname">Tap to set</span>') + '</button>'; }).join('') + '</div>';
+  if (M.jpick != null && M.jpick < l.length) {
+    h += '<div class="tm-jpal">' + [['Dots', 0, 9], ['Bamboo', 9, 9], ['Characters', 18, 9], ['Winds and dragons', 27, 7]].map(function (g) { var r = '<div class="tm-pr" style="margin-bottom:6px">'; for (var q = 0; q < g[2]; q++) { var tt = g[1] + q; r += '<button type="button" class="tm-pt" data-tm="jsetv" data-v="' + tt + '" aria-label="' + E.tileName(tt) + '">' + T(tt) + '</button>'; } return r + '</div>'; }).join('') + '</div>';
+  }
+  return h;
 }
 // the waits of the hand without its winning tile: every tile that would have completed it, with its points with Hu and with Zi Mo,
 // grouped by what the jokers stand for. The referee sees them before the jokers are declared (once declared, a joker is not moved again).
@@ -6879,6 +6908,9 @@ $t('tmBody').addEventListener('click', function (e) {
   else if (a === 'rmMeld') { M.melds.splice(+b.dataset.i, 1); tmUpdate(); }
   else if (a === 'mode') { M.mode = b.dataset.m; updPalette(); }
   else if (a === 'waits') { M.waitsOpen = !b.parentNode.open; }
+  else if (a === 'jset') { M.jset = M.jset ? null : []; M.jpick = M.jset ? 0 : null; tmUpdate(); }
+  else if (a === 'jpick') { var ji2 = +b.dataset.v; M.jpick = M.jpick === ji2 ? null : ji2; tmUpdate(); }
+  else if (a === 'jsetv') { if (M.jset && M.jpick != null) { M.jset[M.jpick] = +b.dataset.v; var nx = M.jset.indexOf(null); M.jpick = nx >= 0 ? nx : null; } tmUpdate(); }
   else if (a === 'winf') { var wf = +b.dataset.v; M.winF = M.winF === wf ? null : wf; if (M.winF != null) M.win = null; M.focus = [a, b.dataset.v]; tmUpdate(); }
   else if (a === 'win') { var w = +b.dataset.v; M.win = M.win === w ? null : w; if (M.win !== null) M.winF = null; M.focus = [a, b.dataset.v]; tmUpdate(); }
   else if (a === 'flower') { var id = +b.dataset.v, k = M.flowers.indexOf(id); if (k >= 0) M.flowers.splice(k, 1); else M.flowers.push(id); M.focus = [a, b.dataset.v]; tmUpdate(); }

@@ -2014,3 +2014,15 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `scoreboard.html` dan catatan ini.
+
+## Update terbaru (v98): Poin 108, fungsi joker sesuai deklarasi pemain
+
+**Poin 108, Pick Tiles:**
+- Setelah winning tile dipilih, ada tombol **Set jokers** di bawah hasil otomatis. Wasit mengetuk setiap joker (termasuk bunga joker) lalu memilih tile yang dideklarasikan pemain. Kalau jokernya lebih dari satu, pilihan pindah sendiri ke joker berikutnya.
+- Poin dihitung sesuai deklarasi, dengan label **Declared**. Joker tetap mendapat poin sebagai joker. Joker Pair dan Joker Trio dikenali dari deklarasinya.
+- Kalau ada cara lain yang poinnya lebih tinggi, muncul **Could be higher** dengan poin, fungsi joker, dan pola yang terlewat. Kalau sudah yang terbaik, muncul "This is the most this hand can score."
+- Kalau deklarasinya tidak membentuk tangan yang sah, muncul "Not a winning hand with these jokers" dan hasilnya tidak bisa dipakai.
+- **Back to automatic** kembali ke hitungan otomatis (poin tertinggi). Poin yang dideklarasikan ikut terbawa ke pattern picker.
+
+**Database:** tidak ada perubahan.
+**Berkas yang berubah:** `scoreboard.html` dan catatan ini.
