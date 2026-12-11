@@ -155,6 +155,9 @@
     // names the scoreboard already uses
     cfg.mcr = cfg.typed; cfg.hk = rs.picker === 'hk'; cfg.hkFull = rs.pay === 'double';
     if (rs.pay === 'p108') cfg.maxStreak = 1;
+    // a tournament segment: the table starts at a later wind round (West for the second half) and stops after its own wind rounds
+    var sg = g.seg; cfg.seg = null;
+    if (sg && typeof sg === 'object' && Number.isInteger(sg.from) && sg.from >= 0 && sg.from <= 3 && Number.isInteger(sg.n) && sg.n >= 1 && sg.n <= 4) cfg.seg = { from: sg.from, n: Math.min(sg.n, 4 - sg.from) };
     if (rs.pay === 'riichi') { var ro = g.riichi || {}; cfg.riichi = { start: +ro.start === 25000 ? 25000 : 30000, len: ro.len === 'east' ? 'east' : 'south', aka: !!ro.aka }; cfg.maxStreak = Infinity; }
     return cfg;
   }
@@ -259,8 +262,9 @@
   }
   function riiSeats(a) { var o = []; (Array.isArray(a) ? a : []).forEach(function (x) { x = +x; if (x >= 0 && x < 4 && o.indexOf(x) < 0) o.push(x); }); return o.sort(); }
   function riichiReplay(events, cfg) {
-    var R = cfg.riichi || { start: 30000, len: 'south' }, total = R.len === 'east' ? 4 : 8;
-    var round = 0, honba = 0, dep = 0, done = false, hands = [], chombo = [0, 0, 0, 0];
+    var R = cfg.riichi || { start: 30000, len: 'south' }, total = R.len === 'east' ? 4 : 8, r00 = 0;
+    if (cfg.seg && cfg.seg.from < 2) { r00 = cfg.seg.from * 4; total = Math.min(8, r00 + cfg.seg.n * 4); }
+    var round = r00, honba = 0, dep = 0, done = false, hands = [], chombo = [0, 0, 0, 0];
     (events || []).forEach(function (ev, i) {
       var dealer = round % 4, d = [0, 0, 0, 0], winners = [], h0 = honba, dep0 = dep, r0 = round, sticks = 0, late = done;
       var rii = ev.kind === 'chombo' ? [] : riiSeats(ev.riichi);
@@ -301,8 +305,10 @@
     var q = ev.quads || {};
     Object.keys(q).forEach(function (k) { var s = +k, a = q[k] || []; if (s >= 0 && s < 4) d[s] += 6 * Math.max(0, Math.round(num(a[0]))) + 3 * Math.max(0, Math.round(num(a[1]))); });
   }
-  function p108Replay(events) {
-    var g = 0, hands = [];
+  function p108Replay(events, seg) {
+    // a tournament segment of Poin 108 plays 4 games per wind round from its own wind (the games keep their numbers: game 5 is South 1)
+    var G0 = seg && seg.from < 2 ? seg.from * 4 : 0, P108_GAMES = seg && seg.from < 2 ? Math.min(8, G0 + seg.n * 4) : 8;
+    var g = G0, hands = [];
     (events || []).forEach(function (ev, i) {
       var late = g >= P108_GAMES, dealer = Math.min(g, P108_GAMES - 1) % 4, wind = Math.min(g, P108_GAMES - 1) < 4 ? 0 : 1, d = [0, 0, 0, 0], winners = [];
       if (!late) {
@@ -317,7 +323,7 @@
       if (!late && ev.kind !== 'false' && ev.kind !== 'invalid') g++;
     });
     var done = g >= P108_GAMES, at = Math.min(g, P108_GAMES - 1);
-    return { hands: hands, wind: at < 4 ? 0 : 1, dealer: at % 4, streak: 1, done: done, turn: at % 4, game: g, total: P108_GAMES };
+    return { hands: hands, wind: at < 4 ? 0 : 1, dealer: at % 4, streak: 1, done: done, turn: at % 4, game: g, total: P108_GAMES, first: G0, seg: seg || null };
   }
   // the order of a finished round: the highest score; then the most games won; then the fewest winning tiles given (Hu off them)
   function p108Order(hands) {
@@ -334,8 +340,9 @@
   // every hand in order: dealer, streak, wind round and each hand's score changes. A wind round ends once 4 dealer turns have passed.
   function replay(events, cfg) {
     if (cfg.rs && cfg.rs.pay === 'riichi') return riichiReplay(events, cfg);
-    if (cfg.rs && cfg.rs.pay === 'p108') return p108Replay(events);
-    var wind = 0, turn = 0, dealer = seatAt(0, 0, cfg.seatRotation), streak = 1, done = false, hands = [];
+    if (cfg.rs && cfg.rs.pay === 'p108') return p108Replay(events, cfg.seg);
+    var first = cfg.seg ? cfg.seg.from : 0, last = cfg.seg ? cfg.seg.from + cfg.seg.n - 1 : 3;
+    var wind = first, turn = 0, dealer = seatAt(first, 0, cfg.seatRotation), streak = 1, done = false, hands = [];
     var roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase];
     (events || []).forEach(function (ev, i) {
       var r = scoreEvent(ev, dealer, cfg);
@@ -345,17 +352,17 @@
       if (cfg.bankrupt) { for (var k = 0; k < 4; k++) roundTotal[k] += r.d[k]; bankrupt = roundTotal.some(function (v) { return v <= 0; }); }
       if (bankrupt) {
         streak = 1; turn = 0; wind++;
-        if (wind > 3) { done = true; wind = 3; } else { dealer = seatAt(wind, 0, cfg.seatRotation); roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase]; }
+        if (wind > last) { done = true; wind = last; } else { dealer = seatAt(wind, 0, cfg.seatRotation); roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase]; }
       } else if (r.dealerWon && streak < cfg.maxStreak) streak++;
       else {
         streak = 1; turn++;
         if (turn >= 4) {
           turn = 0; wind++;
-          if (wind > 3) { done = true; wind = 3; } else { dealer = seatAt(wind, 0, cfg.seatRotation); roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase]; }
+          if (wind > last) { done = true; wind = last; } else { dealer = seatAt(wind, 0, cfg.seatRotation); roundTotal = [cfg.startBase, cfg.startBase, cfg.startBase, cfg.startBase]; }
         } else dealer = seatAt(wind, turn, cfg.seatRotation);
       }
     });
-    return { hands: hands, wind: wind, dealer: dealer, streak: streak, done: done, turn: turn };
+    return { hands: hands, wind: wind, dealer: dealer, streak: streak, done: done, turn: turn, seg: cfg.seg };
   }
   function kinds(rs) { if (rs.pay === 'riichi') return ['hu', 'zimo', 'draw', 'chombo']; if (rs.pay === 'p108') return ['hu', 'zimo', 'draw']; return rs.multi ? ['hu', 'zimo', 'double', 'triple', 'invalid', 'false', 'draw'] : ['hu', 'zimo', 'invalid', 'false', 'draw']; }
 

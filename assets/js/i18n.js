@@ -9,7 +9,7 @@
   var KEY = 'tbt-lang', EXACT = {}, RE = [], ATTRS = ['placeholder', 'aria-label', 'title', 'alt'];
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   var lang = stored();
-  if (lang !== 'en' && lang !== 'id') lang = /^id|^ms/i.test((navigator.languages && navigator.languages[0]) || navigator.language || '') ? 'id' : 'en';
+  if (lang !== 'en' && lang !== 'id') lang = 'id';   // Bahasa Indonesia unless the visitor picked English: the community is in Surabaya, and search engines read it in Indonesian too
   if (!document.documentElement.hasAttribute('data-lang-fixed')) document.documentElement.lang = lang;   // the quiz is written in Bahasa Indonesia only: it keeps its own lang
   var busy = false, DONE = new WeakMap();   // DONE: what this script itself wrote into a text or an attribute, so it is never translated twice
   function tr(s) {

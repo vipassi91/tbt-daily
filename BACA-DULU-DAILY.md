@@ -2026,3 +2026,35 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** tidak ada perubahan.
 **Berkas yang berubah:** `scoreboard.html` dan catatan ini.
+
+## Update terbaru (v99): Tournament helper, SEO bahasa Indonesia, Report a problem
+
+**SEO:**
+- Halaman publik sekarang default **Bahasa Indonesia** (tombol EN tetap ada). `<html lang="id">` di semua halaman publik.
+- Judul utama homepage sekarang H1 "Komunitas Mahjong Surabaya".
+- FAQ homepage jadi 9 pertanyaan, termasuk "mabar (main bareng)", datang sendiri, perlu bawa set mahjong atau tidak, dan biaya. FAQ di data Google (FAQPage) juga dalam bahasa Indonesia.
+- Deskripsi halaman event (untuk Google dan preview WhatsApp) dalam bahasa Indonesia.
+
+**Scoreboard:**
+- **Report a problem** di Pick Tiles: catatan singkat + data tangan (mode, tile, meld, winning tile, joker, bunga, hasil) bisa dikirim lewat WhatsApp atau disalin. 5 laporan terakhir disimpan di HP.
+- Scoreboard yang dibuat dari turnamen bisa mulai dari angin tertentu (misalnya Barat untuk round kedua) dan berhenti setelah bagiannya, dengan pesan "This part is finished. Please move tables". Bagian ini diatur server dan tidak bisa diubah dari scoreboard.
+
+**Tournament helper (/tournament):**
+- Format: simple standings, round robin, Swiss, elimination, mixed (penyisihan round robin atau Swiss, lalu top 4/8/12/16 ke eliminasi atau round robin kedua).
+- Tiap round 1 angin, 2 angin, atau 1 game penuh. Setelah pindah meja: angin tetap atau mengikuti MCR seat chart. Perpindahan lewat seating chart atau "One call for the room".
+- Kloter (flight) 1 sampai 4, dengan check-in per kloter, walk-in, dan undian live (Draw show) per round.
+- Swiss: kartu **Bracketing** per round, dan pilihan prioritas **New opponents** (tidak bertemu lawan yang sama) atau **Close ranks** (bracket rapat, boleh bertemu sekali lagi).
+- Klasemen: **Total score**, **Tournament points = net + uma** (uma sekali per round, +12 / +4 / -4 / -12 per angin yang dimainkan, atau Custom; seri dipecah win rate lalu deal-in rate), atau **Placement points** (100/60/30/0, ORAMA 90/45/15/0, Custom). TBT League Score ada di kode tapi disembunyikan.
+- Simulasi dengan pemain contoh (13 sampai 128) dan skor contoh, hanya di mode lokal.
+
+**Turnamen yang terhubung ke event (admin dan host event):**
+- Event bertipe Turnamen punya tombol **Open the tournament helper** di halaman booking admin. Hanya admin dan host event itu yang bisa membuka dan menjalankannya.
+- Pemain diambil dari booking yang sudah dibayar atau bayar di tempat. Setiap sesi event jadi satu kloter.
+- Turnamen disimpan di server dan sama di semua HP admin/host (tersinkron sekitar 6 detik, dengan pengaman kalau dua orang menyimpan bersamaan).
+- Tombol **Make scoreboard tables** per round: satu scoreboard per meja dengan nama sudah di kursinya (Timur dulu), mode dari sesi event, dan angin awal yang benar (round 2 lanjut Barat + Utara, round 3 kembali Timur). Skor, win rate dan deal-in masuk otomatis ke turnamen; skor yang diketik manual tidak ditimpa. Permainan pemain terdaftar masuk leaderboard lewat hari event.
+- **Layar TV**: link khusus (bisa dibuat ulang) yang mengikuti pilihan host: judul + Meja saya, denah meja, undian live, **Live** (skor berjalan semua meja + klasemen sementara, langsung dari scoreboard), dan klasemen. Tampilan memakai gaya story card scoreboard (warna mengikuti angin round).
+- **Meja saya** (`/meja`): pemain mengetik nama untuk melihat meja, kursi dan teman semeja di setiap round. Tanpa parameter, halaman ini membuka turnamen yang sedang berjalan. Halaman event turnamen punya link "Cari meja dan kursi saya".
+
+**Database:** dua tabel baru, `tournaments` dan `tour_tables`, dibuat otomatis saat pertama dipakai. Tidak perlu menjalankan migrasi manual.
+**Berkas baru:** `tournament.html`, `meja.html`, `assets/js/tour.js`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, `functions/api/screen/[token].js`, `functions/api/meja/[id].js`, `functions/api/meja/index.js`.
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `daftar.html`, `masuk.html`, `claim.html`, `404.html`, `admin-events.html`, `scoreboard.html`, `assets/js/i18n.js`, `assets/js/i18n-id.js`, `assets/js/rules.js` (+ `functions/_rules.js`), `functions/_tables.js`, `functions/api/tables/[code].js`, `functions/events/[[path]].js`, `_headers`, dan catatan ini.

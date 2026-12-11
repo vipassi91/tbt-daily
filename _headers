@@ -80,3 +80,11 @@
   X-Robots-Tag: noindex, nofollow
 /player.html
   X-Robots-Tag: noindex, nofollow
+
+# The tournament helper: the TV screen link carries a secret token in the address, and the page is for the admin and hosts.
+/tournament
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
+/tournament.html
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
