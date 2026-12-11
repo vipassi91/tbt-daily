@@ -20,6 +20,8 @@ export async function ensureTourTables(env) {
   if (ready) return;
   await ensureEventTables(env);
   for (const q of SQL) await env.DB.prepare(q).run();
+  // sponsor logos (added later): kept beside the state, so the phones do not send them on every save
+  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
   ready = true;
 }
 const NOT_YOURS = { error: 'You are not a host of this event.', status: 403 };
@@ -62,13 +64,19 @@ async function tablesOf(env, eventId) {
 function tourRow(row) {
   if (!row) return null;
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
-  return { state: state, version: row.version, screenToken: row.screen_token, updatedAt: row.updated_at, updatedBy: row.updated_by || '' };
+  return { state: state, version: row.version, screenToken: row.screen_token, updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '' };
 }
 
 // ---- everything the tournament page needs ----
-export async function getTour(env, actor, eventId) {
+export async function getTour(env, actor, eventId, part) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
   const ev = g.ev;
+  // the logos only when asked (they are the heavy part; the page asks again only when sponsorsAt changes)
+  if (part === 'sponsors') {
+    const x = await env.DB.prepare('SELECT sponsors, sponsors_at FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+    let logos = []; try { logos = x && x.sponsors ? JSON.parse(x.sponsors) : []; } catch (e) { logos = []; }
+    return { sponsors: logos, sponsorsAt: x ? x.sponsors_at || '' : '' };
+  }
   const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(ev.id).first();
   return {
     event: { id: ev.id, title: ev.title, type: ev.type, place: ev.place,
@@ -107,6 +115,24 @@ async function conflict(env, eventId) {
   const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(eventId).first();
   return { error: 'conflict', status: 409, tour: tourRow(row) };
 }
+// ---- sponsor logos: up to 8 small images (data URLs made small by the page), each on the left or the right of the screen title ----
+export async function saveSponsors(env, actor, eventId, b) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const list = Array.isArray(b && b.logos) ? b.logos : null;
+  if (!list || list.length > 8) return { error: 'Up to 8 logos.', status: 400 };
+  const ok = /^data:image\/(png|webp|jpeg|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
+  const out = [];
+  for (const x of list) {
+    const img = String(x && x.img || '');
+    if (!ok.test(img) || img.length > 160000) return { error: 'One of the logos is not a usable image, or it is too big.', status: 400 };
+    out.push({ img: img, side: x.side === 'r' ? 'r' : 'l' });
+  }
+  const text = JSON.stringify(out);
+  if (text.length > 900000) return { error: 'These logos are too big together. Use fewer or smaller ones.', status: 413 };
+  const res = await env.DB.prepare('UPDATE tournaments SET sponsors = ?, sponsors_at = ? WHERE event_id = ?').bind(text, nowIso(), g.ev.id).run();
+  if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
+  return { ok: true, count: out.length };
+}
 // a new screen link (the old one stops working)
 export async function newScreen(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
@@ -139,16 +165,17 @@ function cleanPub(p) {
 }
 
 // ---- the screen on the TV (read only, by its token) ----
-export async function screenOf(env, token) {
+export async function screenOf(env, token, part) {
   await ensureTourTables(env);
   if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
-  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ?').bind(String(token)).first();
+  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ?').bind(String(token)).first();
   if (!row) return { error: 'not_found', status: 404 };
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
-  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state };
+  if (part === 'logos') { let logos = []; try { logos = row.sponsors ? JSON.parse(row.sponsors) : []; } catch (e) { logos = []; } return { logos: logos }; }
+  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '' };
   // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
   const sh = state && state.show;
-  if (sh && sh.k === 'live' && Number.isInteger(sh.r)) {
+  if (sh && (sh.k === 'live' || sh.k === 'standings') && Number.isInteger(sh.r)) {
     try { out.live = (await resultsOf(env, row.event_id, 'r' + (state.seed || 0) + '-' + sh.r)).map(function (t) { return { table: t.table, hands: t.hands, done: t.done, scores: t.scores, ls: t.ls }; }); } catch (e) { out.live = []; }
   }
   return out;

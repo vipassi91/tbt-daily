@@ -1,11 +1,11 @@
 import { respond, requireHost } from '../../../_hostauth.js';
-import { getTour, saveTour, makeTables, tableResults, newScreen, clearTour } from '../../../_tour.js';
+import { getTour, saveTour, makeTables, tableResults, newScreen, clearTour, saveSponsors } from '../../../_tour.js';
 
 // The tournament of one event, for its hosts (host login; only the events they were made host of). Same as the admin's.
 export async function onRequestGet({ request, env, params }) {
   try {
     const g = await requireHost(request, env); if (g.res) return g.res;
-    const r = await getTour(env, { host: g.host }, params.id);
+    const r = await getTour(env, { host: g.host }, params.id, new URL(request.url).searchParams.get('part'));
     return respond(r.error ? { error: r.error } : r, r.error ? (r.status || 400) : 200);
   } catch (err) { return respond({ error: 'Something went wrong. Please try again.' }, 500); }
 }
@@ -24,5 +24,6 @@ async function act(env, actor, id, b) {
   if (a === 'results') return tableResults(env, actor, id, b.key);
   if (a === 'screen') return newScreen(env, actor, id);
   if (a === 'clear') return clearTour(env, actor, id);
+  if (a === 'sponsors') return saveSponsors(env, actor, id, b);
   return { error: 'Unknown action', status: 400 };
 }
