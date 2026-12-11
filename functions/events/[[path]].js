@@ -5,13 +5,13 @@ import { ensureEventTables, loadEvents, slugOf, wibMs, ACTIVE } from '../_events
 // for search engines (schema.org Event). So a link shared on WhatsApp shows the event, and Google can list it.
 // Anything that is not a published event (the list, a draft, a wrong id) is sent as it is.
 const SITE = 'https://tilesbytiles.id';
-const TYPE_NAME = { cls: 'Mahjong class', open: 'Mahjong open play', tour: 'Mahjong tournament', other: 'Mahjong event' };
-const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const TYPE_NAME = { cls: 'Kelas mahjong', open: 'Mabar mahjong', tour: 'Turnamen mahjong', other: 'Event mahjong' };   // in Bahasa Indonesia, as people search in Surabaya
+const DAY = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
 function dateText(start) {
   const y = +start.slice(0, 4), m = +start.slice(5, 7) - 1, d = +start.slice(8, 10);
   return DAY[new Date(Date.UTC(y, m, d)).getUTCDay()] + ' ' + d + ' ' + MON[m] + ' ' + y + ', ' + start.slice(11, 16);
 }
-function rp(n) { return n ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Free'; }
+function rp(n) { return n ? 'Rp ' + Number(n).toLocaleString('id-ID') : 'Gratis'; }
 function iso(ms) { return new Date(ms + 7 * 3600e3).toISOString().slice(0, 19) + '+07:00'; }
 
 export async function onRequestGet(context) {
@@ -32,10 +32,10 @@ export async function onRequestGet(context) {
   const shown = future.length ? future : ev.sessions;
   const url = SITE + '/events/' + ev.id + '/' + slugOf(ev.title);
   const prices = shown.map(function (s) { return s.price; }), low = prices.length ? Math.min.apply(null, prices) : 0;
-  const when = shown.length ? dateText(shown[0].start) + (shown.length > 1 ? ' (+' + (shown.length - 1) + ' more session' + (shown.length > 2 ? 's' : '') + ')' : '') : '';
+  const when = shown.length ? dateText(shown[0].start) + (shown.length > 1 ? ' (+' + (shown.length - 1) + ' sesi lagi)' : '') : '';
   const title = ev.title + ' | Tiles by Tiles';
   const place = ev.place ? ev.place : 'Surabaya';
-  const desc = (TYPE_NAME[ev.type] || 'Mahjong event') + ' in Surabaya' + (when ? ', ' + when : '') + ' at ' + place + '. ' + (low ? 'From ' + rp(low) + '. ' : 'Free. ') + 'Book your seat online with Tiles by Tiles.';
+  const desc = (TYPE_NAME[ev.type] || 'Event mahjong') + ' di Surabaya' + (when ? ', ' + when : '') + ' di ' + place + '. ' + (low ? 'Mulai ' + rp(low) + '. ' : 'Gratis. ') + 'Booking kursi online di Tiles by Tiles, komunitas mahjong Surabaya.';
 
   // schema.org: one Event per session (a session is one date)
   const ld = shown.map(function (s) {

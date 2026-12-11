@@ -1,0 +1,24 @@
+import { isAdmin, json, unauthorized } from '../../../_auth.js';
+import { getTour, saveTour, makeTables, tableResults, newScreen, clearTour } from '../../../_tour.js';
+
+// The tournament of one event, for the admin. GET: everything the page needs. POST { action: save | tables | results | screen | clear }
+export async function onRequestGet({ request, env, params }) {
+  if (!isAdmin(request, env)) return unauthorized();
+  try { const r = await getTour(env, { admin: true }, params.id); return json(r.error ? { error: r.error } : r, r.error ? (r.status || 400) : 200); }
+  catch (err) { return json({ error: 'Something went wrong. Please try again.' }, 500); }
+}
+export async function onRequestPost({ request, env, params }) {
+  if (!isAdmin(request, env)) return unauthorized();
+  let b; try { b = await request.json(); } catch (e) { return json({ error: 'Invalid data' }, 400); }
+  try { const r = await act(env, { admin: true }, params.id, b); return json(r.error ? r : r, r.error ? (r.status || 400) : 200); }
+  catch (err) { return json({ error: 'Something went wrong. Please try again.' }, 500); }
+}
+async function act(env, actor, id, b) {
+  const a = b && b.action;
+  if (a === 'save') return saveTour(env, actor, id, b);
+  if (a === 'tables') return makeTables(env, actor, id, b);
+  if (a === 'results') return tableResults(env, actor, id, b.key);
+  if (a === 'screen') return newScreen(env, actor, id);
+  if (a === 'clear') return clearTour(env, actor, id);
+  return { error: 'Unknown action', status: 400 };
+}

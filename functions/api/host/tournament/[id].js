@@ -1,0 +1,28 @@
+import { respond, requireHost } from '../../../_hostauth.js';
+import { getTour, saveTour, makeTables, tableResults, newScreen, clearTour } from '../../../_tour.js';
+
+// The tournament of one event, for its hosts (host login; only the events they were made host of). Same as the admin's.
+export async function onRequestGet({ request, env, params }) {
+  try {
+    const g = await requireHost(request, env); if (g.res) return g.res;
+    const r = await getTour(env, { host: g.host }, params.id);
+    return respond(r.error ? { error: r.error } : r, r.error ? (r.status || 400) : 200);
+  } catch (err) { return respond({ error: 'Something went wrong. Please try again.' }, 500); }
+}
+export async function onRequestPost({ request, env, params }) {
+  let b; try { b = await request.json(); } catch (e) { return respond({ error: 'Invalid data' }, 400); }
+  try {
+    const g = await requireHost(request, env); if (g.res) return g.res;
+    const r = await act(env, { host: g.host }, params.id, b);
+    return respond(r, r.error ? (r.status || 400) : 200);
+  } catch (err) { return respond({ error: 'Something went wrong. Please try again.' }, 500); }
+}
+async function act(env, actor, id, b) {
+  const a = b && b.action;
+  if (a === 'save') return saveTour(env, actor, id, b);
+  if (a === 'tables') return makeTables(env, actor, id, b);
+  if (a === 'results') return tableResults(env, actor, id, b.key);
+  if (a === 'screen') return newScreen(env, actor, id);
+  if (a === 'clear') return clearTour(env, actor, id);
+  return { error: 'Unknown action', status: 400 };
+}

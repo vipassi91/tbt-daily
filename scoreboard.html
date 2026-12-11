@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Tiles by Tiles scoreboard</title>
-<script src="/assets/js/rules.js?v=fc77c864b2"></script>
+<script src="/assets/js/rules.js?v=715f0a1bbb"></script>
 <script src="/modes.js"></script>
 <link rel="icon" type="image/png" id="favicon" href="">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/0ba66220fb.woff2">
@@ -271,6 +271,8 @@ body.pp2 #patModal #pkCard2{position:sticky;top:0;z-index:3;padding:0;margin:0}
 .dl{font-size:13px;line-height:20px;padding:2px 10px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dl.pos{color:var(--text);font-weight:700}
 .stop{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.segnote{margin:-6px 0 14px;padding:8px 12px;border-radius:10px;background:var(--soft,#f3efe6);font-size:13px}
+.stop.segdone{padding:12px;border-radius:12px;background:#fff4d6;color:#4a3500}
 .stop .sub{font-size:13px;color:var(--muted);margin-top:2px}
 .wtile{width:52px;height:52px;flex:none;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--accent);color:var(--onaccent)!important;font-size:30px}
 .tots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
@@ -428,6 +430,8 @@ a.brandmark{text-decoration:none;color:inherit;min-height:40px}
 .tm-pl{font-size:12px;line-height:16px;letter-spacing:0;text-transform:none;color:var(--muted);margin:16px 0 8px;font-weight:500}
 .tm-wl{display:flex;flex-direction:column;gap:8px}.tm-wr{display:grid;grid-template-columns:34px auto 1fr;gap:10px;align-items:center;font-size:13px;line-height:1.4;color:var(--muted)}.tm-wr b{color:var(--text);white-space:nowrap}.tm-wr .tm-wb{display:block;width:34px}
 .tm-waits .tm-wb{padding-bottom:20px;display:block}.tm-wp{position:absolute;left:-4px;right:-4px;bottom:0;text-align:center;font-size:12px;font-weight:700;line-height:18px;color:var(--text);white-space:nowrap;letter-spacing:-.2px}.tm-wp .lo{color:var(--muted);opacity:.6;font-weight:500}.tm-jrows{display:flex;flex-direction:column;gap:6px;margin:10px 0 6px}.tm-jrow{display:grid;grid-template-columns:40px auto 40px 1fr;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--field);font:inherit;text-align:left;color:var(--text);cursor:pointer}.tm-jrow[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}.tm-jrow .tm-wb{display:block;width:40px}.tm-jarrow{font-size:13px;color:var(--muted)}.tm-jq{width:40px;height:52px;border:2px dashed var(--line);border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--muted)}.tm-jname{font-size:14px;font-weight:600}.tm-jpal{margin:8px 0;padding:10px;border:1px solid var(--line);border-radius:12px}.tm-better{color:var(--text);background:var(--field);border-left:3px solid var(--accent);padding:6px 10px;border-radius:6px}
+.tm-tools{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.tm-replink{border:0;background:none;padding:8px 0;font:inherit;font-size:13px;color:var(--muted);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.tm-rep{margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field)}.tm-rep textarea{width:100%;box-sizing:border-box;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:var(--bg);color:var(--text);resize:vertical}.tm-repacts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
 .tm-wd{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}.tm-wd summary{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;cursor:pointer;list-style:none;padding:4px 0;min-height:32px}.tm-wd summary::-webkit-details-marker{display:none}.tm-wd summary::after{content:'';width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);margin-left:auto;align-self:center}.tm-wd[open] summary::after{transform:rotate(-135deg)}.tm-wd[open] summary{margin-bottom:6px}
 .tm-wgr{display:flex;align-items:center;gap:4px 12px;flex-wrap:wrap;margin-bottom:8px}.tm-wgr .tm-sub{margin:0 0 18px;flex:1 1 120px}.tm-wgr .tm-waits{display:flex;gap:6px;flex-wrap:wrap}.tm-wgr .tm-waits .tm-wb{width:40px}
 .tm-wt{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:8px 4px}.tm-wb{width:auto}   /* the winning tile choices are the size of the other tiles: the same 9 columns */
@@ -778,7 +782,8 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
       <div class="patmodal-body" id="tmBody">
         <div class="tm-info" id="tmInfo"></div>
         <div id="tmHand"></div>
-        <div class="tm-tools"><button type="button" class="btn" id="tmClear">Clear tiles</button></div>
+        <div class="tm-tools"><button type="button" class="btn" id="tmClear">Clear tiles</button><button type="button" class="tm-replink" id="tmRepBtn" aria-expanded="false">Report a problem</button></div>
+        <div class="tm-rep" id="tmRep" hidden></div>
         <div class="tm-res" id="tmRes" aria-live="polite"></div>
         <div id="tmPal"></div>
         <div id="tmWin"></div>
@@ -2437,7 +2442,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     var fam=modeFamily(game.mode||'casual');document.querySelectorAll('.rhead .pill').forEach(function(p){p.dataset.fam=fam;});var gst=$('gstatus');if(gst)gst.dataset.fam=fam;
     var gsTag=$('gsTag'),gsSub=$('gsSub');
     if(gsTag&&gsSub){
-      var facts=rs.pay==='p108'?['8 games',cfg.minPoint?'Min '+cfg.minPoint:'No minimum']:rs.pay==='riichi'?[(cfg.riichi.len==='east'?'East only':'East-South'),'Start '+(cfg.riichi.start===25000?'25.000':'30.000')]:rs.pay==='flat'?['Win '+cfg.value(0),'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)]:cfg.basePoint?['Base '+cfg.basePoint,'Min '+cfg.minPoint]:(cfg.limit&&cfg.unit==='fan')?['Min '+cfg.minPoint+' fan','Limit '+cfg.value(cfg.limit)]:['Min '+cfg.minPoint,'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)],flags=[];
+      var SGW=['East','South','West','North'],segF=cfg.seg?[SGW.slice(cfg.seg.from,cfg.seg.from+cfg.seg.n).join(' + ')+' only']:[];var facts=segF.concat(rs.pay==='p108'?[cfg.seg?'':'8 games',cfg.minPoint?'Min '+cfg.minPoint:'No minimum']:rs.pay==='riichi'?[(cfg.riichi.len==='east'?'East only':'East-South'),'Start '+(cfg.riichi.start===25000?'25.000':'30.000')]:rs.pay==='flat'?['Win '+cfg.value(0),'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)]:cfg.basePoint?['Base '+cfg.basePoint,'Min '+cfg.minPoint]:(cfg.limit&&cfg.unit==='fan')?['Min '+cfg.minPoint+' fan','Limit '+cfg.value(cfg.limit)]:['Min '+cfg.minPoint,'Streak '+(cfg.maxStreak===Infinity?'no limit':cfg.maxStreak)]).filter(Boolean),flags=[];
       if(cfg.seatRotation)flags.push('Rotation');
       if(cfg.deadwall)flags.push('Deadwall');
       if(rs.start&&game.useStart)flags.push('Start '+game.start);
@@ -3038,12 +3043,18 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       :'<div class="stop"><span class="wtile han" data-w="'+rp.wind+'">'+w.h+'</span><div><b>'+w.en+' round</b><div class="sub">Dealer: '+esc(gname(rp.dealer))+', '+(cfg.maxStreak===Infinity?'hand '+rp.streak+' as dealer (no limit)':'streak '+rp.streak+' of '+cfg.maxStreak)+'. Scores reset each wind round.</div></div></div>';
     if(isP8())top=rp.done
       ?'<div class="stop"><span class="wtile han">\u7D42</span><div><b>Round finished</b><div class="sub">All 8 games are played. Undo or edit a game if something is off.</div></div></div>'
-      :'<div class="stop"><span class="wtile han" data-w="'+rp.wind+'">'+w.h+'</span><div><b>Game '+(rp.game+1)+' of 8, '+w.en+'</b><div class="sub">Dealer: '+esc(gname(rp.dealer))+'. The dealer moves on every game. Scores add up over all 8 games and never go down.</div></div></div>';
+      :'<div class="stop"><span class="wtile han" data-w="'+rp.wind+'">'+w.h+'</span><div><b>Game '+(rp.game-(rp.first||0)+1)+' of '+((rp.total||8)-(rp.first||0))+', '+w.en+'</b><div class="sub">Dealer: '+esc(gname(rp.dealer))+'. The dealer moves on every game. Scores add up over all '+((rp.total||8)-(rp.first||0))+' games and never go down.</div></div></div>';
     var mx=Math.max.apply(null,tot),ov=gOverall(rp,rp.wind);
     var g='<div class="tots">';
     for(var kk=0;kk<4;kk++){
       var i=curOrder[kk];
       g+='<div class="tcell'+(game.events.length&&tot[i]===mx?' lead':'')+'"><div class="tn"><span class="han">'+ROUNDS[curWind[i]].h+'</span> '+esc(gname(i))+'</div><div class="tv2">'+plainNum(tot[i])+'</div>'+(isP8()?'':'<div class="ov">Overall '+sgn(Math.round(ov[i]*100)/100)+'</div>')+(!rp.done&&i===rp.dealer?'<div class="bdg">Dealer</div>':'')+'</div>';
+    }
+    // a tournament table: it starts at its own wind round and stops after its part; then everyone moves to the next table
+    if(cfg.seg){
+      var SEGW=['East','South','West','North'],segTxt=SEGW.slice(cfg.seg.from,cfg.seg.from+cfg.seg.n).join(' + ')+' round'+(cfg.seg.n>1?'s':'');
+      if(rp.done)top='<div class="stop segdone"><span class="wtile han">\u79FB</span><div><b>This part is finished. Please move tables</b><div class="sub">'+esc(game.tour||'Tournament')+' ('+segTxt+') is done. Check your next table on the seating chart. Undo or edit a hand if something is off.</div></div></div>';
+      else top+='<div class="segnote">'+esc(game.tour||'Tournament')+' \u00b7 plays the '+segTxt+', then the players move tables</div>';
     }
     if(isRii())riiStatus(rp,tot);
     else $('gstatus').innerHTML=top+seatNote(rp,cfg)+g+'</div>';
@@ -3553,7 +3564,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     }
     else if(a==='tilepick'&&isRii()){
       var rtp=+b.dataset.p,rsv=f.patterns[rtp]&&f.patterns[rtp].tiles||null;
-      if(window.openTilePickerModal)window.openTilePickerModal({rii:true,name:gname(rtp),seat:curWind[rtp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),riichi:f.riichi.indexOf(rtp)>=0,akaOn:!!modeConfig().riichi.aka,saved:rsv,taken:new Array(34).fill(0),takenFlowers:[],sharedWin:null},
+      if(window.openTilePickerModal)window.openTilePickerModal({rii:true,modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(rtp),seat:curWind[rtp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),riichi:f.riichi.indexOf(rtp)>=0,akaOn:!!modeConfig().riichi.aka,saved:rsv,taken:new Array(34).fill(0),takenFlowers:[],sharedWin:null},
         function(r){ykOpen(rtp,r);});
       return;
     }
@@ -3564,7 +3575,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       var saved=f.tiles[tp]||null,sh=sharedTiles(tp);
       delete f.pts[tp];
       renderGame();
-      if(window.openTilePickerModal)window.openTilePickerModal({name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,p8:modeConfig().picker==='p108',mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
+      if(window.openTilePickerModal)window.openTilePickerModal({modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,p8:modeConfig().picker==='p108',mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
         onInvalid:function(){var ei3=editIdx,ii3=insIdx;resetForm();editIdx=ei3;insIdx=ii3;f.kind='invalid';f.who=tp;renderGame();}},function(r){
         f.pts[tp]=r.patterns.total;
         f.patterns[tp]=r.patterns;
@@ -6878,6 +6889,34 @@ function updPalette() {
   var hint = (M.ctx.rii ? HINT_RII : HINT)[M.mode]; if (M.mode === 'hand' && M.hand.length >= mNeed()) hint = 'The hand is full (' + mNeed() + ' tiles). Tap a tile in the hand to remove it, or add a meld.'; $t('tmHint').textContent = hint + takenText();
 }
 function tmUpdate() { drawHand(); drawWin(); drawRes(); updPalette(); }
+// Report a problem: what Pick Tiles shows right now (tiles, melds, winning tile, joker indicator, flowers, the result), with a note,
+// as a short text to send on WhatsApp or copy. The last five are also kept on this phone (tbt-tile-reports), so nothing is lost
+// when the scorer goes on and types the points by hand.
+function tmReportText(note) {
+  var c = M.ctx, nm = function (t) { return t >= 34 ? FLN[t - 34] : E.tileName(t); }, L = [];
+  L.push('TBT Pick Tiles report, ' + new Date().toLocaleString('id-ID'));
+  L.push('Mode: ' + (c.modeName || (c.p8 ? 'Poin 108' : c.rii ? 'Riichi' : '?')) + ' · ' + (c.by === 'zimo' ? 'Zi Mo' : 'Hu') + ' · ' + (c.name || '') + ', seat ' + (SEATN[c.seat] || '?') + ' · round ' + (SEATN[c.prev] || '?') + (c.min ? ' · minimum ' + c.min : ''));
+  L.push('Hand: ' + (M.hand.length ? M.hand.map(nm).join(', ') : '(empty)'));
+  if (M.melds.length) L.push('Melds: ' + M.melds.map(function (m) { return (m.concealed ? 'Concealed kong' : m.type === 'chi' ? 'Chi' : m.type === 'pong' ? 'Pong' : 'Kong') + ' ' + nm(m.tile); }).join(', '));
+  L.push('Winning tile: ' + (M.winF != null ? FLN[M.winF] + ' (flower joker)' : M.win != null ? nm(M.win) : '(not picked)'));
+  if (c.p8) {
+    L.push('Joker indicator: ' + (M.jind == null ? '(not picked)' : M.jind >= 34 ? FLN[M.jind - 34] : M.jind >= 0 ? nm(M.jind) + ', joker ' + nm(p8J()) : M.jind === -1 ? 'a red flower' : 'a black flower'));
+    L.push('Flowers held: ' + (M.flowers.length ? M.flowers.slice().sort(function (a, b) { return a - b; }).map(function (id) { return FLN[id]; }).join(', ') : 'none'));
+    if (M.jset) L.push('Jokers set: ' + M.jset.map(function (t) { return t == null ? '?' : nm(t); }).join(', '));
+  }
+  if (c.rii) { L.push('Dora: ' + (M.dora.map(nm).join(', ') || 'none') + (M.ura.length ? ' · Ura: ' + M.ura.map(nm).join(', ') : '')); }
+  L.push('Result: ' + ($t('tmRes').innerText || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).join(' · '));
+  if (note) L.push('Note: ' + note);
+  L.push('Data: ' + JSON.stringify({ v: 1, mode: c.modeName || '', by: c.by, seat: c.seat, round: c.prev, min: c.min || 0, h: M.hand, m: M.melds.map(function (m) { return [m.type, m.tile, m.concealed ? 1 : 0]; }), w: M.win, wf: M.winF != null ? M.winF : undefined, j: M.jind, f: M.flowers, js: M.jset || undefined, dora: c.rii ? M.dora : undefined, ura: c.rii ? M.ura : undefined }));
+  return L.join('\n');
+}
+function tmReportDraw(open) {
+  var box = $t('tmRep'), bt = $t('tmRepBtn'); box.hidden = !open; bt.setAttribute('aria-expanded', String(!!open)); if (!open) return;
+  box.innerHTML = '<div class="tm-pl" style="margin-top:0">Report a problem</div><p class="tm-sub" style="margin-top:0">The tiles, the joker indicator, the flowers and the result shown now go with it, so the problem can be checked later. You can still close this and type the points by hand.</p>'
+    + '<textarea id="tmRepNote" rows="2" maxlength="300" placeholder="What looks wrong? For example: Mixed Flush is missing."></textarea>'
+    + '<div class="tm-repacts"><button type="button" class="btn primary" id="tmRepWa">Send on WhatsApp</button><button type="button" class="btn" id="tmRepCopy">Copy</button></div><p class="tm-sub" id="tmRepMsg" aria-live="polite" style="margin-top:6px"></p>';
+}
+function tmReportSave(txt) { try { var k = 'tbt-tile-reports', a = JSON.parse(localStorage.getItem(k) || '[]'); a.unshift({ at: Date.now(), text: txt }); localStorage.setItem(k, JSON.stringify(a.slice(0, 5))); } catch (e) { } }
 function tmClose() { $t('tileModal').hidden = true; document.removeEventListener('keydown', tmKey); }
 function tmKey(e) { if (e.key === 'Escape') { var cb = tmCancel; tmClose(); if (cb) cb(); } }
 function tmShow() { $t('tileModal').hidden = false; document.addEventListener('keydown', tmKey); }
@@ -6886,7 +6925,7 @@ window.openTilePickerModal = function (opts, onUse, onCancel) {
   var st = opts.saved ? fromData(opts.saved) : { hand: [], melds: [], win: null, flowers: [], cond: {} };
   M = { dora: st.dora || [], ura: st.ura || [], aka: st.aka || 0, hand: st.hand, melds: st.melds, win: st.win, flowers: st.flowers, cond: st.cond, mode: 'hand', ctx: opts, focus: null, onInvalid: opts.onInvalid || null, taken: opts.taken || new Array(34).fill(0), takenF: opts.takenFlowers || [], shared: opts.sharedWin != null ? opts.sharedWin : null };
   M.flowers = M.flowers.filter(function (id) { return M.takenF.indexOf(id) < 0; });
-  tmUse = onUse; tmCancel = onCancel || null;
+  tmUse = onUse; tmCancel = onCancel || null; tmReportDraw(false);
   $t('tmUseBtn').textContent = opts.rii ? 'Check yaku' : 'Check patterns';
   M.jind = st.jind != null ? st.jind : null; M.fj = st.fj || 0; M.winF = st.winF != null ? st.winF : null;
   if (opts.p8) { $t('tmInfo').innerHTML = '<b>' + tesc(opts.name) + '</b> wins by <b>' + (opts.by === 'zimo' ? 'Zi Mo (self draw)' : 'Hu (discard)') + '</b>. Seat wind <b>' + SEATN[opts.seat] + '</b>, round wind <b>' + SEATN[opts.prev] + '</b>. Minimum to win: <b>' + (opts.min ? plural(opts.min, 'point') : 'none') + '</b>. All of this comes from the game.'; buildPalette(); tmUpdate(); tmShow(); $t('tmBody').scrollTop = 0; return; }
@@ -6915,6 +6954,14 @@ $t('tmBody').addEventListener('click', function (e) {
   else if (a === 'win') { var w = +b.dataset.v; M.win = M.win === w ? null : w; if (M.win !== null) M.winF = null; M.focus = [a, b.dataset.v]; tmUpdate(); }
   else if (a === 'flower') { var id = +b.dataset.v, k = M.flowers.indexOf(id); if (k >= 0) M.flowers.splice(k, 1); else M.flowers.push(id); M.focus = [a, b.dataset.v]; tmUpdate(); }
   else if (a === 'cond') { var ck = b.dataset.v; M.cond[ck] = !M.cond[ck]; if (M.cond[ck] && ck === 'replacement') M.cond.double = false; if (M.cond[ck] && ck === 'double') M.cond.replacement = false; M.focus = [a, b.dataset.v]; tmUpdate(); }   // a double replacement is also a replacement: only one of the two
+});
+$t('tmRepBtn').addEventListener('click', function () { if (M) tmReportDraw($t('tmRep').hidden); });
+$t('tmRep').addEventListener('click', function (e) {
+  var id = e.target && e.target.id; if (!M || (id !== 'tmRepWa' && id !== 'tmRepCopy')) return;
+  var txt = tmReportText(($t('tmRepNote').value || '').trim()); tmReportSave(txt);
+  if (id === 'tmRepWa') { window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank'); $t('tmRepMsg').textContent = 'Saved on this phone too. Pick the chat to send it to.'; return; }
+  var done = function () { $t('tmRepMsg').textContent = 'Copied. Paste it in a chat to the admin. It is saved on this phone too.'; };
+  try { navigator.clipboard.writeText(txt).then(done, function () { $t('tmRepNote').value = txt; $t('tmRepNote').select(); $t('tmRepMsg').textContent = 'Select the text above and copy it.'; }); } catch (err) { $t('tmRepNote').value = txt; }
 });
 $t('tmClear').addEventListener('click', function () { if (!M) return; M.hand = []; M.melds = []; M.win = null; if (M.ctx.p8) { M.jind = null; M.fj = 0; M.flowers = []; } if (M.ctx.rii) { M.dora = []; M.ura = []; M.aka = 0; } tmUpdate(); });
 $t('tmClose').addEventListener('click', function () { var cb = tmCancel; tmClose(); if (cb) cb(); });

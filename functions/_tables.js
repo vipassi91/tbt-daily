@@ -335,7 +335,8 @@ export function sameSetup(a, b) { return JSON.stringify(setupOf(a)) === JSON.str
 // Makes a table with its two codes: the host code (6 characters, it lets whoever has it enter scores) and the players code (5 characters, read only).
 // `createdBy` is the registry id of the host who made it; an admin leaves it out.
 // mode is optional (event day tables start with the game mode the session or table was given); anything unknown falls back to casual
-export async function createTableRow(env, day, label, rawPlayers, createdBy, mode) {
+// extra (optional, tournaments): { seg: { from, n } the wind rounds this table plays, tour: its name on the scoreboard }
+export async function createTableRow(env, day, label, rawPlayers, createdBy, mode, extra) {
   const m = modeOk(mode) ? mode : 'casual';
   let players = Array.isArray(rawPlayers) ? rawPlayers.slice(0, 4).map(function (p) { return String(p || '').trim(); }) : [];
   while (players.length < 4) players.push('');
@@ -348,6 +349,8 @@ export async function createTableRow(env, day, label, rawPlayers, createdBy, mod
     useStart: false, start: T.current(m).startDefault || '200', mode: m, seatRotation: T.current(m).seat === 'host' ? !!T.current(m).seatDefault : false, bankrupt: false,
     custom: { minPoint: 2, maxStreak: 4, deadwall: false }, events: [],
   };
+  if (extra && extra.seg) game.seg = { from: extra.seg.from, n: extra.seg.n };
+  if (extra && extra.tour) game.tour = String(extra.tour).slice(0, 60);
   const stats = buildStats(game, players);
   const id = 'tbl-' + crypto.randomUUID().slice(0, 8);
   const now = new Date().toISOString();

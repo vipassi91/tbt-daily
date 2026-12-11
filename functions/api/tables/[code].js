@@ -49,6 +49,9 @@ export async function onRequestPatch({ request, env, params }) {
     }
 
     delete game.lockedAt; // the lock belongs to the server, never to the client
+    // a tournament table's part of the game (which wind rounds it plays) and its name are set when it is made, never by the scorer
+    if (current.seg) game.seg = current.seg; else delete game.seg;
+    if (current.tour) game.tour = current.tour; else delete game.tour;
     pinRules(current, game);
 
     let stats;

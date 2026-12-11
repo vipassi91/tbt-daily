@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F2A20" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>TBT Tournament helper</title>
+<link rel="icon" type="image/png" href="/assets/i/0ba6198a03.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/0ba66220fb.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/2c20035257.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/9e38e04780.woff2">
+<style>
+@font-face{font-family:"TBT Hanzi";font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;src:url(/assets/f/KaiTi_1.woff2) format("woff2");}
+:root{--kai:"TBT Hanzi",KaiTi,"Kaiti SC",STKaiti,BiauKai,serif}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/f/8a53e5ecdb.woff2) format("woff2");}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/f/9401d0214a.woff2) format("woff2");}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:900;font-display:swap;src:url(/assets/f/0ba66220fb.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/f/2c20035257.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/f/5ab688ca8c.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/f/9e38e04780.woff2) format("woff2");}
+</style>
+<style>
+:root{
+  --bg:#FAF7F2; --surface:#FFFFFF; --text:#1B4332; --muted:#587263; --line:#E4DDCD;
+  --field:#FBF9F4; --accent:#2D6A4F; --onaccent:#FAF7F2; --red:#B72323; --gold:#B8862B;
+  --sans:"Inter Tight","Helvetica Neue",Arial,sans-serif; --display:"Playfair Display",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){:root{--bg:#0F2A20;--surface:#16382B;--text:#FAF7F2;--muted:#9DB8A9;--line:#26493B;--field:#12302A;--accent:#8FD0AE;--onaccent:#0F2A20;--red:#EA8888;--gold:#E3C27A}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;font-size:15px}
+h1,h2,h3{font-family:var(--display);margin:0;font-weight:700}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--surface);position:sticky;top:0;z-index:5}
+.top h1{font-size:20px}.top .sub{color:var(--muted);font-size:13px}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+.chip{border:1px solid var(--line);background:var(--field);border-radius:999px;padding:8px 14px;min-height:40px}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent);font-weight:700}
+.chip:disabled{opacity:.45;cursor:default}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:20px;margin-bottom:6px}
+.lab{font-size:12px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.hint{color:var(--muted);font-size:13px;line-height:1.5;margin:6px 0 0}
+.warn{color:var(--red)}
+input[type=text],input[type=number],textarea,select{width:100%;border:1px solid var(--line);background:var(--field);border-radius:10px;padding:10px 12px}
+textarea{min-height:160px;resize:vertical;line-height:1.5}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600}
+.btn.pri{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.btn.danger{color:var(--red)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}
+.opt{display:block;text-align:left;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:12px}
+.opt b{display:block;margin-bottom:2px}.opt span{color:var(--muted);font-size:13px;line-height:1.45}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.tables{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.tbl{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--field)}
+.tbl h3{font-size:17px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+.tbl h3 small{font-family:var(--sans);font-size:12px;color:var(--muted);font-weight:500}
+.seat{display:grid;grid-template-columns:28px 1fr 92px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.seat:first-of-type{border-top:0}
+.wd{font-family:var(--display);font-weight:900;font-size:18px;color:var(--red);text-align:center}
+.nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nm.sh{color:var(--muted);font-style:italic;font-weight:500}
+.seat input{text-align:right;padding:8px}
+.sc{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.mv{font-size:12px;color:var(--muted);display:block;font-weight:500}
+table.st{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+table.st th{text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line)}
+table.st td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
+table.st th:nth-child(2),table.st td:nth-child(2){text-align:left}
+table.st tr.out td{color:var(--muted)}
+.tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--line);margin-left:6px;vertical-align:1px}
+.tag.q{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
+.moves{columns:2 240px;font-size:14px}.moves div{break-inside:avoid;padding:3px 0}
+.how ol{margin:8px 0 0;padding-left:20px;line-height:1.6;color:var(--muted)}.how b{color:var(--text)}
+.rounds{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.rhead{font-family:var(--display);font-weight:700;font-size:18px;margin-bottom:6px}.rhead .wl{display:block;font-family:var(--sans);font-size:12px;font-weight:500;color:var(--muted)}
+.ctbl{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px;background:var(--field)}
+.ctn{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+.crow{display:grid;grid-template-columns:22px 1fr auto;gap:6px;align-items:center;padding:2px 4px;border-radius:6px}.crow .wd{font-size:15px}.crow small{font-size:11px;color:var(--muted)}
+.crow.hl,tr.hl td{background:var(--accent);color:var(--onaccent)}.crow.hl .wd,.crow.hl small,.crow.hl .lnk{color:var(--onaccent)}
+.lnk{border:0;background:none;padding:0;text-align:left;font-weight:600;color:inherit;cursor:pointer}
+.btn.armed{background:var(--red);border-color:var(--red);color:#fff}
+.copybox{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;padding:24px 16px;overflow:auto}.copybox .card{max-width:560px;margin:0 auto}
+.flgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:10px}.flbox{border:1px solid var(--line);border-radius:12px;padding:10px;background:var(--field);display:flex;flex-direction:column;gap:4px}.flbox span{font-size:13px;color:var(--muted)}.flbox input{margin-top:4px;padding:8px}
+.fldet{margin-top:10px}.fldet summary{cursor:pointer;font-weight:600;padding:8px 0}.fllist{max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:4px 10px}.flrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line)}.flrow:last-child{border-bottom:0}.flch{display:flex;gap:4px}.flch .chip{min-height:32px;padding:4px 10px}
+.ckbig{font-size:18px;margin:4px 0}.ckbig b{font-family:var(--display);font-size:40px;color:var(--accent)}
+.cklist{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin-top:12px}
+.ck{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--field);border-radius:12px;padding:10px 12px;min-height:48px;font-weight:600}
+.ck .ckmark{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:14px;flex:none}
+.ck[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.ck[aria-pressed="true"] .ckmark{border-color:var(--onaccent)}
+.simbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:10px 14px;border-radius:12px;background:#FFF4D6;color:#5A4300;border:1px solid #EBD38F;font-size:14px}.simbar .btn{min-height:36px;padding:6px 12px}
+.callout{margin:10px 0 0;padding:10px 12px;border-left:3px solid var(--accent);background:var(--field);border-radius:8px;font-size:14px}
+.dshow{position:fixed;inset:0;z-index:70;background:radial-gradient(ellipse at 50% 30%,#1E4D3A 0%,#0F2A20 60%,#0A1F17 100%);color:#FAF7F2;overflow:auto;padding:20px 24px 28px;font-family:var(--sans)}
+.ds-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.ds-k{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#E9D9A6;font-weight:700}.dshow h2{font-family:var(--display);font-size:clamp(24px,3.4vw,40px);color:#FAF7F2;margin-top:4px}
+.ds-ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.ds-ctl button,.ds-ctl select{background:#16382B;color:#FAF7F2;border:1px solid #2E5A47;border-radius:12px;padding:10px 14px;font:inherit;font-weight:600;min-height:44px}
+.ds-ctl select{width:auto}
+.ds-n{font-variant-numeric:tabular-nums;color:#9DB8A9;margin-right:6px}
+.ds-stage{text-align:center;margin:clamp(10px,2.5vh,40px) 0 clamp(12px,2.5vh,32px)}
+.ds-slot{display:inline-block;min-width:min(80vw,680px);font-family:var(--display);font-weight:900;font-size:clamp(36px,min(8vw,10vh),104px);line-height:1.15;padding:10px 32px;border-radius:24px;background:rgba(255,255,255,.06);border:2px solid rgba(233,217,166,.35);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.ds-seat{margin-top:10px;font-size:clamp(20px,min(3.6vw,4.5vh),44px);font-weight:700;color:#E9D9A6;min-height:1.3em}
+.ds-slot.land,.ds-seat.land{animation:dsPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes dsPop{0%{transform:scale(.86)}100%{transform:scale(1)}}
+.ds-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.ds-tbl{background:rgba(22,56,43,.85);border:1px solid #2E5A47;border-radius:16px;padding:10px 12px}
+.ds-tn{font-family:var(--display);font-weight:700;font-size:18px;margin-bottom:2px}
+.ds-row{display:grid;grid-template-columns:24px 1fr;gap:6px;align-items:center;padding:3px 6px;border-radius:8px;min-height:30px;transition:background .6s}
+.ds-w{font-family:var(--display);font-weight:900;color:#F4A3A3;font-size:18px;text-align:center}.ds-p{font-weight:700;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ds-p.sh{color:#9DB8A9;font-style:italic;font-weight:500}
+.ds-board.many{grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:8px}.ds-board.many .ds-tbl{padding:6px 8px;border-radius:12px}.ds-board.many .ds-tn{font-size:15px}.ds-board.many .ds-row{min-height:23px;padding:1px 4px;grid-template-columns:20px 1fr}.ds-board.many .ds-p{font-size:14px}.ds-board.many .ds-w{font-size:14px}
+.ds-row.spin .ds-p{color:#E9D9A6;opacity:.75;filter:blur(.4px)}
+.ds-ctl button.ds-main{background:#E9D9A6;color:#0F2A20;border-color:#E9D9A6}
+.ds-row.hit{background:#B8862B;color:#0F2A20}.ds-row.hit .ds-w{color:#0F2A20}
+.ds-fly{position:fixed;z-index:80;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:900;font-size:56px;color:#0F2A20;background:#E9D9A6;border-radius:14px;transition:transform .5s cubic-bezier(.5,0,.2,1),width .5s,height .5s,font-size .5s,opacity .5s;pointer-events:none;white-space:nowrap;overflow:hidden}
+.screen{position:fixed;inset:0;background:#0F2A20;color:#FAF7F2;z-index:50;padding:24px;overflow:auto}
+.screen h2{font-size:34px;color:#FAF7F2}.screen .tables{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px;margin-top:16px}
+.screen .tbl{background:#16382B;border-color:#26493B}.screen .tbl h3{font-size:24px;color:#FAF7F2}.screen .nm{font-size:22px}.screen .wd{font-size:24px;color:#F4A3A3}.screen .seat{border-color:#26493B;grid-template-columns:36px 1fr}
+.screen .x{position:fixed;top:14px;right:14px;background:#16382B;color:#FAF7F2;border:1px solid #26493B;border-radius:12px;padding:10px 16px}
+.brkgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}.brkt{border:1px solid var(--line);border-radius:12px;padding:10px}.brkt table.st{margin-top:6px;font-size:14px}.brkt tr.sh td{color:var(--muted)}
+.lgd summary{cursor:pointer;list-style:none;font-weight:700}.lgd summary::-webkit-details-marker{display:none}.lgd small{color:var(--muted);margin-left:2px}.lgp{font-size:12px;color:var(--muted);margin-top:2px;min-width:180px}
+.live{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(260px,1fr);gap:20px;margin-top:14px}.lvtables{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;align-content:start}
+.lvhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.lvdot{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#0F2A20;background:#E9D9A6;border-radius:999px;padding:4px 12px}
+.lvt{background:#16382B;border:1px solid #26493B;border-radius:14px;padding:10px 12px}.lvt.fin{opacity:.75}.lvtn{font-family:var(--display);font-weight:700;font-size:20px;display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}.lvtn small{font-family:var(--sans);font-size:13px;color:#9DB8A9;font-weight:600}
+.lvr{display:grid;grid-template-columns:26px 1fr auto;gap:8px;align-items:center;padding:4px 6px;border-radius:8px}.lvr .wd{color:#F4A3A3;font-family:var(--display);font-weight:900}.lvr .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvr .nm.sh{color:#9DB8A9;font-style:italic;font-weight:500}.lvr b{font-variant-numeric:tabular-nums;font-size:20px}.lvr.lead{background:#B8862B;color:#0F2A20}.lvr.lead .wd{color:#0F2A20}
+.lvst{background:#16382B;border:1px solid #26493B;border-radius:14px;padding:12px;align-self:start;position:sticky;top:0}.lvsh{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#E9D9A6;font-weight:700;margin-bottom:6px}.lvs{display:grid;grid-template-columns:30px 1fr auto;gap:8px;padding:3px 0;border-top:1px solid #26493B;font-size:17px}.lvs .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lvs b{font-variant-numeric:tabular-nums}
+@media(max-width:800px){.live{grid-template-columns:1fr}}
+
+/* the screen in the story-card dress: two-colour gradient, a soft light from above, a vignette, fine grain and a big faint hanzi */
+.screen.story{background:radial-gradient(ellipse 80% 55% at 50% -8%,var(--bloom),transparent 70%),linear-gradient(160deg,var(--bg1),var(--bg2));color:#FAF7F2;padding:22px 32px 14px}
+.screen.story::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 50%,var(--vig) 100%);z-index:0}
+.screen.story::after{content:attr(data-wm);position:fixed;right:-4vh;bottom:-14vh;font-family:var(--kai,"TBT Hanzi",KaiTi,serif);font-size:78vh;line-height:1;color:#E8D9B5;opacity:.06;pointer-events:none;z-index:0}
+.screen.story>*{position:relative;z-index:1}
+.screen.story .x{position:fixed;z-index:3}
+.grain{position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.12;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.sthead{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid rgba(250,247,242,.2)}
+.stk{font-size:13px;letter-spacing:.22em;text-transform:uppercase;font-weight:700;color:#F0CD84}
+.screen.story h2{font-family:var(--display);font-weight:900;font-size:clamp(30px,3.6vw,52px);line-height:1.05;color:#FAF7F2;margin:4px 0 0}
+.stright{display:flex;gap:10px;align-items:center}
+.stw{font-size:13px;letter-spacing:.14em;text-transform:uppercase;font-weight:700;color:rgba(250,247,242,.72);border:1px solid rgba(250,247,242,.24);border-radius:999px;padding:6px 14px}
+.lvdot{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#1B1306;background:#F0CD84;border-radius:999px;padding:6px 14px}
+.lvdot i{width:8px;height:8px;border-radius:50%;background:#B72323;animation:lvp 1.6s ease-in-out infinite}
+@keyframes lvp{0%,100%{opacity:1}50%{opacity:.25}}
+.story .lvt,.story .lvst,.story .tbl{background:rgba(250,247,242,.055);border:1px solid rgba(250,247,242,.16);border-radius:16px;backdrop-filter:blur(2px)}
+.story .lvt.fin{opacity:.62}
+.story .lvtn small{color:rgba(250,247,242,.6)}
+.story .lvr{border-radius:10px;border-left:3px solid transparent}
+.story .lvr .wd,.story .seat .wd{color:#E8D9B5;font-family:var(--kai,"TBT Hanzi",KaiTi,serif);font-weight:700}
+.story .lvr b{font-family:var(--display);font-weight:900;font-size:24px;font-variant-numeric:lining-nums tabular-nums}
+.story .lvr.lead{background:linear-gradient(90deg,rgba(240,205,132,.2),transparent 85%);color:#FAF7F2;border-left-color:#F0CD84}
+.story .lvr.lead .wd{color:#F0CD84}.story .lvr.lead b{color:#F0CD84}
+.story .lvsh{color:#F0CD84}
+.story .lvs{border-top-color:rgba(250,247,242,.14);align-items:center}
+.story .lvs b{font-family:var(--display);font-weight:900;font-size:19px;font-variant-numeric:lining-nums tabular-nums}
+.story .lvs .nm{display:flex;align-items:center;gap:6px}
+.story .tbl h3{font-family:var(--display);color:#FAF7F2}.story .seat{border-color:rgba(250,247,242,.14)}
+.gem{width:16px;height:16px;flex:none}.gm1 .a{fill:#9FB8E8}.gm1 .b{fill:#E8F1FF}.gm2 .a{fill:#E04646}.gm2 .b{fill:#FDE8E8;opacity:.5}.gm3 .a{fill:#6FAE8E}.gm3 .b{fill:#E6F1E8;opacity:.6}.gm4 .a{fill:#E8E1D8}.gm4 .b{fill:#fff;opacity:.9}
+.lvs.g1{box-shadow:inset 3px 0 0 #9FB8E8}.lvs.g2{box-shadow:inset 3px 0 0 #E04646}.lvs.g3{box-shadow:inset 3px 0 0 #6FAE8E}.lvs.g4{box-shadow:inset 3px 0 0 #E8E1D8}.story .lvs{padding-left:8px}.story .lvlist{max-height:calc(100vh - 290px);overflow:hidden}
+.stfoot{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:16px;padding-top:10px;border-top:1px solid rgba(250,247,242,.16);font-size:14px;color:rgba(250,247,242,.72);letter-spacing:.06em}
+.stfoot b{color:#FAF7F2}
+.story .card>h2:first-child{display:none}
+.stlogo{width:28px;height:28px;background:url(/assets/i/cfad30e8e7.png) center/contain no-repeat}
+.sync{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap}.sync.err{color:var(--red,#B72323)}
+.sbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:10px}.sbt{border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px}.sbt a{font-family:ui-monospace,Menlo,monospace;font-weight:700;letter-spacing:.08em;color:var(--accent)}.sbt .hint{margin:0;font-size:12px}
+.tvctl .row .chip{font-size:13px}a.btn{text-decoration:none;display:inline-flex;align-items:center}.booked .bk{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+body.tvmode .top,body.tvmode .wrap{display:none}body.tvmode .screen .x,body.tvmode .ds-ctl button,body.tvmode .ds-ctl select{display:none}
+.screen .card{background:#16382B;border-color:#26493B;color:#FAF7F2}.screen .card h2{color:#FAF7F2}.screen table.st{font-size:20px}.screen table.st td,.screen table.st th{border-color:#26493B;color:#FAF7F2}.screen .hint{color:#9DB8A9}
+.tvtitle{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:18px}.tvtitle h2{font-size:clamp(40px,7vw,96px)!important}.tvtitle p{font-size:clamp(18px,2.4vw,30px);color:#E9D9A6;margin:0}
+.tvgate{position:fixed;inset:0;z-index:90;background:#0F2A20;color:#FAF7F2;display:flex;align-items:center;justify-content:center;text-align:center;cursor:pointer;font-family:var(--sans)}.tvgate h2{font-family:var(--display);font-size:40px;color:#FAF7F2;margin-bottom:10px}
+@media print{.top,.tabs,.noprint{display:none!important}.card{border:0}}
+</style>
+</head>
+<body>
+<div class="top"><div style="flex:1"><h1>Tournament helper</h1><div class="sub" id="sub">Tables, seats and standings</div></div><span class="sync noprint" id="sync" hidden></span><button class="btn danger noprint" id="newBtn" data-a="reset" hidden>New tournament</button></div>
+<div class="wrap">
+  <div class="tabs noprint" id="tabs" role="tablist"></div>
+  <div id="main"></div>
+</div>
+<div class="screen" id="screen" hidden></div>
+<div class="copybox" id="copyBox" hidden></div>
+<div class="dshow" id="dshow" hidden></div>
+<script src="/assets/js/tour.js?v=76c42d2a0a"></script>
+<script>
+(function(){
+'use strict';
+var QS=new URLSearchParams(location.search),EVID=QS.get('event')||'',TVTOKEN=QS.get('screen')||'';
+var TT=window.TBTTOUR, KEY=EVID?'tbt-tour-ev-'+EVID:'tbt-tour-v1', W=TT.WINDS, HZ=['東','南','西','北'];
+var S=TVTOKEN?blank():load(), tab=S&&S.started?'chart':'setup', view=null, chartBy='table';
+var FORMATS=[
+  ['standings','Simple standings','Fixed tables, no moving. Everyone plays all rounds at the same table; the standings add up.'],
+  ['rr','Round robin','New opponents every round. The whole seating chart is planned before the first round.'],
+  ['swiss','Swiss','Round 1 is drawn; after that players of the same strength share a table, without meeting twice where it can be helped.'],
+  ['elim','Elimination','The best of every table go on to the next round, until one final table of four.'],
+  ['mixed','Mixed','Qualifying rounds (round robin or Swiss), then the best players go on to elimination or a final table.']];
+var PRESETS={tbt:[100,60,30,0],orama:[90,45,15,0]};
+function blank(){return {v:1,name:'',playersText:'',fmt:{type:'rr',rounds:4,winds:1,move:'chart',seat:'same',qual:'rr',cut:8,adv:2,carry:false,after:'elim',rounds2:2,top:4,flights:1,split:'random'},score:{by:'total',preset:'tbt',place:[100,60,30,0]},started:false,rounds:[],plan:null};}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return fixScore(s);}catch(e){}return blank();}
+// placement points and the TBT League Score (hidden for now) were earlier choices: both are read as tournament points
+function fixScore(s){if(s&&s.score&&s.score.by==='league')s.score.by='place';return s;}
+function save(){if(TVTOKEN)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}if(SV.on)svQueue();}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function names(){return (S.playersText||'').split(/\n|,/).map(function(x){return x.trim();}).filter(Boolean).filter(function(x,i,a){return a.indexOf(x)===i;});}
+function nameOf(id){if(TT.isShadow(id))return 'Shadow '+id.slice(1);var p=S.players&&S.players.filter(function(x){return x.id===id;})[0];return p?p.name:id;}
+function realIds(){return S.players.map(function(p){return p.id;});}
+function windsTxt(n){return n===4?'1 full game (4 wind rounds)':n+' wind round'+(n>1?'s':'');}
+function $(id){return document.getElementById(id);}
+
+// ---------- the flow of a tournament ----------
+function qualType(){var f=S.fmt;return f.type==='mixed'?f.qual:f.type;}
+// flights (kloter): a big field plays its qualifying rounds in groups, one after the other, on the same tables; the standings put them together
+function nFlights(){var f=S.fmt;return f.type==='elim'?1:Math.max(1,f.flights||1);}
+// which flight each registered player is in (set in Setup: at random, as listed, or one by one). Missing ones go to the smallest flight.
+function ensureFlights(){var n=nFlights(),reg=names();S.fl=S.fl||{};var c=[];for(var k=0;k<n;k++)c.push(0);reg.forEach(function(x){if(S.fl[x]!=null&&S.fl[x]<n)c[S.fl[x]]++;});reg.forEach(function(x){if(S.fl[x]==null||S.fl[x]>=n){var m=c.indexOf(Math.min.apply(null,c));S.fl[x]=m;c[m]++;}});}
+function flightOf(name){var n=nFlights();if(n===1)return 0;if(!S.fl||S.fl[name]==null||S.fl[name]>=n)ensureFlights();return S.fl[name]!=null?S.fl[name]:0;}
+function fillFlights(how){var reg=names(),n=nFlights();S.fl={};var order=how==='list'?reg.slice():TT.shuffle(reg,TT.rng(Date.now()%9973));
+  if(how==='list'){var per=Math.ceil(order.length/n);order.forEach(function(x,i){S.fl[x]=Math.min(n-1,Math.floor(i/per));});}else order.forEach(function(x,i){S.fl[x]=i%n;});}
+function flightCounts(){var n=nFlights(),c=[];for(var k=0;k<n;k++)c.push(0);names().forEach(function(x){c[flightOf(x)]++;});return c;}
+function qualPlan(fl,seed){
+  var qt=qualType(),n=S.fmt.rounds,ids=TT.withShadows(fl);
+  if(qt!=='rr'&&qt!=='standings')return {swiss:true,first:TT.nextOptimized(ids,[],null,seed)};
+  var plan=S.fmt.move==='rule'&&qt!=='standings'?TT.planRule(ids,n,seed,wmFn()):TT.planRR(ids,qt==='standings'?1:n,seed,2500,S.fmt.winds<4,wmFn());
+  if(qt==='standings'){var t0=plan.rounds[0];plan={rounds:Array.apply(null,Array(n)).map(function(){return t0;}),repeats:0};}
+  return plan;
+}
+// the planned rounds in playing order: the flights in the order they were drawn (each flight plays when it has checked in)
+function rebuildPlan(){
+  var any=(S.order||[]).some(function(k){return S.fplans[k]&&!S.fplans[k].swiss;});
+  if(!any){S.plan=null;S.planStage=null;S.planFlight=null;S.calls=null;S.planRepeats=0;return;}
+  S.plan=[];S.planStage=[];S.planFlight=[];S.calls=[];S.planRepeats=0;
+  S.order.forEach(function(k){var pl=S.fplans[k];pl.rounds.forEach(function(t,j){S.plan.push(t);S.planStage.push('qual');S.planFlight.push(k);S.calls.push(pl.calls?pl.calls[j]:null);});S.planRepeats+=pl.repeats||0;});
+}
+function idFor(name){S.ids=S.ids||{};if(!S.ids[name]){S.nextId=(S.nextId||0)+1;S.ids[name]='p'+S.nextId;}return S.ids[name];}
+function firstRoundOf(k){var pl=S.fplans[k];return pl.swiss?pl.first:pl.rounds[0];}
+// draw one flight (or the whole field when there is one flight): its players are the ones checked in (or everyone, with drawAll)
+function drawFlight(k){
+  var reg=names(),ck=S.checked||{},list=reg.filter(function(x){return (nFlights()===1||flightOf(x)===k)&&(S.drawAll||ck[x]);});
+  if(list.length<4)return false;
+  if(!S.started){var seed=Date.now()%100000;S.seed=seed;S.rounds=[];S.players=[];S.flights=[];S.fplans=[];S.order=[];S.out={};S.finished=false;S.stage2=null;S.stage2Repeats=0;S.waiting=false;S.plan=null;S.started=true;S.ids={};S.nextId=0;}
+  list.forEach(function(x){var id=idFor(x);if(!S.players.some(function(p){return p.id===id;}))S.players.push({id:id,name:x});});
+  var ids=list.map(idFor);
+  if(S.fmt.type==='elim'){S.flights=[ids];S.order=[0];var all=TT.withShadows(ids);S.rounds.push(mk(TT.snake(TT.shuffle(all,TT.rng(S.seed))).map(function(g){return TT.seat(g,TT.history([]),{},TT.rng(S.seed));}),'elim'));return true;}
+  S.flights[k]=ids;S.fplans[k]=qualPlan(ids,S.seed+k*577);S.order.push(k);rebuildPlan();
+  var last=S.rounds[S.rounds.length-1];
+  if(!last||(S.waiting&&last.done)){S.waiting=false;S.rounds.push(mk(S.plan&&!S.fplans[k].swiss?S.plan[S.rounds.length]:firstRoundOf(k),'qual',k));}
+  return true;
+}
+function start(){
+  // Setup's "Everyone is here": every flight drawn now, in order
+  var n=nFlights(),ok=false;for(var k=0;k<n;k++)if(drawFlight(k))ok=true;
+  if(!ok)return;save();tab='chart';view=0;render();
+}
+// the wind each player takes after a move into round r (0-based): the same wind, or the MCR seat chart's (only when the game goes on: 1 or 2 wind rounds)
+function wmAt(r){var w=S.fmt.winds;if(w>=4)return null;return TT.windMap(S.fmt.seat||'same',(r-1)*w,r*w);}
+function wmFn(){return S.fmt.winds<4?wmAt:null;}
+function mk(tables,stage,flight){return {tables:tables.map(function(t){return t.slice();}),scores:{},done:false,stage:stage,flight:flight||0};}
+function qualRounds(){return S.rounds.filter(function(r){return r.stage==='qual';});}
+function finish(i,b){
+  var r=S.rounds[i],miss=0;r.tables.forEach(function(t){t.forEach(function(p){if(!TT.isShadow(p)&&(r.scores[p]==null||r.scores[p]===''))miss++;});});
+  if(miss&&!twice(b,miss+' empty (they count as 0). Tap again to finish'))return;
+  r.done=true;
+  if(i===S.rounds.length-1){next();view=S.rounds.length-1;}
+  save();render();
+}
+function next(){syncUma();
+  var f=S.fmt,k=S.rounds.length,last=S.rounds[k-1],ids=TT.withShadows(realIds());
+  if(last.stage==='qual'){
+    var fi=last.flight||0,frs=S.rounds.filter(function(r){return r.stage==='qual'&&(r.flight||0)===fi;}),fl=S.flights[fi];
+    if(frs.length<f.rounds){
+      if(S.plan&&!S.fplans[fi].swiss)S.rounds.push(mk(S.plan[k],'qual',fi));
+      else{var st=TT.standings(fl,frs,S.score),want={};st.forEach(function(x,i){want[x.id]=Math.floor(i/4);});var rk=st.map(function(x){return x.id;}),wm=wmFn()?wmAt(frs.length):null,close=S.fmt.swissPri==='close',sw=(close?null:TT.swissNext(TT.withShadows(fl),frs,rk,S.seed+k,S.fmt.winds<4,wm))||TT.swissNext(TT.withShadows(fl),frs,rk,S.seed+k,S.fmt.winds<4,wm,400,true);S.rounds.push(mk(sw||TT.nextOptimized(TT.withShadows(fl),frs,want,S.seed+k,S.fmt.winds<4,wm),'qual',fi));}
+      return;
+    }
+    var nf=S.order[S.order.indexOf(fi)+1];
+    if(nf!=null){S.rounds.push(mk(S.plan&&!S.fplans[nf].swiss?S.plan[k]:firstRoundOf(nf),'qual',nf));return;}
+    if(S.order.length<nFlights()){S.waiting=true;return;}
+  }
+  // a second round robin stage for the best ones (planned when the qualifiers end; it avoids pairs who already met)
+  if(last.stage==='stage2'){if(S.plan&&S.plan[k]&&S.planStage[k]==='stage2')S.rounds.push(mk(S.plan[k],'stage2'));else S.finished=true;return;}
+  if(last.stage==='qual'&&f.type==='mixed'&&f.after==='rr'){
+    var stq=TT.standings(realIds(),qualRounds(),S.score),go2=stq.slice(0,Math.min(f.cut,stq.length)).map(function(x){return x.id;});
+    realIds().forEach(function(p){if(go2.indexOf(p)<0&&!S.out[p])S.out[p]=k;});
+    var st2p=f.move==='rule'?TT.planRule(TT.withShadows(go2),f.rounds2,S.seed+k,f.winds<4?function(r){return wmAt(r);}:null,S.rounds):TT.planRR(TT.withShadows(go2),f.rounds2,S.seed+k,2500,f.winds<4,f.winds<4?function(r){return wmAt(r);}:null,S.rounds);S.calls=(S.calls||[]).slice(0,k);while(S.calls.length<k)S.calls.push(null);(st2p.calls||st2p.rounds.map(function(){return null;})).forEach(function(c){S.calls.push(c);});S.stage2Repeats=st2p.repeats;
+    S.plan=(S.plan||[]).slice(0,k);S.planStage=(S.planStage||[]).slice(0,k);S.planFlight=(S.planFlight||[]).slice(0,k);while(S.plan.length<k){var rr0=S.rounds[S.plan.length];S.plan.push(rr0.tables);S.planStage.push(rr0.stage);S.planFlight.push(rr0.flight||0);}
+    st2p.rounds.forEach(function(t){S.plan.push(t);S.planStage.push('stage2');S.planFlight.push(0);});S.stage2=go2;S.stage2Again=st2p.again;
+    S.rounds.push(mk(S.plan[k],'stage2'));return;
+  }
+  // elimination: after the qualifiers, the best ones by the standings; after an elimination round, the best of each table
+  var go;
+  if(last.stage==='qual'){if(f.type!=='mixed'){S.finished=true;return;}var st2=TT.standings(realIds(),qualRounds(),S.score);go=st2.slice(0,Math.min(f.cut,st2.length)).map(function(x){return x.id;});}
+  else{
+    if(last.tables.length===1){S.finished=true;return;}
+    go=[];last.tables.forEach(function(t){var real=t.filter(function(p){return !TT.isShadow(p);}).sort(function(a,b){return (+last.scores[b]||0)-(+last.scores[a]||0);});go=go.concat(real.slice(0,f.adv));});
+    go.sort(function(a,b){return (+last.scores[b]||0)-(+last.scores[a]||0);});
+  }
+  realIds().forEach(function(p){if(go.indexOf(p)<0&&!S.out[p])S.out[p]=k;});
+  var ids2=TT.withShadows(go),H=TT.history(S.rounds),r=TT.rng(S.seed+k);
+  S.rounds.push(mk(TT.snake(ids2).map(function(g){return TT.seat(g,H,{},r);}),go.length<=4?'final':'elim'));
+}
+function totalRounds(){var f=S.fmt;return f.type==='elim'?null:f.rounds;}
+
+// ---------- drawing ----------
+function render(){syncUma();
+  if(SV.on&&!SV.auth){renderLogin();return;}
+  $('newBtn').hidden=!S.started;
+  $('sub').textContent=S.started?(S.name||'Tournament')+' · '+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]:'Tables, seats and standings';
+  var T=[['setup','1. Setup'],['checkin','2. Check-in'],['chart','3. Seating chart'],['rounds','4. Scores'],['standings','5. Standings'],['find','Find a player']];
+  $('tabs').innerHTML=T.map(function(t){return '<button class="chip" data-tab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'"'+(!S.started&&t[0]!=='setup'&&t[0]!=='checkin'?' disabled':'')+'>'+t[1]+'</button>';}).join('');
+  if(SV.on)$('sub').textContent=(S.started?$('sub').textContent:(SV.ev?SV.ev.title:''))+(SV.me?' \u00b7 '+(SV.role==='admin'?'admin':'host '+SV.me):'');
+  $('main').innerHTML=(SV.on&&(tab==='chart'||tab==='rounds'||tab==='standings')&&S.started?tvCtlHtml(tab==='rounds'?view:S.rounds.length-1):'')+(tab==='checkin'?checkinHtml():S.sim&&S.started?'<div class="simbar"><b>Simulation:</b> these scores are examples. <button class="btn" data-a="reset">Clear and start for real</button></div>':'')+(tab==='checkin'?'':tab==='setup'?setupHtml():tab==='chart'?chartHtml():tab==='rounds'?roundsHtml():tab==='standings'?standingsHtml():findHtml());
+}
+function setupHtml(){
+  if(S.started)return '<div class="card"><h2>'+esc(S.name||'Tournament')+'</h2><p class="hint">'+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]+' · each round '+windsTxt(S.fmt.winds)+' · ranked by '+(S.score.by==='place'?'placement points ('+S.score.place.join(' / ')+')':S.score.by==='tp'?'tournament points (net + uma '+umaTxt(umaNow())+')':'total score')+'.</p>'
+    +'<p class="hint">'+(SV.on?'Saved on the server: the admin and the hosts of this event see the same tournament on their own phones.':'Everything is kept on this device only (for now).')+' Starting again clears the rounds and the scores.</p><div class="row" style="margin-top:12px"><button class="btn danger" data-a="reset">Start a new tournament</button></div></div>';
+  var f=S.fmt,n=names(),sh=(4-n.length%4)%4,h='';
+  h+='<div class="card how"><h2>How it works</h2><ol><li><b>Setup:</b> type the registered players, pick the format, and (for a big field) split them into flights with their times.</li><li><b>Check-in:</b> on the day, tick each player as they arrive; walk-ins can be added. Each flight checks in at its own time.</li><li><b>Live draw:</b> close check-in and the tables and seats are drawn for the players who came. The draw show opens for the screen.</li><li><b>Seating chart:</b> every round, who sits where and who moves. Tap a name to follow that player.</li><li><b>Scores:</b> after each round, type the points each player made, then <i>Finish round</i>.</li><li><b>Standings:</b> the ranking, updated after every round.</li></ol></div>';
+  if(SV.on)h+=bookedHtml();
+  h+='<div class="card"><h2>New tournament</h2><div class="lab">Name</div><input type="text" id="tName" maxlength="80" placeholder="TBT December Cup" value="'+esc(S.name)+'">'
+    +'<div class="lab">Players</div><textarea id="tPlayers" placeholder="One name per line">'+esc(S.playersText)+'</textarea>'
+    +'<p class="hint" id="tCount">'+countTxt(n)+'</p>'+(SV.on?'':'<div class="row" style="margin-top:8px"><span class="hint" style="margin:0">Try it with example players:</span>'+[13,16,24,32,48,64,96,128].map(function(k){return '<button class="chip" data-ex="'+k+'">'+k+'</button>';}).join('')+'</div>')+'</div>';
+  h+='<div class="card"><h2>Format</h2><div class="opts">'+FORMATS.map(function(x){return '<button class="opt" data-fmt="'+x[0]+'" aria-pressed="'+(f.type===x[0])+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>';}).join('')+'</div>';
+  if(f.type!=='elim')h+='<div class="lab">'+(f.type==='mixed'?'Qualifying rounds':'Rounds')+'</div><div class="row">'+[2,3,4,5,6,7,8].map(function(k){return '<button class="chip" data-set="rounds" data-v="'+k+'" aria-pressed="'+(f.rounds===k)+'">'+k+'</button>';}).join('')+'</div>';
+  if(f.type!=='elim'){
+    h+='<div class="lab">Flights (kloter)</div><div class="row">'+[1,2,3,4].map(function(k){return '<button class="chip" data-set="flights" data-v="'+k+'" aria-pressed="'+((f.flights||1)===k)+'">'+(k===1?'All together':k+' flights')+'</button>';}).join('')+'</div>';
+    if((f.flights||1)>1){
+      var nfl=f.flights,cnt=flightCounts();
+      h+='<p class="hint">Each flight checks in, is drawn and plays its '+(f.type==='mixed'?'qualifying ':'')+'rounds at its own time, on the same tables. The standings put all flights together.</p>'
+        +'<div class="flgrid">'+cnt.map(function(c,k){return '<div class="flbox"><b>Flight '+FL(k)+'</b><span>'+c+' player'+(c===1?'':'s')+' · '+Math.ceil(c/4)+' tables</span><input type="text" data-flabel="'+k+'" maxlength="40" placeholder="When, e.g. Sat 10:00" value="'+esc((f.flabel||[])[k]||'')+'"></div>';}).join('')+'</div>'
+        +'<div class="row" style="margin-top:8px"><button class="btn" data-a="flrandom">Split at random</button><button class="btn" data-a="fllist">Split as listed</button></div>'
+        +'<details class="fldet"'+(S.flOpen?' open':'')+'><summary data-a="flopen">Who plays in which flight ('+n.length+')</summary><div class="fllist">'+n.map(function(x){var k0=flightOf(x);return '<div class="flrow"><span>'+esc(x)+'</span><span class="flch">'+Array.apply(null,Array(nfl)).map(function(_,k){return '<button class="chip" data-fl="'+k+'" data-flname="'+esc(x)+'" aria-pressed="'+(k0===k)+'">'+FL(k)+'</button>';}).join('')+'</span></div>';}).join('')+'</div></details>';
+    }
+  }
+  if(f.type==='mixed')h+='<div class="lab">Qualifying rounds play as</div><div class="row">'+[['rr','Round robin'],['swiss','Swiss']].map(function(o){return '<button class="chip" data-set="qual" data-v="'+o[0]+'" aria-pressed="'+(f.qual===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'
+    +'<div class="lab">Then the best</div><div class="row">'+[4,8,12,16].map(function(k){return '<button class="chip" data-set="cut" data-v="'+k+'" aria-pressed="'+(f.cut===k)+'">Top '+k+'</button>';}).join('')+'</div><p class="hint">Who goes on is decided by the qualifying standings.</p>'
+    +'<div class="lab">After the cut</div><div class="opts"><button class="opt" data-set="after" data-v="elim" aria-pressed="'+(f.after!=='rr')+'"><b>Elimination and final table</b><span>The best of every table go on, until one final table of four.</span></button>'
+    +'<button class="opt" data-set="after" data-v="rr" aria-pressed="'+(f.after==='rr')+'"><b>Another round robin</b><span>The players who made the cut play more rounds, again with new opponents. The top 4 of that stage are 1st to 4th.</span></button></div>';
+  if(f.type==='mixed'&&f.after==='rr')h+='<div class="lab">Rounds after the cut</div><div class="row">'+[1,2,3,4].map(function(k){return '<button class="chip" data-set="rounds2" data-v="'+k+'" aria-pressed="'+(f.rounds2===k)+'">'+k+'</button>';}).join('')+'</div>'
+    +'<div class="lab">Scores after the cut</div><div class="row"><button class="chip" data-set="carry" data-v="0" aria-pressed="'+(!f.carry)+'">Start from 0</button><button class="chip" data-set="carry" data-v="1" aria-pressed="'+(!!f.carry)+'">Keep the qualifying scores</button></div>';
+  if(f.type==='elim'||(f.type==='mixed'&&f.after!=='rr'))h+='<div class="lab">Go on from each elimination table</div><div class="row">'+[1,2].map(function(k){return '<button class="chip" data-set="adv" data-v="'+k+'" aria-pressed="'+(f.adv===k)+'">Best '+k+'</button>';}).join('')+'</div>';
+  h+='<div class="lab">Each round is</div><div class="row">'+[1,2,4].map(function(k){return '<button class="chip" data-set="winds" data-v="'+k+'" aria-pressed="'+(f.winds===k)+'">'+windsTxt(k)+'</button>';}).join('')+'</div><p class="hint">With 1 or 2 wind rounds, the game goes on after the move: every player keeps their score, and the table plays on with the new players.</p>';
+  if(f.winds<4&&f.type!=='elim'&&f.type!=='standings')h+='<div class="lab">Seat after moving to another table'+(f.type==='mixed'?' (qualifying rounds and after the cut)':'')+'</div><div class="opts">'
+    +'<button class="opt" data-set="seat" data-v="same" aria-pressed="'+(f.seat!=='mcr')+'"><b>Same wind</b><span>Whoever sat East sits East again at the new table, South stays South, and so on.</span></button>'
+    +'<button class="opt" data-set="seat" data-v="mcr" aria-pressed="'+(f.seat==='mcr')+'"><b>MCR seat chart</b><span>The wind changes as in MCR between wind rounds: after the East round East and South swap, and West and North swap; then the next rows of the chart.'+(f.winds===2?' With 2 wind rounds per move, the chart moves 2 rows.':'')+'</span></button></div>';
+  if(f.type==='swiss'||(f.type==='mixed'&&f.qual==='swiss'))h+='<div class="lab">Swiss draw puts first</div><div class="opts">'
+    +'<button class="opt" data-set="swissPri" data-v="new" aria-pressed="'+(f.swissPri!=='close')+'"><b>New opponents</b><span>Nobody meets the same opponent twice where it can be helped. Players may move further from their bracket for it.</span></button>'
+    +'<button class="opt" data-set="swissPri" data-v="close" aria-pressed="'+(f.swissPri==='close')+'"><b>Close ranks</b><span>Players stay in or near their bracket, so the top plays the top. Two players may meet a second time, never a third.</span></button></div>';
+  if(f.type==='rr'||(f.type==='mixed'&&f.qual==='rr'))h+='<div class="lab">Moving between rounds'+(f.type==='mixed'?' (qualifying rounds and after the cut)':'')+'</div><div class="opts">'
+    +'<button class="opt" data-set="move" data-v="chart" aria-pressed="'+(f.move!=='rule')+'"><b>Seating chart</b><span>Every round’s table and seat for each player, planned for the fewest repeat opponents. Print it or show it on a screen.</span></button>'
+    +'<button class="opt" data-set="move" data-v="rule" aria-pressed="'+(f.move==='rule')+'"><b>One call for the room</b><span>Before each move, one call for everyone, like: East stays, South 1 table up, West 2, North 3 (by the seat before the move). The call is picked so nobody meets an opponent again; with 4 tables that is only possible for 2 rounds.</span></button></div>';
+  h+='</div>';
+  var sby=S.score.by==='tp'||S.score.by==='place'?S.score.by:'total',U=umaNow();
+  h+='<div class="card"><h2>Standings</h2><div class="opts"><button class="opt" data-sc="total" aria-pressed="'+(sby==='total')+'"><b>Total score</b><span>The net scores of all rounds added up. Ties: placement points, then first places.</span></button>'
+    +'<button class="opt" data-sc="tp" aria-pressed="'+(sby==='tp')+'"><b>Tournament points (net + uma)</b><span>Each round: the net score plus an uma for the place at the table, given once per round (ties share it). Ties: win rate (more is better), then deal-in rate (less is better), both from the scoreboards.</span></button>'
+    +'<button class="opt" data-sc="place" aria-pressed="'+(sby==='place')+'"><b>Placement points</b><span>Each round, only the place at the table counts (like ORAMA for Poin 108). Ties: total net score, then win rate, then deal-in rate.</span></button></div>';
+  if(sby==='tp')h+='<div class="lab">Uma for 1st / 2nd / 3rd / 4th, once per round</div><div class="row">'
+    +'<button class="chip" data-uma="auto" aria-pressed="'+(S.score.uma!=='custom')+'">By round length: '+umaTxt(umaAuto())+'</button><button class="chip" data-uma="custom" aria-pressed="'+(S.score.uma==='custom')+'">Custom</button></div>'
+    +(S.score.uma==='custom'?'<div class="row" style="margin-top:8px">'+[0,1,2,3].map(function(i){return '<input type="number" style="width:80px" data-um="'+i+'" value="'+U[i]+'">';}).join('')+'</div>':'<p class="hint">+12 / +4 / \u22124 / \u221212 for each wind round the round plays ('+windsTxt(S.fmt.winds)+' now). A longer round gives bigger score gaps, so a bigger uma.</p>');
+  if(sby==='place')h+='<div class="lab">Points for 1st / 2nd / 3rd / 4th</div><div class="row">'
+    +[['tbt','100 / 60 / 30 / 0 (TBT)'],['orama','90 / 45 / 15 / 0 (ORAMA)'],['custom','Custom']].map(function(o){return '<button class="chip" data-preset="'+o[0]+'" aria-pressed="'+(S.score.preset===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>'
+    +(S.score.preset==='custom'?'<div class="row" style="margin-top:8px">'+[0,1,2,3].map(function(i){return '<input type="number" style="width:80px" data-pl="'+i+'" value="'+S.score.place[i]+'">';}).join('')+'</div>':'');
+  h+='</div><div class="row noprint"><button class="btn pri" data-tab="checkin"'+(n.length<4?' disabled':'')+'>Next: check-in</button><button class="btn" data-a="start" data-all="1"'+(n.length<4?' disabled':'')+'>Everyone is here: make the seating chart</button></div>';
+  return h;
+}
+function countTxt(n){var sh=(4-n.length%4)%4;return n.length+' player'+(n.length===1?'':'s')+(n.length>=4?' · '+Math.ceil(n.length/4)+' tables'+(sh?' · '+sh+' shadow player'+(sh>1?'s':'')+' fill the last seats (they play, but are not ranked)':''):' · at least 4');}
+function seatHtml(r,p,w,edit,moveTxt){
+  var sh=TT.isShadow(p),v=r.scores[p];
+  return '<div class="seat"><span class="wd" title="'+W[w]+'">'+HZ[w]+'</span><span class="nm'+(sh?' sh':'')+'">'+esc(nameOf(p))+(moveTxt?'<span class="mv">'+moveTxt+'</span>':'')+'</span>'
+    +(sh?'<span></span>':edit?'<input type="number" inputmode="numeric" data-score="'+p+'" value="'+(v==null?'':esc(v))+'" placeholder="Score" aria-label="Score of '+esc(nameOf(p))+'">':'<span class="sc">'+(v==null||v===''?'–':esc(v))+'</span>')+'</div>';
+}
+function whereIn(r,p){for(var t=0;t<r.tables.length;t++){var w=r.tables[t].indexOf(p);if(w>=0)return [t,w];}return null;}
+// round i of the tournament: its place in its own stage, its name and the wind rounds it covers (the game goes on: East + South, then West + North)
+function stageAt(i){return S.rounds[i]?S.rounds[i].stage:(S.planStage&&S.planStage[i])||'qual';}
+function flightAt(i){return S.rounds[i]?(S.rounds[i].flight||0):(S.planFlight&&S.planFlight[i])||0;}
+function FL(k){return 'ABCDEFGH'.charAt(k);}
+function idxIn(i){var st=stageAt(i),fl=flightAt(i),n=0;for(var k=0;k<i;k++)if(stageAt(k)===st&&(st!=='qual'||flightAt(k)===fl))n++;return n;}
+function windLabel(i){var w=S.fmt.winds,G=gameW(i);if(w>=4||w>=G||stageAt(i)==='elim'||stageAt(i)==='final')return '';var j=idxIn(i),out=[];for(var q=0;q<w;q++)out.push(W[(j*w+q)%G]);return out.join(' + ')+' round'+(w>1?'s':'');}
+function labelAt(i,short){var st=stageAt(i);if(st==='final')return short?'Final':'Final table';if(st==='elim')return short?'Elim '+(i+1):'Elimination';if(st==='stage2')return short?'T'+(S.stage2?S.stage2.length:S.fmt.cut)+' R'+(idxIn(i)+1):'Top '+(S.stage2?S.stage2.length:S.fmt.cut)+' \u00b7 Round '+(idxIn(i)+1);var fx=S.flights&&S.flights.length>1;return short?(fx?FL(flightAt(i))+' ':'')+'R'+(idxIn(i)+1):(fx?'Flight '+FL(flightAt(i))+' \u00b7 ':'')+'Round '+(idxIn(i)+1);}
+function stageName(r,i){return labelAt(i);}
+function callText(c){return c.map(function(k,w){return W[w]+(k?' '+k+' table'+(k>1?'s':'')+' up':' stays');}).join(', ');}
+function roundsHtml(){
+  if(view==null||view>=S.rounds.length)view=S.rounds.length-1;
+  if(S.waiting&&view===S.rounds.length-1&&S.rounds[view].done){var wk=[];for(var q=0;q<nFlights();q++)if((S.order||[]).indexOf(q)<0)wk.push('Flight '+FL(q));return '<div class="card"><h2>Waiting for '+wk.join(', ')+'</h2><p class="hint">The flights drawn so far have played all their rounds. When the next flight\u2019s players arrive, check them in and draw.</p><div class="row" style="margin-top:10px"><button class="btn pri" data-tab="checkin">Go to check-in</button><button class="btn" data-view="'+(view-1)+'">See the last round</button></div></div>';}
+  var r=S.rounds[view],i=view,tot=totalRounds(),edit=!r.done||S.editing===i,prev=idxIn(i)>0?S.rounds[i-1]:null;
+  var h='<div class="row noprint" style="margin-bottom:10px">'+S.rounds.map(function(x,k){return '<button class="chip" data-view="'+k+'" aria-pressed="'+(k===i)+'">'+labelAt(k,true)+(x.done?' ✓':'')+'</button>';}).join('')+'</div>';
+  h+='<div class="card"><h2>'+stageName(r,i)+(tot&&r.stage==='qual'?' of '+tot:'')+'</h2><p class="hint">'+(windLabel(i)||windsTxt(S.fmt.winds))+' at each table'+(S.plan&&i===0&&S.fmt.type!=='standings'?' · the whole chart has '+(S.planRepeats?S.planRepeats+' pair'+(S.planRepeats>1?'s':'')+' meeting again':'no pair meeting twice'):'')+(S.finished&&i===S.rounds.length-1?' · <b>Tournament finished</b>':'')+'</p>';
+  if(prev&&r.stage==='qual'&&S.fmt.winds<4&&S.fmt.type!=='standings')h+='<p class="hint"><b>Seats:</b> '+(S.fmt.seat==='mcr'?'MCR seat chart, '+W[((idxIn(i)-1)*S.fmt.winds)%4]+' round to '+W[(idxIn(i)*S.fmt.winds)%4]+' round: '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):'everyone keeps the same wind')+'.</p>';
+  if(prev&&S.calls&&S.calls[i])h+='<p class="callout"><b>Call for the room:</b> '+callText(S.calls[i])+' (by the seat before the move).</p>';
+  h+=bracketHtml(i);
+  h+=sbHtml(i);
+  h+='<div class="tables" style="margin-top:12px">'+r.tables.map(function(t,ti){return '<div class="tbl"><h3>Table '+(ti+1)+'<small>'+(r.done?'Done':'')+'</small></h3>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o?(o[0]===ti&&o[1]===w?'stays':'from Table '+(o[0]+1)+' '+W[o[1]]):'new';}return seatHtml(r,p,w,edit,mv);}).join('')+'</div>';}).join('')+'</div>';
+  h+='<div class="row noprint" style="margin-top:14px">'+(edit?'<button class="btn pri" data-a="finish">'+(r.done?'Save scores':'Finish round')+'</button>':'<button class="btn" data-a="edit">Edit scores</button>')
+    +(edit&&!r.done&&!SV.on?'<button class="btn" data-a="simone">Fill example scores</button><button class="btn" data-a="simall">Play it all with example scores</button>':'')+'<button class="btn" data-a="screen">Show on screen</button><button class="btn" data-a="livescreen">Live on screen</button><button class="btn" data-a="copy">Copy for WhatsApp</button><button class="btn" data-a="print">Print</button></div>';
+  if(prev){var mv=[];realIds().forEach(function(p){var a=whereIn(prev,p),b=whereIn(r,p);if(a&&b&&(a[0]!==b[0]||a[1]!==b[1]))mv.push([nameOf(p),'Table '+(a[0]+1)+' '+W[a[1]]+' → Table '+(b[0]+1)+' '+W[b[1]]]);});
+    if(mv.length)h+='<div class="lab">Who moves ('+mv.length+')</div><div class="moves">'+mv.sort(function(a,b){return a[0].localeCompare(b[0]);}).map(function(x){return '<div><b>'+esc(x[0])+'</b> '+x[1]+'</div>';}).join('')+'</div>';}
+  return h+'</div>';
+}
+// ---------- Swiss: how a round was drawn (the brackets) ----------
+// After each round the players of the flight are ranked; every 4 by rank make one bracket that aims for one table (the top bracket at Table 1).
+// When players of a bracket already met, the draw swaps someone with the nearest bracket: those moves are shown here.
+function bracketHtml(i){
+  var r=S.rounds[i];if(!r||r.stage!=='qual'||qualType()!=='swiss'||idxIn(i)===0)return '';
+  var fl=flightAt(i),ids=(S.flights&&S.flights[fl])||realIds(),prev=[],met={};
+  for(var k=0;k<i;k++){var q=S.rounds[k];q.tables.forEach(function(t){t.forEach(function(a){t.forEach(function(b){if(a!==b&&!TT.isShadow(a)&&!TT.isShadow(b))(met[a]=met[a]||{})[b]=(met[a][b]||0)+1;});});});if(q.stage==='qual'&&(q.flight||0)===fl)prev.push(q);}
+  var st=TT.standings(ids,prev,S.score),pos={},info={};st.forEach(function(x,k){pos[x.id]=k;info[x.id]=x;});
+  var moved=0,again=0,h='<div class="card noprint brk"><h2>Bracketing for this round</h2><p class="hint">After '+esc(labelAt(prev.length?S.rounds.indexOf(prev[prev.length-1]):i))+', the players are ranked by the standings. Every 4 by rank make a bracket that aims for one table: ranks 1 to 4 at Table 1, 5 to 8 at Table 2, and so on. '+(S.fmt.swissPri==='close'?'Close ranks first: players stay in or near their bracket; two players may meet a second time, never a third.':'New opponents first: nobody may meet the same opponent twice, so when players of a bracket already met, someone moves to the nearest bracket where that works. The more players met each other, the more moves are needed.')+'</p>';
+  h+='<div class="brkgrid">'+r.tables.map(function(t,ti){
+    var rows=t.map(function(p,w){
+      if(TT.isShadow(p))return '<tr class="sh"><td>'+HZ[w]+'</td><td colspan="4"><i>'+esc(nameOf(p))+'</i></td></tr>';
+      var k=pos[p],b=Math.floor(k/4)+1,x=info[p],rep=t.filter(function(o){return o!==p&&met[p]&&met[p][o];}).map(nameOf);
+      if(b!==ti+1)moved++;if(rep.length)again+=rep.length;
+      return '<tr><td>'+HZ[w]+'</td><td>'+esc(nameOf(p))+(rep.length?'<div class="warn" style="font-size:12px">met before: '+esc(rep.join(', '))+'</div>':'')+'</td><td>#'+x.rank+'</td><td>'+fmt(S.score.by==='place'?x.place:S.score.by==='tp'?x.tp:x.total)+'</td><td>'+(b===ti+1?'<span class="tag">B'+b+'</span>':'<span class="tag q">from B'+b+'</span>')+'</td></tr>';
+    }).join('');
+    return '<div class="brkt"><b>Table '+(ti+1)+'</b> <span class="hint" style="margin:0">bracket B'+(ti+1)+' = ranks '+(ti*4+1)+' to '+(ti*4+4)+'</span><table class="st"><tr><th></th><th>Player</th><th>Rank</th><th>'+(S.score.by==='place'?'Place pts':S.score.by==='tp'?'TP':'Total')+'</th><th>Bracket</th></tr>'+rows+'</table></div>';
+  }).join('')+'</div>';
+  h+='<p class="hint" style="margin-top:10px"><b>'+(moved?moved+' player'+(moved>1?'s':'')+' moved out of their bracket':'Everyone plays in their own bracket')+'</b>'+(again?' · <span class="warn">'+(again/2)+' pair'+(again/2>1?'s':'')+' meet again (no way around it with this many tables)</span>':' · no pair meets again')+'.</p></div>';
+  return h+stFoot();
+}
+// ---------- live: the tables of a round with their running scores, and the standings as if the round ended now ----------
+// live (on the TV): what the scoreboards say now, per table { table, hands, done, scores, ls }; a score typed by the host stays as typed
+// ---------- the screen's dress: the same backgrounds as the scoreboard's story cards ----------
+// a round that is part of a game takes the colour of its first wind round (East midnight, South red, West forest, North black), like the story cards; anything else forest
+var ST_THEMES={midnight:['#1C2C4E','#0A1226','rgba(170,190,255,.12)','rgba(0,0,12,.36)'],red:['#8B1A1A','#3A0A0A','rgba(255,190,150,.14)','rgba(20,0,0,.42)'],forest:['#1F4B39','#0D231A','rgba(255,255,235,.11)','rgba(0,0,0,.32)'],black:['#2A2A2A','#080808','rgba(255,255,255,.09)','rgba(0,0,0,.5)']};
+function windAt(i){var w=S.fmt.winds,G=gameW(i);if(i==null||w>=4||w>=G||stageAt(i)==='elim'||stageAt(i)==='final')return -1;return (idxIn(i)*w)%G;}
+function dress(el,i){
+  var wi=windAt(i),th=ST_THEMES[wi>=0?['midnight','red','forest','black'][wi]:'forest'];
+  el.classList.add('story');el.style.setProperty('--bg1',th[0]);el.style.setProperty('--bg2',th[1]);el.style.setProperty('--bloom',th[2]);el.style.setProperty('--vig',th[3]);
+  el.setAttribute('data-wm',wi>=0?HZ[wi]:'牌');
+}
+function undress(el){el.classList.remove('story');}
+function stFoot(){return '<div class="grain"></div><div class="stfoot"><span class="stlogo"></span><b>@tiles.by.tiles</b><span>Play. Learn. Connect.</span></div>';}
+// the rank gems of the leaderboard: 1 Diamond, 2 Ruby, 3 Jade, 4 Pearl
+function gemSvg(n){var P={1:'<path class="a" d="M6.5 4h11L22 9.5 12 20.5 2 9.5z"/><path class="b" d="M6.5 4h11l-2.6 5.5H9.1z"/>',2:'<path class="a" d="M20.8 15.6L15.6 20.8H8.4L3.2 15.6V8.4L8.4 3.2h7.2l5.2 5.2z"/><path class="b" d="M16.6 13.9L13.9 16.6h-3.8l-2.7-2.7v-3.8l2.7-2.7h3.8l2.7 2.7z"/>',3:'<path class="a" d="M10 3.5h4A4 4 0 0 1 18 7.5v9a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4v-9A4 4 0 0 1 10 3.5z"/><path class="b" d="M11.2 7.5h1.6A2 2 0 0 1 14.8 9.5v5a2 2 0 0 1-2 2h-1.6A2 2 0 0 1 9.2 14.5v-5A2 2 0 0 1 11.2 7.5z"/>',4:'<path class="a" d="M12 3.4a8.6 8.6 0 1 0 0 17.2 8.6 8.6 0 1 0 0-17.2z"/><ellipse class="b" cx="9" cy="8.8" rx="3" ry="2" transform="rotate(-30 9 8.8)"/>'};return '<svg class="gem gm'+n+'" viewBox="0 0 24 24" aria-hidden="true">'+P[n]+'</svg>';}
+function liveHtml(i,live){
+  var r=S.rounds[i];if(!r)return '';
+  var sc={},ls={},st={};Object.keys(r.scores||{}).forEach(function(k){sc[k]=r.scores[k];});Object.keys(r.ls||{}).forEach(function(k){ls[k]=r.ls[k];});
+  (live||[]).forEach(function(t){st[t.table]=t;if(!t.hands)return;Object.keys(t.scores||{}).forEach(function(id){if(!(r.man&&r.man[id]))sc[id]=t.scores[id];});Object.keys(t.ls||{}).forEach(function(id){ls[id]=t.ls[id];});});
+  var tmp={tables:r.tables,scores:sc,ls:ls,done:true,stage:r.stage,flight:r.flight};
+  var by=S.score.by,val=function(x){return by==='tp'?x.tp:by==='place'?x.place:x.total;},lab=by==='tp'?'TP':by==='place'?'Pts':'Total',list;
+  if(r.stage==='qual')list=TT.standings(realIds(),qualRounds().map(function(q){return q===r?tmp:q;}),S.score);
+  else if(r.stage==='stage2'&&S.stage2)list=TT.standings(S.stage2,(S.fmt.carry?qualRounds():[]).concat(S.rounds.filter(function(q){return q.stage==='stage2';}).map(function(q){return q===r?tmp:q;})),S.score);
+  else{var ids=[];r.tables.forEach(function(t){t.forEach(function(p){if(!TT.isShadow(p))ids.push(p);});});list=TT.standings(ids,[tmp],S.score);}
+  var h='<div class="sthead"><div><div class="stk">'+esc(S.name||'Tournament')+'</div><h2>'+esc(labelAt(i))+'</h2></div><div class="stright">'+(windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'')+'<span class="lvdot"><i></i>Live</span></div></div><div class="live"><div class="lvtables">';
+  h+=r.tables.map(function(t,ti){var x=st[ti],v=t.map(function(p){return TT.isShadow(p)?null:+sc[p]||0;}),mx=Math.max.apply(null,v.filter(function(q){return q!==null;}));
+    return '<div class="lvt'+(x&&x.done?' fin':'')+'"><div class="lvtn">Table '+(ti+1)+'<small>'+(x?(x.done?'Finished':x.hands+' hand'+(x.hands===1?'':'s')):'')+'</small></div>'+t.map(function(p,w){var sh=TT.isShadow(p),val0=sc[p];
+      return '<div class="lvr'+(!sh&&v[w]===mx&&(x&&x.hands)?' lead':'')+'"><span class="wd">'+HZ[w]+'</span><span class="nm'+(sh?' sh':'')+'">'+esc(nameOf(p))+'</span><b>'+(sh?'':(val0==null||val0===''?'0':fmt(+val0)))+'</b></div>';}).join('')+'</div>';}).join('');
+  h+='</div><div class="lvst"><div class="lvsh">Standings if the round ended now</div><div class="lvlist">'+(function(){var l=list.filter(function(x){return x.played;}),out=[];l.forEach(function(x,k){var pv=l[k-1];out.push(pv&&pv.rank===x.rank?out[k-1]:k+1);});return l.map(function(x,k){x.shown=out[k];return x;});})().map(function(x){return '<div class="lvs'+(x.shown<=4?' g'+x.shown:'')+'"><span>'+x.shown+'</span><span class="nm">'+esc(nameOf(x.id))+(x.shown<=4?gemSvg(x.shown):'')+'</span><b>'+fmt(val(x))+'</b></div>';}).join('')+'</div><div class="lvsh" style="margin-top:6px">'+lab+' · provisional</div></div></div>';
+  return h+stFoot();
+}
+function chartHtml(){
+  var rs=S.rounds.map(function(r,k){return {tables:r.tables,label:labelAt(k),done:r.done,now:k===S.rounds.length-1&&!r.done};});
+  if(S.plan)S.plan.forEach(function(t,k){if(k>=rs.length)rs.push({tables:t,label:labelAt(k),planned:true});});
+  var hl=S.hl,h='<div class="card"><h2>Seating chart</h2><p class="hint">'+((S.planRepeats||S.stage2Repeats)?'<span class="warn">'+(S.planRepeats||S.stage2Repeats)+' time'+((S.planRepeats||S.stage2Repeats)>1?'s':'')+' a pair meets again in this plan'+(S.fmt.move==='rule'?': with this many tables no call for the room avoids it. The seating chart option does better.':'.')+'</span> ':'')+(S.plan?'Every round is planned. ':'Round by round: ')+(S.fmt.type==='swiss'||(S.fmt.type==='mixed'&&S.fmt.qual==='swiss')?'In Swiss the next round is drawn from the scores, so it appears after <i>Finish round</i>. ':'')+(S.fmt.type==='elim'||S.fmt.type==='mixed'?'Elimination tables appear once the players going on are known. ':'')+'Tap a name to follow that player through the rounds.</p>'
+    +'<div class="row noprint" style="margin-top:10px"><button class="chip" data-by="table" aria-pressed="'+(chartBy==='table')+'">By table</button><button class="chip" data-by="player" aria-pressed="'+(chartBy==='player')+'">By player</button>'+(hl?'<button class="chip" data-hl="">Stop following '+esc(nameOf(hl))+'</button>':'')+'</div>';
+  if(chartBy==='player'){
+    h+='<div style="overflow-x:auto;margin-top:12px"><table class="st"><tr><th>#</th><th>Player</th>'+rs.map(function(r,k){return '<th>'+labelAt(k,true)+'</th>';}).join('')+'</tr>'
+      +S.players.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(p,k){return '<tr'+(hl===p.id?' class="hl"':'')+'><td>'+(k+1)+'</td><td><button class="lnk" data-hl="'+p.id+'">'+esc(p.name)+'</button></td>'+rs.map(function(r){var o=whereIn(r,p.id);return '<td>'+(o?'T'+(o[0]+1)+' '+HZ[o[1]]:'–')+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
+    return h+'<p class="hint">T2 南 = Table 2, South seat.</p></div>';
+  }
+  h+='<div class="rounds">'+rs.map(function(r,k){
+    var prev=idxIn(k)>0?rs[k-1]:null;
+    return '<div class="rcol"><div class="rhead">'+r.label+(windLabel(k)?'<small class="wl">'+windLabel(k)+'</small>':'')+(S.calls&&S.calls[k]?'<small class="wl"><b>Call:</b> '+callText(S.calls[k])+'</small>':'')+(r.now?' <span class="tag q">Now</span>':r.done?' <span class="tag">Done</span>':r.planned?' <span class="tag">Planned</span>':'')+'</div>'
+      +r.tables.map(function(t,ti){return '<div class="ctbl"><div class="ctn">Table '+(ti+1)+'</div>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o&&(o[0]!==ti||o[1]!==w)?'<small>'+(o[0]===ti?'seat change':'from T'+(o[0]+1))+'</small>':'';}
+        return '<div class="crow'+(hl===p?' hl':'')+'"><span class="wd">'+HZ[w]+'</span>'+(TT.isShadow(p)?'<span class="nm sh">'+esc(nameOf(p))+'</span>':'<button class="lnk nm" data-hl="'+p+'">'+esc(nameOf(p))+'</button>')+mv+'</div>';}).join('')+'</div>';}).join('')+'</div>';
+  }).join('')+'</div>';
+  var dr=S.rounds.length-1;
+  return h+'<div class="row noprint" style="margin-top:14px"><button class="btn pri" data-a="show" data-r="'+dr+'">Draw show: '+esc(labelAt(dr))+'</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="copyall">Copy for WhatsApp</button><button class="btn pri" data-tab="rounds">Go to scores</button></div></div>';
+}
+function standingsHtml(){
+  var q=qualRounds(),st=TT.standings(realIds(),q,S.score),out=S.out||{},anyElim=S.rounds.some(function(r){return r.stage!=='qual';});
+  var fin=S.rounds.filter(function(r){return r.stage==='final'&&r.done;})[0],champ=null;
+  if(fin){var t=fin.tables[0].filter(function(p){return !TT.isShadow(p);}).sort(function(a,b){return (+fin.scores[b]||0)-(+fin.scores[a]||0);});champ=t;}
+  var h='<div class="card"><h2>Standings</h2><p class="hint">'+rankTxt()+(anyElim&&S.fmt.type!=='elim'?' Qualifying rounds only.':'')+'</p>';
+  if(S.stage2){var r2=S.rounds.filter(function(r){return r.stage==='stage2';}),s2=TT.standings(S.stage2,(S.fmt.carry?q:[]).concat(r2),S.score),fin2=S.finished,PL=['1st','2nd','3rd','4th'];
+    h+='<div class="lab">Top '+S.stage2.length+' stage'+(S.fmt.carry?' (qualifying scores kept)':' (from 0)')+'</div><div style="overflow-x:auto"><table class="st"><tr><th>#</th><th>Player</th>'+stTh()
+      +s2.map(function(x){return '<tr><td>'+x.rank+'</td><td>'+(x.rank<=4?'<b>'+esc(nameOf(x.id))+'</b><span class="tag q">'+(fin2?PL[x.rank-1]:'Top 4 now')+'</span>':esc(nameOf(x.id)))+'</td>'+stTd(x)+'</tr>';}).join('')+'</table></div><div class="lab">Qualifying</div>';}
+  if(champ)h+='<div class="lab">Final table</div><table class="st"><tr><th>#</th><th>Player</th><th>Final score</th></tr>'+champ.map(function(p,k){return '<tr><td>'+(k+1)+'</td><td><b>'+esc(nameOf(p))+'</b>'+(k===0?'<span class="tag q">Champion</span>':'')+'</td><td>'+(+fin.scores[p]||0)+'</td></tr>';}).join('')+'</table>'+(S.fmt.type==='elim'?'':'<div class="lab">Qualifying</div>');
+  if(S.fmt.type==='elim'){var R=S.rounds.length,lst=S.players.map(function(p){return {p:p,o:out[p.id]||R+1};}).sort(function(a,b){return b.o-a.o||a.p.name.localeCompare(b.p.name);});
+    return h+'<div class="lab">How far each player got</div><table class="st"><tr><th>#</th><th>Player</th><th>Reached</th></tr>'+lst.map(function(x,k){return '<tr'+(out[x.p.id]?' class="out"':'')+'><td>'+(k+1)+'</td><td>'+esc(x.p.name)+'</td><td>'+(out[x.p.id]?'Round '+out[x.p.id]:S.rounds[R-1].stage==='final'?'Final table':'Still in')+'</td></tr>';}).join('')+'</table></div>';}
+  var fx=S.flights&&S.flights.length>1,fof=function(id){for(var k=0;k<S.flights.length;k++)if(S.flights[k].indexOf(id)>=0)return FL(k);return '';};
+  h+='<div style="overflow-x:auto"><table class="st"><tr><th>#</th><th>Player</th>'+stTh()+st.map(function(x){var o=out[x.id];return '<tr'+(o?' class="out"':'')+'><td>'+x.rank+'</td><td>'+esc(nameOf(x.id))+(fx?' <span class="tag">'+fof(x.id)+'</span>':'')+(anyElim&&!o?'<span class="tag q">Through</span>':'')+(o?'<span class="tag">Out</span>':'')+'</td>'+stTd(x)+'</tr>';}).join('')+'</table></div></div>';
+  return h;
+}
+function fmt(n){return Math.round(n*10)/10;}
+function rankTxt(){var b=S.score.by;if(b==='tp')return 'Ranked by tournament points: each round\u2019s net score plus the uma ('+umaTxt(umaNow())+', once per round). Ties: win rate (high to low), then deal-in rate (low to high).';if(b==='place')return 'Ranked by placement points ('+S.score.place.join(' / ')+' per round), then total net score, then win rate (high to low), then deal-in rate (low to high).';return b==='place'?'Ranked by placement points ('+S.score.place.join(' / ')+'), then total score, then first places.':b==='league'?'Ranked by the TBT League Score (35% placement, 25% points per win, 25% hands won, 15% net score), then total score.':b==='tp'?'Ranked by tournament points ('+S.score.place.join(' / ')+' per round), then the TBT League Score, then total score.':'Ranked by total score, then placement points, then first places.';}
+// uma: +12 / +4 / -4 / -12 per wind round the round plays (a full game counts its own wind rounds: 4, or 2 for Poin 108 and Riichi)
+function umaAuto(){var w=Math.min(S.fmt.winds||1,gameW(0));return [12*w,4*w,-4*w,-12*w];}
+function umaNow(){return S.score.uma==='custom'&&S.score.umaC?S.score.umaC.slice():umaAuto();}
+function umaTxt(u){return u.map(function(v){return (v>0?'+':v<0?'\u2212':'')+Math.abs(v);}).join(' / ');}
+// what the standings need: the uma of now (kept in S.score so every ranking, the Swiss draw too, uses it)
+function syncUma(){S.score.umaV=umaNow();}
+function lgOn(){return false;}   // the TBT League Score stays hidden for now
+function lgTh(){return lgOn()?'<th>League</th>':'';}
+function tpOn(){return S.score.by==='tp'||S.score.by==='place';}
+// win rate and deal-in rate: from the scoreboards (hands won or dealt in, of the hands played); a dash when no scoreboard hands yet
+// the standings columns: what ranks first is bold
+function stTh(){var b=S.score.by;return (b==='tp'?'<th>TP</th><th>Net</th><th>Uma</th>':b==='place'?'<th>Place pts</th><th>Net</th>':'<th>Total</th><th>Place pts</th>')+rateTh()+'<th>1st</th><th>Played</th></tr>';}
+function stTd(x){var b=S.score.by;return (b==='tp'?'<td><b>'+fmt(x.tp)+'</b></td><td>'+fmt(x.total)+'</td><td>'+fmt(x.uma)+'</td>':b==='place'?'<td><b>'+fmt(x.place)+'</b></td><td>'+fmt(x.total)+'</td>':'<td><b>'+fmt(x.total)+'</b></td><td>'+fmt(x.place)+'</td>')+rateTd(x)+'<td>'+fmt(x.firsts)+'</td><td>'+x.played+'</td>';}
+function rateTh(){return tpOn()?'<th>Win rate</th><th>Deal-in</th>':'';}
+function rateTd(x){if(!tpOn())return '';var pc=function(v){return x.handData?fmt(v)+'%':'\u2013';};return '<td>'+pc(x.winRate)+'</td><td>'+pc(x.dealRate)+'</td>';}
+// the League Score with its parts on tap (placement, points per win, hands won, net score); a dash marks a player with no scoreboard hands yet
+function lgTd(x){if(!lgOn())return '';var L=x.L||{};return '<td><details class="lgd"><summary>'+fmt(x.league)+(x.handData?'':'<small title="No scoreboard hands yet: placement and score only">*</small>')+'</summary><div class="lgp">Placement '+fmt(L.placement||0)+' \u00b7 Per win '+fmt(L.pointValue||0)+' \u00b7 Hands won '+fmt(L.winRate||0)+'% \u00b7 Net '+fmt(L.netScore||0)+'</div></details></td>';}
+function findHtml(){
+  var q=(S.find||'').toLowerCase(),h='<div class="card"><h2>Find a player</h2><input type="text" id="tFind" placeholder="Type a name" value="'+esc(S.find||'')+'"><div id="tFound" style="margin-top:12px">'+foundHtml(q)+'</div></div>';return h;
+}
+function foundHtml(q){
+  if(!q)return '<p class="hint">Their table and seat in every round so far'+(S.plan?' and the planned ones':'')+'.</p>';
+  var ps=S.players.filter(function(p){return p.name.toLowerCase().indexOf(q)>=0;}).slice(0,8);
+  if(!ps.length)return '<p class="hint">No player with that name.</p>';
+  return ps.map(function(p){var rows=[];var rs=S.rounds.map(function(r){return r.tables;});if(S.plan)S.plan.forEach(function(t,k){if(k>=rs.length)rs.push(t);});
+    rs.forEach(function(tb,k){var o=whereIn({tables:tb},p.id);rows.push('<tr><td>'+(k+1)+'</td><td>'+(o?'Table '+(o[0]+1)+', '+W[o[1]]:'–')+'</td><td>'+(S.rounds[k]&&S.rounds[k].done?(S.rounds[k].scores[p.id]==null?'–':esc(S.rounds[k].scores[p.id])):k<S.rounds.length?'now':'planned')+'</td></tr>');});
+    return '<div class="lab">'+esc(p.name)+'</div><table class="st"><tr><th>Round</th><th>Table and seat</th><th>Score</th></tr>'+rows.join('')+'</table>';}).join('');
+}
+function screenHtml(){
+  var r=S.rounds[view],i=view;
+  return '<button class="x" data-a="unscreen">Close</button><div class="sthead"><div><div class="stk">'+esc(S.name||'Tournament')+'</div><h2>'+esc(stageName(r,i))+'</h2></div><div class="stright">'+(windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'')+'<span class="stw">Seating</span></div></div><div class="tables">'+r.tables.map(function(t,ti){return '<div class="tbl"><h3>Table '+(ti+1)+'</h3>'+t.map(function(p,w){return '<div class="seat"><span class="wd">'+HZ[w]+'</span><span class="nm'+(TT.isShadow(p)?' sh':'')+'">'+esc(nameOf(p))+'</span></div>';}).join('')+'</div>';}).join('')+'</div>'+stFoot();
+}
+function copyText(){
+  var r=S.rounds[view];return (S.name||'Tournament')+' · '+stageName(r,view)+'\n'+r.tables.map(function(t,ti){return '\nTable '+(ti+1)+'\n'+t.map(function(p,w){return W[w]+': '+nameOf(p);}).join('\n');}).join('\n');
+}
+
+// ---------- check-in: on the day, the host ticks who came (walk-ins can be added); the draw uses only them ----------
+function present(){var reg=names(),ck=S.checked||{};if(S.drawAll)return reg;var p=reg.filter(function(n){return ck[n];});return p;}
+function checkinHtml(){
+  var reg=names(),ck=S.checked||{},q=(S.ckq||'').toLowerCase(),nf=nFlights(),cf=Math.min(S.ckf||0,nf-1),drawn=S.order||[];
+  var inF=function(x){return nf===1||flightOf(x)===cf;},mine=reg.filter(inF),n=mine.filter(function(x){return ck[x];}).length,sh=(4-n%4)%4,isDrawn=S.started&&(nf===1||drawn.indexOf(cf)>=0);
+  var h='';
+  if(nf>1)h+='<div class="row" style="margin-bottom:10px">'+flightCounts().map(function(c,k){var dn=S.started&&drawn.indexOf(k)>=0,ci=reg.filter(function(x){return flightOf(x)===k&&ck[x];}).length;return '<button class="chip" data-ckf="'+k+'" aria-pressed="'+(k===cf)+'">Flight '+FL(k)+(S.fmt.flabel&&S.fmt.flabel[k]?' · '+esc(S.fmt.flabel[k]):'')+' · '+(dn?'drawn ✓':ci+'/'+c)+'</button>';}).join('')+'</div>';
+  if(isDrawn)return h+'<div class="card"><h2>Check-in'+(nf>1?' · Flight '+FL(cf):'')+'</h2><p class="hint">This '+(nf>1?'flight':'draw')+' is done: '+(nf>1?(S.flights[cf]||[]).length:S.players.length)+' players were drawn.'+(nf>1&&drawn.length<nf?' Pick the next flight above when its players arrive.':'')+' To draw again, start a new tournament (top right).</p></div>';
+  var list=mine.filter(function(x){return !q||x.toLowerCase().indexOf(q)>=0;});
+  h+='<div class="card ckcard"><h2>Check-in'+(nf>1?' · Flight '+FL(cf):'')+'</h2><div class="ckbig"><b>'+n+'</b> of '+mine.length+' checked in'+(n>=4?' · '+Math.ceil(n/4)+' tables'+(sh?' · '+sh+' shadow'+(sh>1?'s':''):''):'')+'</div>'
+    +'<p class="hint">Tap a name when the player arrives. The draw only seats the players who are checked in.'+(nf>1?' Each flight checks in and is drawn at its own time.':'')+'</p>'
+    +'<div class="row" style="margin-top:10px"><input type="text" id="ckFind" placeholder="Find a name" value="'+esc(S.ckq||'')+'" style="flex:1;min-width:180px"><button class="btn" data-a="ckall">Check in everyone'+(nf>1?' in Flight '+FL(cf):'')+'</button><button class="btn" data-a="cknone">Clear</button></div>'
+    +'<div class="cklist">'+list.map(function(x){return '<button class="ck" data-ck="'+esc(x)+'" aria-pressed="'+(!!ck[x])+'"><span class="ckmark">'+(ck[x]?'✓':'')+'</span>'+esc(x)+'</button>';}).join('')+(list.length?'':'<p class="hint">No name matches. Add them as a walk-in below.</p>')+'</div>'
+    +'<div class="lab">Walk-in'+(nf>1?' (joins Flight '+FL(cf)+')':'')+'</div><div class="row"><input type="text" id="ckNew" placeholder="Name of a player who did not register" style="flex:1;min-width:180px"><button class="btn" data-a="ckadd">Add and check in</button></div></div>'
+    +'<div class="card"><h2>Live draw'+(nf>1?' · Flight '+FL(cf):'')+'</h2><p class="hint">When check-in closes, the tables and seats are drawn for the players who are here, and the draw show opens for the screen.</p><div class="row" style="margin-top:10px"><button class="btn pri" data-a="drawlive"'+(n<4?' disabled':'')+'>Close check-in and draw'+(nf>1?' Flight '+FL(cf):'')+(n>=4?' ('+n+' players)':'')+'</button></div>'+(n<4?'<p class="hint">At least 4 players must be checked in.</p>':'')+'</div>';
+  return h;
+}
+// ---------- simulation: example scores, so the host can see a whole tournament before the real one ----------
+var EXN=["Andi", "Budi", "Citra", "Dewi", "Eka", "Fajar", "Gita", "Hadi", "Indah", "Joko", "Kiki", "Lina", "Mira", "Nino", "Oscar", "Putri", "Rani", "Sari", "Tono", "Umar", "Vina", "Wawan", "Yuni", "Zaki", "Ayu", "Bayu", "Cahya", "Dimas", "Elsa", "Feri", "Gilang", "Hana", "Irfan", "Jessica", "Kevin", "Laras", "Michael", "Nadia", "Ongki", "Patricia", "Rizky", "Stefanie", "Taufik", "Ursula", "Vincent", "Winda", "Yosua", "Zahra", "Agus", "Bella", "Christian", "Dina", "Erwin", "Fiona", "Glenn", "Helena", "Ivan", "Jenny", "Kurnia", "Lukas", "Melati", "Nathan", "Olivia", "Pandu", "Andi S.", "Budi S.", "Citra S.", "Dewi S.", "Eka S.", "Fajar S.", "Gita S.", "Hadi S.", "Indah S.", "Joko S.", "Kiki S.", "Lina S.", "Mira S.", "Nino S.", "Oscar S.", "Putri S.", "Rani S.", "Sari S.", "Tono S.", "Umar S.", "Vina S.", "Wawan S.", "Yuni S.", "Zaki S.", "Ayu S.", "Bayu S.", "Cahya S.", "Dimas S.", "Elsa S.", "Feri S.", "Gilang S.", "Hana S.", "Irfan W.", "Jessica W.", "Kevin W.", "Laras W.", "Michael W.", "Nadia W.", "Ongki W.", "Patricia W.", "Rizky W.", "Stefanie W.", "Taufik W.", "Ursula W.", "Vincent W.", "Winda W.", "Yosua W.", "Zahra W.", "Agus W.", "Bella W.", "Christian W.", "Dina W.", "Erwin W.", "Fiona W.", "Glenn W.", "Helena W.", "Ivan W.", "Jenny W.", "Kurnia W.", "Lukas W.", "Melati W.", "Nathan W.", "Olivia W.", "Pandu W."];
+function simRound(i){
+  var r=S.rounds[i],R=TT.rng((S.seed||7)+i*101+Date.now()%997);
+  r.tables.forEach(function(t){var v=[0,1,2].map(function(){return Math.round((R()*2-1)*R()*60);});v.push(-v[0]-v[1]-v[2]);v=TT.shuffle(v,R);t.forEach(function(p,w){r.scores[p]=v[w];});
+    // example hand data for the League Score: about 5 hands per wind round, wins leaning to the higher scores
+    var nw=Math.max(1,Math.min(4,S.fmt.winds||1)),H=nw*5,ord=t.slice().sort(function(a,b){return v[t.indexOf(b)]-v[t.indexOf(a)];}),left=H-Math.floor(R()*2);r.ls=r.ls||{};
+    ord.forEach(function(p,k){if(TT.isShadow(p))return;var won=k===3?Math.floor(R()*2):Math.max(0,Math.round(left*[.4,.3,.2,.1][k]+(R()-.5)*2)),wv=0;for(var q=0;q<won;q++)wv+=Math.min(144,8+Math.floor(R()*R()*90));
+      r.ls[p]={wr:Array.apply(null,Array(nw)).map(function(){return [[100,60,30,0][k],Math.round(v[t.indexOf(p)]/nw)];}),won:won,hands:H,wv:wv,wn:won,di:Math.max(0,Math.round(H*[.05,.1,.15,.22][k]+(R()-.5)*2))};});});
+  S.sim=true;
+}
+function simAll(){var g=0;while(g++<40){var i=S.rounds.length-1,r=S.rounds[i];if(r.done)break;simRound(i);r.done=true;next();if(S.finished||S.rounds.length-1===i)break;}view=S.rounds.length-1;S.sim=true;}
+// ---------- draw show: the table draw, revealed name by name on a big screen ----------
+// What it shows is the seating already made for that round: the names are revealed in a random order, each one spins through the
+// names, then through the tables and seats, and lands in its place on the board.
+var DS=(function(){
+  var st=null,AC=null;
+  var SPEED={fast:[350,260,320,150],normal:[950,700,450,500],slow:[1600,1200,600,900]};
+  function tick(f,v){if(!st||!st.sound)return;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.value=v||.04;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.0001,AC.currentTime+.12);o.stop(AC.currentTime+.13);}catch(e){}}
+  function show(tables,label){return open(null,tables,label);}
+  function open(ri,tables0,label0){
+    var r=tables0?{tables:tables0}:S.rounds[ri]||{tables:S.plan[ri]};var seats=[];
+    (r.tables||[]).forEach(function(t,ti){t.forEach(function(p,w){if(!TT.isShadow(p))seats.push({p:p,t:ti,w:w});});});
+    st={ri:ri,tables:r.tables,order:TT.shuffle(seats,TT.rng(Date.now()%100000)),i:0,auto:false,busy:false,speed:st&&st.speed||'normal',sound:st?st.sound:true,done:{}};
+    var box=$('dshow');box.hidden=false;
+    box.innerHTML='<div class="ds-top"><div><div class="ds-k">'+esc(S.name||'Tournament')+'</div><h2>'+esc(label0||labelAt(ri))+' · table draw</h2></div><div class="ds-ctl">'
+      +'<span class="ds-n" id="dsN">0 / '+st.order.length+'</span>'
+      +'<button data-ds="mix" class="ds-main">Shuffle all</button><button data-ds="next">Next name</button><button data-ds="auto" id="dsAuto">Auto</button><button data-ds="all">Show all</button>'
+      +'<select id="dsSpeed" aria-label="Speed">'+[['fast','Fast'],['normal','Normal'],['slow','Dramatic']].map(function(o){return '<option value="'+o[0]+'"'+(st.speed===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'
+      +'<button data-ds="sound" id="dsSound">'+(st.sound?'Sound on':'Sound off')+'</button><button data-ds="close">Close</button></div></div>'
+      +'<div class="ds-stage"><div class="ds-slot" id="dsName">Ready</div><div class="ds-seat" id="dsSeat"><b>Shuffle all</b> at once, or one by one with <b>Next name</b></div></div>'
+      +'<div class="ds-board'+(st.tables.length>16?' many':'')+'">'+st.tables.map(function(t,ti){return '<div class="ds-tbl"><div class="ds-tn">Table '+(ti+1)+'</div>'+t.map(function(p,w){return '<div class="ds-row" id="ds-'+ti+'-'+w+'"><span class="ds-w">'+HZ[w]+'</span><span class="ds-p'+(TT.isShadow(p)?' sh':'')+'">'+(TT.isShadow(p)?esc(nameOf(p)):'')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
+    try{box.requestFullscreen&&box.requestFullscreen();}catch(e){}
+  }
+  function spin(el,list,ms,done){
+    var t0=performance.now(),last=0,k=0;
+    (function f(now){var p=Math.min(1,(now-t0)/ms),gap=40+Math.pow(p,2.2)*260;
+      if(now-last>gap){el.textContent=list[k++%list.length];last=now;tick(520+Math.random()*120,.025);}
+      if(p<1)requestAnimationFrame(f);else done();})(t0);
+  }
+  function step(cb){
+    if(!st||st.busy||st.i>=st.order.length){if(cb)cb();return;}
+    st.busy=true;var x=st.order[st.i],sp=SPEED[st.speed],nm=$('dsName'),se=$('dsSeat');
+    var pool=st.order.slice(st.i).map(function(o){return nameOf(o.p);}),seatsTxt=[];st.tables.forEach(function(t,ti){t.forEach(function(p,w){seatsTxt.push('Table '+(ti+1)+' · '+HZ[w]+' '+W[w]);});});
+    nm.classList.remove('land');se.classList.remove('land');se.textContent=' ';
+    spin(nm,TT.shuffle(pool,TT.rng(st.i+7)),sp[0],function(){
+      nm.textContent=nameOf(x.p);nm.classList.add('land');tick(880,.06);
+      setTimeout(function(){
+        spin(se,TT.shuffle(seatsTxt,TT.rng(st.i+11)),sp[1],function(){
+          se.textContent='Table '+(x.t+1)+' · '+HZ[x.w]+' '+W[x.w];se.classList.add('land');tick(660,.06);tick(990,.05);
+          setTimeout(function(){fly(x,function(){st.i++;$('dsN').textContent=st.i+' / '+st.order.length;st.busy=false;if(cb)cb();});},sp[2]);
+        });
+      },sp[3]/2);
+    });
+  }
+  function fly(x,done){
+    var row=$('ds-'+x.t+'-'+x.w),nm=$('dsName');if(!row){done();return;}
+    var br=row.getBoundingClientRect();if(br.bottom>innerHeight||br.top<0){row.scrollIntoView({block:'nearest'});}
+    var a=nm.getBoundingClientRect(),b=row.getBoundingClientRect(),c=document.createElement('div');
+    c.className='ds-fly';c.textContent=nameOf(x.p);document.body.appendChild(c);
+    c.style.left=a.left+'px';c.style.top=a.top+'px';c.style.width=a.width+'px';c.style.height=a.height+'px';
+    requestAnimationFrame(function(){c.style.transform='translate('+(b.left-a.left)+'px,'+(b.top-a.top)+'px)';c.style.width=b.width+'px';c.style.height=b.height+'px';c.style.fontSize='18px';c.style.opacity='.2';});
+    setTimeout(function(){c.remove();row.querySelector('.ds-p').textContent=nameOf(x.p);row.classList.add('hit');setTimeout(function(){row.classList.remove('hit');},1200);done();},520);
+  }
+  function auto(){if(!st||!st.auto)return;if(st.i>=st.order.length){st.auto=false;$('dsAuto').textContent='Auto';$('dsName').textContent='All seated';$('dsSeat').textContent='Good luck, everyone!';return;}step(function(){setTimeout(auto,SPEED[st.speed][3]);});}
+  // every seat at once: all the names shuffle across the board, then each seat locks in its name, in a random order
+  var MIX={fast:[1500,25],normal:[3200,60],slow:[5200,110]};
+  function mix(){
+    if(!st||st.busy)return;st.auto=false;$('dsAuto').textContent='Auto';
+    var left=st.order.slice(st.i);if(!left.length)return;st.busy=true;
+    var rows=left.map(function(x){return {x:x,el:$('ds-'+x.t+'-'+x.w),locked:false};}).filter(function(r){return r.el;});
+    var pool=left.map(function(x){return nameOf(x.p);}),cfg=MIX[st.speed],t0=performance.now(),last=0,nm=$('dsName'),se=$('dsSeat');
+    nm.classList.remove('land');nm.textContent='Shuffling\u2026';se.textContent='\u00a0';
+    rows.forEach(function(r){r.el.classList.add('spin');});
+    (function f(now){
+      if(now-last>70){last=now;rows.forEach(function(r){if(!r.locked)r.el.querySelector('.ds-p').textContent=pool[Math.floor(Math.random()*pool.length)];});tick(400+Math.random()*300,.015);}
+      if(now-t0<cfg[0]){requestAnimationFrame(f);return;}
+      var order=TT.shuffle(rows,TT.rng(Date.now()%9973)),k=0;
+      (function lock(){
+        var r=order[k++];if(!r){st.i=st.order.length;$('dsN').textContent=st.i+' / '+st.order.length;nm.textContent='All seated';nm.classList.add('land');se.textContent='Good luck, everyone!';se.classList.add('land');tick(660,.06);tick(990,.06);st.busy=false;return;}
+        r.locked=true;r.el.classList.remove('spin');r.el.querySelector('.ds-p').textContent=nameOf(r.x.p);r.el.classList.add('hit');(function(el){setTimeout(function(){el.classList.remove('hit');},900);})(r.el);
+        tick(720+Math.random()*200,.04);$('dsN').textContent=(st.order.length-rows.length+k)+' / '+st.order.length;
+        setTimeout(function(){requestAnimationFrame(function(n){if(n-last>70){last=n;rows.forEach(function(q){if(!q.locked)q.el.querySelector('.ds-p').textContent=pool[Math.floor(Math.random()*pool.length)];});}lock();});},cfg[1]);
+      })();
+    })(t0);
+  }
+  function all(){if(!st)return;st.auto=false;st.order.forEach(function(x){var row=$('ds-'+x.t+'-'+x.w);if(row)row.querySelector('.ds-p').textContent=nameOf(x.p);});st.i=st.order.length;$('dsN').textContent=st.i+' / '+st.order.length;$('dsName').textContent='All seated';$('dsSeat').textContent='Good luck, everyone!';}
+  document.addEventListener('click',function(e){var b=e.target.closest('[data-ds]');if(!b||!st)return;var a=b.dataset.ds;
+    if(a==='next'){st.auto=false;$('dsAuto').textContent='Auto';step(function(){if(st&&st.i>=st.order.length){$('dsName').textContent='All seated';$('dsSeat').textContent='Good luck, everyone!';}});}
+    else if(a==='auto'){st.auto=!st.auto;b.textContent=st.auto?'Pause':'Auto';if(st.auto&&!st.busy)auto();}
+    else if(a==='all')all();
+    else if(a==='mix')mix();
+    else if(a==='sound'){st.sound=!st.sound;b.textContent=st.sound?'Sound on':'Sound off';}
+    else if(a==='close'){st.auto=false;$('dshow').hidden=true;try{document.fullscreenElement&&document.exitFullscreen();}catch(err){}}
+  });
+  document.addEventListener('change',function(e){if(e.target.id==='dsSpeed'&&st)st.speed=e.target.value;});
+  document.addEventListener('keydown',function(e){if(!st||$('dshow').hidden)return;if(e.key===' '||e.key==='Enter'||e.key==='ArrowRight'){e.preventDefault();if(!st.auto)step();}else if(e.key==='Escape'){st.auto=false;$('dshow').hidden=true;}});
+  function unlock(){try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();}catch(e){}}
+  function close(){if(st)st.auto=false;$('dshow').hidden=true;}
+  return {open:open,show:show,unlock:unlock,close:close};
+})();
+// ---------- taps ----------
+// no browser dialogs (some places, like an embedded page, block them): a button that needs care asks for a second tap
+function twice(b,msg){if(!b)return true;if(b.dataset.armed){delete b.dataset.armed;return true;}var t=b.textContent;b.dataset.armed='1';b.textContent=msg;b.classList.add('armed');setTimeout(function(){if(b.dataset.armed){delete b.dataset.armed;b.textContent=t;b.classList.remove('armed');}},5000);return false;}
+function showCopy(txt){var d=$('copyBox');d.innerHTML='<div class="card"><h2>Copy this</h2><p class="hint">Select all the text and copy it.</p><textarea readonly style="min-height:220px">'+esc(txt)+'</textarea><div class="row" style="margin-top:10px"><button class="btn" data-a="closecopy">Close</button></div></div>';d.hidden=false;var ta=d.querySelector('textarea');ta.focus();ta.select();}
+document.addEventListener('click',function(e){
+  var sm=e.target.closest&&e.target.closest('summary[data-a="flopen"]');if(sm){S.flOpen=!sm.parentNode.open;save();return;}
+  var b=e.target.closest('button');if(!b)return;var d=b.dataset;
+  if(d.tab){tab=d.tab;render();return;}
+  if(d.fmt){S.fmt.type=d.fmt;save();render();return;}
+  if(d.set){S.fmt[d.set]=isNaN(+d.v)?d.v:+d.v;save();render();return;}
+  if(d.sc){S.score.by=d.sc;save();render();return;}
+  if(d.uma){S.score.uma=d.uma;if(d.uma==='custom'&&!S.score.umaC)S.score.umaC=umaAuto();save();render();return;}
+  if(d.preset){S.score.preset=d.preset;if(PRESETS[d.preset])S.score.place=PRESETS[d.preset].slice();save();render();return;}
+  if(d.view!=null){view=+d.view;S.editing=null;render();return;}
+  if(d.by){chartBy=d.by;render();return;}
+  if(d.ckf!=null){S.ckf=+d.ckf;S.ckq='';save();render();return;}
+  if(d.fl!=null){S.fl=S.fl||{};S.fl[d.flname]=+d.fl;save();var y2=window.scrollY;render();window.scrollTo(0,y2);return;}
+  if(d.ck!=null){S.checked=S.checked||{};if(S.checked[d.ck])delete S.checked[d.ck];else S.checked[d.ck]=Date.now();save();var y=window.scrollY;render();window.scrollTo(0,y);return;}
+  if(d.ex){S.playersText=EXN.slice(0,+d.ex).join('\n');if(!S.name)S.name='Example Cup';save();render();return;}
+  if(d.hl!=null){S.hl=S.hl===d.hl?'':d.hl;save();render();return;}
+  if(d.tv){S.show={k:d.tv==='drawone'?'draw':d.tv,how:d.tv==='drawone'?'one':'all',r:+d.r,id:Date.now()};save();render();return;}
+  if(svClick(d.a,b))return;
+  var a=d.a;
+  if(a==='start'){S.drawAll=!!d.all;start();S.drawAll=false;save();}
+  else if(a==='ckall'){S.checked=S.checked||{};var cfa=Math.min(S.ckf||0,nFlights()-1);names().forEach(function(x){if((nFlights()===1||flightOf(x)===cfa)&&!S.checked[x])S.checked[x]=Date.now();});save();render();}
+  else if(a==='cknone'){if(twice(b,'Tap again to clear the check-in')){S.checked={};save();render();}}
+  else if(a==='ckadd'){var nn=($('ckNew').value||'').trim();if(nn){if(names().indexOf(nn)<0)S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+nn;S.fl=S.fl||{};if(S.fl[nn]==null)S.fl[nn]=Math.min(S.ckf||0,nFlights()-1);S.checked=S.checked||{};S.checked[nn]=Date.now();save();render();}}
+  else if(a==='drawlive'){var kf=Math.min(S.ckf||0,nFlights()-1);if(drawFlight(nFlights()===1?0:kf)){if(SV.on)S.show={k:'draw',how:'all',r:S.rounds.length-1,id:Date.now()};save();tab='chart';view=S.rounds.length-1;render();DS.show(S.fmt.type==='elim'?S.rounds[0].tables:firstRoundOf(kf),(nFlights()>1?'Flight '+FL(kf)+' \u00b7 ':'')+(S.fmt.type==='elim'?'Elimination':'Round 1'));}}
+  else if(a==='reset'){if(twice(b,'Tap again: the rounds and scores are cleared')){var keep={name:S.name,playersText:S.playersText,fmt:S.fmt,score:S.score,checked:S.checked||{},fl:S.fl};S=blank();Object.assign(S,keep);save();tab='setup';render();}}
+  else if(a==='finish'){var r=S.rounds[view];if(r.done){S.editing=null;save();render();}else{var open=sbOpen(view);if(open&&!twice(b,open+' scoreboard'+(open>1?'s are':' is')+' not finished. Tap again to finish anyway'))return;finish(view,b);}}
+  else if(a==='edit'){S.editing=view;render();}
+  else if(a==='screen'){dress($('screen'),view);$('screen').innerHTML=screenHtml();$('screen').hidden=false;try{$('screen').requestFullscreen&&$('screen').requestFullscreen();}catch(err){}}
+  else if(a==='show')DS.open(+d.r);
+  else if(a==='livescreen'){dress($('screen'),view);$('screen').innerHTML='<button class="x" data-a="unscreen">Close</button>'+liveHtml(view,null);$('screen').hidden=false;try{$('screen').requestFullscreen&&$('screen').requestFullscreen();}catch(err){}}
+  else if(a==='unscreen'){$('screen').hidden=true;try{document.fullscreenElement&&document.exitFullscreen();}catch(err){}}
+  else if(a==='copy'){var txt=copyText();try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy for WhatsApp';},1500);},function(){showCopy(txt);});}catch(err){showCopy(txt);}}
+  else if(a==='print')window.print();
+  else if(a==='flrandom'){fillFlights('random');save();render();}
+  else if(a==='fllist'){fillFlights('list');save();render();}
+  else if(a==='flopen'){S.flOpen=!e.target.closest('details').open;save();}
+  else if(a==='simone'){simRound(view);save();render();}
+  else if(a==='simall'){simAll();save();tab='standings';render();}
+  else if(a==='closecopy')$('copyBox').hidden=true;
+  else if(a==='copyall'){var rs=S.rounds.map(function(r){return r.tables;});if(S.plan)S.plan.forEach(function(t,k){if(k>=rs.length)rs.push(t);});
+    var txt=(S.name||'Tournament')+' \u00b7 seating chart\n'+rs.map(function(tb,k){return '\nRound '+(k+1)+'\n'+tb.map(function(t,ti){return 'Table '+(ti+1)+': '+t.map(function(p,w){return W[w].charAt(0)+' '+nameOf(p);}).join(', ');}).join('\n');}).join('\n');
+    try{navigator.clipboard.writeText(txt).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy for WhatsApp';},1500);},function(){showCopy(txt);});}catch(err){showCopy(txt);}}
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.id==='tName'){S.name=t.value;save();}
+  else if(t.id==='tPlayers'){S.playersText=t.value;save();$('tCount').textContent=countTxt(names());var bt=document.querySelector('[data-a="start"]');if(bt)bt.disabled=names().length<4;}
+  else if(t.dataset.pl!=null){S.score.place[+t.dataset.pl]=+t.value||0;save();}
+  else if(t.dataset.um!=null){S.score.umaC=S.score.umaC||umaAuto();S.score.umaC[+t.dataset.um]=+t.value||0;syncUma();save();}
+  else if(t.dataset.score){var r=S.rounds[view];r.scores[t.dataset.score]=t.value===''?null:+t.value;r.man=r.man||{};if(t.value==='')delete r.man[t.dataset.score];else r.man[t.dataset.score]=1;save();}
+  else if(t.dataset.flabel!=null){S.fmt.flabel=S.fmt.flabel||[];S.fmt.flabel[+t.dataset.flabel]=t.value;save();}
+  else if(t.id==='ckFind'){S.ckq=t.value;var y=t.selectionStart;render();var f=$('ckFind');f.focus();try{f.setSelectionRange(y,y);}catch(err){}}
+  else if(t.id==='tFind'){S.find=t.value;$('tFound').innerHTML=foundHtml(t.value.toLowerCase());}
+});
+// ---------- on the server: a tournament tied to an event (/tournament?event=<id>), run by the admin or the event's hosts ----------
+// The whole state S is saved on the server with a version number; other phones pick changes up every few seconds.
+// The TV opens /tournament?screen=<token> and follows what the host picks (draw show, seating, standings).
+// Each round can get its scoreboard tables (names already in their seats); their scores come back into the round.
+var SV={on:!!EVID&&!TVTOKEN,tv:!!TVTOKEN,auth:false,role:'',me:'',ev:null,players:[],ver:0,token:'',tables:{},res:{},dirty:false,busy:false,timer:null,err:'',by:''};
+var UIK=['ckq','find','hl','flOpen','ckf','editing','tvOpen'];
+function uiOf(s){var o={};UIK.forEach(function(k){if(s&&s[k]!==undefined)o[k]=s[k];});return o;}
+function adoptState(st){var keep=uiOf(S);S=fixScore(st);UIK.forEach(function(k){delete S[k];});Object.assign(S,keep);try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+// the wind rounds of one full game in the mode of round i (Poin 108 and Riichi: East and South)
+function sesFor(i){var ss=S.evs||[];if(!ss.length)return null;return stageAt(i)==='qual'?ss[Math.min(flightAt(i),ss.length-1)]:ss[ss.length-1];}
+function gameW(i){var s=sesFor(i);return s&&s.gw?s.gw:4;}
+function apiUrl(){return (SV.role==='admin'?'/api/admin/tournament/':'/api/host/tournament/')+encodeURIComponent(EVID);}
+function adminPw(){try{return sessionStorage.getItem('tbt-admin-pw')||'';}catch(e){return '';}}
+function call(method,body){
+  var h=SV.role==='admin'?{'Authorization':'Bearer '+adminPw(),'Content-Type':'application/json'}:{'Content-Type':'application/json','X-TBT':'host'};
+  return fetch(apiUrl(),{method:method,headers:h,credentials:'same-origin',body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});});
+}
+function setSync(k,msg){var el=$('sync');if(!el)return;el.hidden=false;el.className='sync noprint'+(k==='error'?' err':'');el.textContent=k==='saving'?'Saving…':k==='error'?'Not saved yet: '+(msg||'no connection')+'. Trying again…':'Saved · shared';}
+function svNote(msg){var el=$('svnote');if(!el){el=document.createElement('div');el.id='svnote';el.className='callout noprint';el.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:60;max-width:640px;margin:0 auto;background:#fff4d6;color:#4a3500;border-radius:12px;padding:12px 14px;box-shadow:0 8px 30px rgba(0,0,0,.2)';document.body.appendChild(el);}el.textContent=msg;el.hidden=false;clearTimeout(svNote.t);svNote.t=setTimeout(function(){el.hidden=true;},7000);}
+function svStart(){
+  $('main').innerHTML='<div class="card"><p class="hint">Loading the tournament…</p></div>';
+  SV.role=adminPw()?'admin':'host';
+  call('GET').then(function(j){if(j._status===401&&SV.role==='admin'){SV.role='host';return call('GET');}return j;}).then(function(j){
+    if(j._status!==200){SV.auth=false;SV.err=j.error||'';render();return;}
+    svAdopt(j,true);
+    setInterval(svPoll,6000);
+  }).catch(function(){SV.err='No connection yet. Trying again…';SV.auth=false;render();setTimeout(svStart,5000);});
+}
+function evsOf(ev){return ev.sessions.map(function(s){return {id:s.id,start:s.start,mode:s.mode,name:s.modeName,gw:s.gameWinds};});}
+function svAdopt(j,first){
+  SV.auth=true;SV.ev=j.event;SV.players=j.players||[];SV.tables=j.tables||{};SV.me=j.me||'';SV.role=j.role||SV.role;
+  if(j.tour&&j.tour.state){adoptState(j.tour.state);SV.ver=j.tour.version;SV.token=j.tour.screenToken;}
+  else if(first){S=fromBookings(blank());SV.ver=0;}
+  S.evs=evsOf(SV.ev);
+  tab=S.started?(tab==='setup'?'chart':tab):'setup';
+  render();setSync('saved');
+  if(first&&!(j.tour&&j.tour.state))svQueue();
+}
+// the booked players (confirmed: paid, or paying at the venue); each session of the event is one flight
+function bookedNames(){var seen={},out=[];SV.players.forEach(function(p){if(seen[p.name])return;seen[p.name]=1;out.push(p);});return out;}
+function sesLabel(s){return s.start.slice(8,10)+'/'+s.start.slice(5,7)+' '+s.start.slice(11,16);}
+function fromBookings(s){
+  var ev=SV.ev,list=bookedNames(),ns=ev.sessions.length;
+  s.name=ev.title;s.playersText=list.map(function(p){return p.name;}).join('\n');s.fl={};
+  list.forEach(function(p){var k=ev.sessions.map(function(x){return x.id;}).indexOf(p.session);s.fl[p.name]=Math.max(0,Math.min(3,k));});
+  if(ns>1){s.fmt.flights=Math.min(4,ns);s.fmt.flabel=ev.sessions.slice(0,4).map(sesLabel);}
+  s.evs=evsOf(ev);
+  return s;
+}
+function bookedHtml(){
+  var list=bookedNames(),have={};names().forEach(function(n){have[n]=1;});
+  var fresh=list.filter(function(p){return !have[p.name];}),ns=SV.ev.sessions.length;
+  var per=SV.ev.sessions.map(function(s,k){return '<span class="tag">'+(ns>1?'Flight '+FL(k)+' · ':'')+esc(sesLabel(s))+' · '+esc(s.modeName||s.mode)+' · '+list.filter(function(p){return p.session===s.id;}).length+' players</span>';}).join(' ');
+  return '<div class="card booked"><h2>From the bookings</h2><p class="hint">'+list.length+' confirmed player'+(list.length===1?'':'s')+'. Only bookings that are paid or pay at the venue are here.'+(ns>1?' Each session is a flight.':'')+'</p><div class="bk">'+per+'</div>'
+    +(fresh.length?'<div class="row" style="margin-top:10px"><button class="btn pri" data-a="svadd">Add '+fresh.length+' new booking'+(fresh.length===1?'':'s')+'</button><span class="hint" style="margin:0">'+esc(fresh.slice(0,4).map(function(p){return p.name;}).join(', '))+(fresh.length>4?'…':'')+'</span></div>':'<p class="hint">Everyone who booked is in the list below. Walk-ins are added at check-in.</p>')+'</div>';
+}
+function svQueue(){if(!SV.on||!SV.auth)return;SV.dirty=true;clearTimeout(SV.timer);SV.timer=setTimeout(svPush,700);}
+function svPush(){
+  if(SV.busy){clearTimeout(SV.timer);SV.timer=setTimeout(svPush,400);return;}
+  SV.busy=true;SV.dirty=false;setSync('saving');
+  call('POST',{action:'save',version:SV.ver,state:S,pub:pubOf()}).then(function(j){
+    SV.busy=false;
+    if(j.ok){var first=!SV.token;SV.ver=j.version;SV.token=j.screenToken;setSync('saved');if(first&&!typing())render();return;}
+    if(j._status===409&&j.tour&&j.tour.state){adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;svNote('Someone'+(j.tour.updatedBy?' ('+j.tour.updatedBy+')':'')+' changed the tournament on another phone at the same moment. Their version is shown now: check your last change.');render();setSync('saved');return;}
+    SV.dirty=true;setSync('error',j.error);clearTimeout(SV.timer);SV.timer=setTimeout(svPush,5000);
+  }).catch(function(){SV.busy=false;SV.dirty=true;setSync('error');clearTimeout(SV.timer);SV.timer=setTimeout(svPush,5000);});
+}
+function typing(){var ae=document.activeElement;return ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');}
+function svPoll(){
+  if(!SV.auth||SV.busy||SV.dirty||document.hidden)return;
+  call('GET').then(function(j){
+    if(j._status!==200||SV.busy||SV.dirty)return;
+    var tb=JSON.stringify(SV.tables)!==JSON.stringify(j.tables||{});SV.players=j.players||[];SV.tables=j.tables||{};
+    var newer=j.tour&&j.tour.version>SV.ver;
+    if(newer){if(typing()||!$('dshow').hidden)return;adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;}
+    if((newer||tb)&&!typing()&&$('dshow').hidden)render();
+    if(tab==='rounds'&&S.rounds[view]&&!S.rounds[view].done&&(SV.tables[rkey(view)]||[]).length)sbPull(view,true);
+  }).catch(function(){});
+}
+// what "Meja saya" shows to the players: every round (drawn or planned) with the names in seat order
+function pubOf(){
+  if(!S.started)return {rounds:[],out:[]};
+  var rs=S.rounds.map(function(r,k){return {t:r.tables,done:r.done,k:k};});
+  if(S.plan)S.plan.forEach(function(t,k){if(k>=rs.length)rs.push({t:t,planned:true,k:k});});
+  return {out:Object.keys(S.out||{}).map(function(id){return nameOf(id);}),rounds:rs.map(function(x){var fl=flightAt(x.k),wl=windLabel(x.k),lb=(S.fmt.flabel||[])[fl];
+    return {label:labelAt(x.k)+(wl?' · '+wl:''),when:nFlights()>1&&stageAt(x.k)==='qual'?(lb||''):'',done:!!x.done,planned:!!x.planned,tables:x.t.map(function(t){return t.map(function(p){return TT.isShadow(p)?'':nameOf(p);});})};})};
+}
+function renderLogin(){
+  $('tabs').innerHTML='';$('newBtn').hidden=true;
+  var e=SV.err==='login_needed'||!SV.err?'':SV.err==='password_change_needed'?'Change your host password on the host page first.':SV.err;
+  $('main').innerHTML='<div class="card"><h2>Sign in to run this tournament</h2><p class="hint">Only the admin and the hosts of this event can open it.</p>'+(e?'<p class="warn">'+esc(e)+'</p>':'')
+    +'<div class="lab">Admin password</div><div class="row"><input type="password" id="svPw" style="flex:1;min-width:180px" autocomplete="current-password"><button class="btn pri" data-a="svpw">Sign in</button></div>'
+    +'<p class="hint" style="margin-top:14px">A host of this event? <a href="/host">Sign in on the host page</a>, then open this link again.</p></div>';
+}
+// ---- the TV screen, from a host's phone ----
+function tvCtlHtml(ri){
+  if(!SV.on||!SV.auth)return '';
+  var sh=S.show||{},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one':k==='draw'?sh.k==='draw'&&sh.how!=='one':sh.k===k||(!sh.k&&k==='title');};
+  return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p><div class="row">'
+    +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live: '+labelAt(ri,true)],['draw','Draw show: all at once'],['drawone','Draw show: one by one'],['standings','Standings']].map(function(o){return '<button class="chip" data-tv="'+o[0]+'" data-r="'+ri+'" aria-pressed="'+on(o[0])+'">'+esc(o[1])+'</button>';}).join('')
+    +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div></details>';
+}
+function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live scores, '+labelAt(sh.r);var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
+// ---- scoreboards for a round ----
+function rkey(i){return 'r'+(S.seed||0)+'-'+i;}
+function segFor(i){var s=sesFor(i);if(!s)return null;var G=s.gw||4,w=S.fmt.winds;if(w>=4||w>=G)return null;var st=stageAt(i),j=st==='elim'||st==='final'?0:idxIn(i),from=(j*w)%G;return {from:from,n:Math.min(w,G-from)};}
+function sbOpen(i){var made=SV.tables[rkey(i)]||[],res=SV.res[rkey(i)];if(!SV.on||!made.length)return 0;if(!res)return made.filter(Boolean).length;return made.filter(function(m,ti){var x=res.tables.filter(function(q){return q.table===ti;})[0];return m&&!(x&&x.done);}).length;}
+function sbHtml(i){
+  if(!SV.on||!SV.auth)return '';
+  var s=sesFor(i),r=S.rounds[i];if(!s||!r)return '';
+  var made=SV.tables[rkey(i)]||[],seg=segFor(i),res=SV.res[rkey(i)],WN=['East','South','West','North'];
+  var what=(s.name||s.mode)+(seg?': plays the '+WN.slice(seg.from,seg.from+seg.n).join(' + ')+' round'+(seg.n>1?'s':'')+', then the scoreboard tells the players to move tables':': a full game');
+  var h='<div class="card noprint"><h2>Scoreboards</h2>';
+  if(s.mode==='chicken')return h+'<p class="hint">Chicken Hand is not on the leaderboard, so there are no scoreboard tables. Type the scores below.</p></div>';
+  if(!made.filter(Boolean).length)return h+'<p class="hint">One scoreboard per table, with the names already in their seats (East first). '+esc(what)+'. The games of registered players count on the leaderboard.</p><div class="row" style="margin-top:8px"><button class="btn pri" data-a="sbmake">Make '+r.tables.length+' scoreboard tables</button></div></div>';
+  h+='<p class="hint">'+esc(what)+'. The scores come in by themselves every few seconds; a score you type below stays as you typed it.</p><div class="sbgrid">'+r.tables.map(function(t,ti){var m=made[ti],x=res&&res.tables.filter(function(q){return q.table===ti;})[0];
+    return '<div class="sbt"><b>Table '+(ti+1)+'</b>'+(m?'<a href="/scoreboard.html?code='+esc(m.code)+'" target="_blank" rel="noopener">'+esc(m.code)+'</a><span class="hint">'+(x?(x.done?'Finished ✓':x.hands+' hand'+(x.hands===1?'':'s')+' so far'):' ')+'</span>':'<span class="hint">not made yet</span>')+'</div>';}).join('')+'</div>'
+    +'<div class="row" style="margin-top:10px"><button class="btn" data-a="sbpull">Get the scores now</button><button class="btn" data-a="sbcopy">Copy the table codes</button>'+(made.filter(Boolean).length<r.tables.length?'<button class="btn" data-a="sbmake">Make the missing tables</button>':'')+'</div></div>';
+  return h;
+}
+function sbMake(i,b){
+  var s=sesFor(i),r=S.rounds[i];if(!s||!r)return;b.disabled=true;b.textContent='Making the tables…';
+  call('POST',{action:'tables',key:rkey(i),sessionId:s.id,mode:s.mode,seg:segFor(i),title:labelAt(i),tables:r.tables.map(function(t){return {ids:t.map(function(p){return TT.isShadow(p)?'':p;}),names:t.map(function(p){return nameOf(p);})};})})
+    .then(function(j){if(j.ok)SV.tables[rkey(i)]=j.tables;else svNote(j.error||'The tables could not be made.');render();})
+    .catch(function(){svNote('No connection. Try again.');render();});
+}
+function sbPull(i,quiet){
+  var r=S.rounds[i],key=rkey(i);if(!r)return;
+  call('POST',{action:'results',key:key}).then(function(j){
+    if(!j.ok)return;SV.res[key]=j;var ch=false;r.man=r.man||{};
+    if(!r.done||S.editing===i)j.tables.forEach(function(t){if(!t.hands)return;Object.keys(t.scores).forEach(function(id){if(r.man[id])return;if(r.scores[id]!==t.scores[id]){r.scores[id]=t.scores[id];ch=true;}});r.ls=r.ls||{};Object.keys(t.ls||{}).forEach(function(id){if(JSON.stringify(r.ls[id])!==JSON.stringify(t.ls[id])){r.ls[id]=t.ls[id];ch=true;}});});
+    if(ch)save();
+    if(tab==='rounds'&&view===i&&!typing())render();
+    if(!quiet)svNote(ch?'Scores updated from the scoreboards.':'No new scores yet.');
+  }).catch(function(){});
+}
+function copyOut(txt,b,label){try{navigator.clipboard.writeText(txt).then(function(){if(b){var t=b.textContent;b.textContent='Copied';setTimeout(function(){b.textContent=label||t;},1500);}},function(){showCopy(txt);});}catch(err){showCopy(txt);}}
+function svClick(a,b){
+  if(!a)return false;
+  if(a==='svpw'){var v=($('svPw').value||'').trim();if(!v)return true;try{sessionStorage.setItem('tbt-admin-pw',v);}catch(e){}SV.err='';svStart();return true;}
+  if(a==='svadd'){var have={};names().forEach(function(n){have[n]=1;});var add=bookedNames().filter(function(p){return !have[p.name];});S.fl=S.fl||{};
+    add.forEach(function(p){S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+p.name;var k=SV.ev.sessions.map(function(x){return x.id;}).indexOf(p.session);S.fl[p.name]=Math.max(0,Math.min(3,k));});save();render();return true;}
+  if(a==='tvopen'){S.tvOpen=!b.closest('details').open;return true;}
+  if(a==='tvlink'){copyOut(location.origin+'/tournament?screen='+SV.token,b);return true;}
+  if(a==='mejalink'){copyOut(location.origin+'/meja?e='+encodeURIComponent(EVID),b);return true;}
+  if(a==='tvnew'){if(!twice(b,'Tap again: the old screen link stops working'))return true;call('POST',{action:'screen'}).then(function(j){if(j.ok){SV.token=j.screenToken;svNote('New screen link made. Open it on the TV again.');render();}});return true;}
+  if(a==='sbmake'){sbMake(view,b);return true;}
+  if(a==='sbpull'){sbPull(view,false);return true;}
+  if(a==='sbcopy'){var made=SV.tables[rkey(view)]||[],r=S.rounds[view];
+    copyOut((S.name||'Tournament')+' · '+labelAt(view)+'\n'+r.tables.map(function(t,ti){var m=made[ti];return '\nTable '+(ti+1)+(m?' · scoreboard '+location.origin+'/scoreboard.html?code='+m.code:'')+'\n'+t.map(function(p,w){return W[w]+': '+nameOf(p);}).join('\n');}).join('\n'),b);return true;}
+  return false;
+}
+document.addEventListener('click',function(e){var sm=e.target.closest&&e.target.closest('summary[data-a="tvopen"]');if(sm)S.tvOpen=!sm.parentNode.open;});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='svPw')svClick('svpw');});
+// ---- the TV itself (read only) ----
+var TV={ver:-1,key:'',title:''};
+function tvStart(){
+  document.body.classList.add('tvmode');
+  var g=document.createElement('div');g.className='tvgate';g.id='tvgate';g.innerHTML='<div><h2>Tournament screen</h2><p>Tap or click once to start (full screen and sound).</p></div>';document.body.appendChild(g);
+  g.addEventListener('click',function(){DS.unlock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
+  tvPoll();setInterval(tvPoll,3000);
+}
+function tvPoll(){
+  fetch('/api/screen/'+encodeURIComponent(TVTOKEN)).then(function(r){return r.json().then(function(j){j._status=r.status;return j;});}).then(function(j){
+    if(j._status===404){$('screen').hidden=false;$('screen').innerHTML='<div class="tvtitle"><h2>This screen link is not valid</h2><p>Ask the host for the new screen link.</p></div>';return;}
+    var lv=JSON.stringify(j.live||null);if(j._status!==200||(j.version===TV.ver&&lv===TV.lv))return;
+    TV.ver=j.version;TV.lv=lv;TV.live=j.live||null;TV.title=j.title||'';S=fixScore(j.state||blank());tvRender();
+  }).catch(function(){});
+}
+function tvRender(){
+  var sh=S.show||{},key=JSON.stringify(sh);
+  if(sh.k==='draw'&&S.rounds&&(S.rounds[sh.r]||S.plan&&S.plan[sh.r])){
+    if(TV.key!==key){TV.key=key;$('screen').hidden=true;DS.open(sh.r);setTimeout(function(){var b=document.querySelector('[data-ds="'+(sh.how==='one'?'auto':'mix')+'"]');if(b)b.click();},1800);}
+    return;
+  }
+  TV.key=key;DS.close();
+  var sc=$('screen'),h;sc.hidden=false;dress(sc,(sh.k==='chart'||sh.k==='live')?sh.r:null);
+  var title=esc(S.name||TV.title||'Tournament');
+  if(sh.k==='chart'&&S.rounds&&S.rounds[sh.r]){view=sh.r;h=screenHtml();}
+  else if(sh.k==='live'&&S.rounds&&S.rounds[sh.r]){h=liveHtml(sh.r,TV.live);}
+  else if(sh.k==='standings'&&S.started){h='<div class="sthead"><div><div class="stk">'+title+'</div><h2>Standings</h2></div></div>'+standingsHtml()+stFoot();}
+  else h='<div class="tvtitle"><div class="stk">Tiles by Tiles</div><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
+  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;if(!same)tvScroll();   // a live update keeps the place and the scrolling
+}
+// a long seating chart or standings list scrolls by itself on the TV: down slowly, a pause at the end, then back to the top
+function tvScroll(){
+  clearInterval(TV.sc);var sc=$('screen');
+  // the page itself, and the standings list inside the live page: each goes down slowly, waits at the end, then back to the top
+  var els=function(){return [sc].concat(Array.prototype.slice.call(sc.querySelectorAll('.lvlist')));},wait={};
+  TV.sc=setInterval(function(){if(sc.hidden)return;els().forEach(function(el,k){
+    if(el.scrollHeight<=el.clientHeight+(k?4:160)){el.scrollTop=0;return;}   // the page stays put when it is only a little too tall
+    if(wait[k]==null)wait[k]=60;if(wait[k]>0){wait[k]--;return;}
+    if(el.scrollTop+el.clientHeight>=el.scrollHeight-2){wait[k]=80;setTimeout(function(){el.scrollTop=0;},2500);return;}el.scrollTop+=1;});},40);
+}
+
+if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,298 @@
+import { T, replay, modeConfig, scoreGame } from './_scoring.js';
+import { nameKey, ensureRegistryTables } from './_players.js';
+import { createTableRow } from './_tables.js';
+import { ensureEventTables, loadEvents, randomId, randomToken, nowIso } from './_events.js';
+import { mayManage } from './_eventsadmin.js';
+
+// Tournaments, kept on the server and tied to an event. Only the admin and the hosts of that event may run one.
+// The tournament page keeps the whole tournament as one state object (the same one it keeps on the device) and saves it here
+// with a version number, so two hosts on two phones never overwrite each other without knowing.
+// - a screen link (a long random token) shows the tournament read only on a TV: draw, seating chart, standings
+// - "Meja saya": a player types their name and sees their table and seat
+// - scoreboard tables are made per round from here, with the names already in their seats; their scores come back to the standings
+
+const SQL = [
+  'CREATE TABLE IF NOT EXISTS tournaments (event_id TEXT PRIMARY KEY, state TEXT NOT NULL, pub TEXT, version INTEGER NOT NULL, screen_token TEXT UNIQUE, updated_at TEXT NOT NULL, updated_by TEXT)',
+  'CREATE TABLE IF NOT EXISTS tour_tables (event_id TEXT NOT NULL, rkey TEXT NOT NULL, ti INTEGER NOT NULL, table_id TEXT NOT NULL, code TEXT NOT NULL, view_code TEXT, seats TEXT NOT NULL, created_at TEXT NOT NULL, PRIMARY KEY (event_id, rkey, ti))',
+];
+let ready = false;
+export async function ensureTourTables(env) {
+  if (ready) return;
+  await ensureEventTables(env);
+  for (const q of SQL) await env.DB.prepare(q).run();
+  ready = true;
+}
+const NOT_YOURS = { error: 'You are not a host of this event.', status: 403 };
+const PLAYING = "('confirmed','venue')";
+const MAX_STATE = 400000;
+
+async function eventFor(env, actor, id) {
+  await ensureTourTables(env);
+  const ev = (await loadEvents(env, 'id = ?', [String(id)]))[0];
+  if (!ev) return { err: { error: 'This event was not found.', status: 404 } };
+  if (actor && !mayManage(actor, ev)) return { err: NOT_YOURS };
+  return { ev: ev };
+}
+function who(actor) { return actor.admin ? 'admin' : (actor.host ? actor.host.nickname : ''); }
+// a mode's wind rounds in one full game: Poin 108 and Riichi (hanchan) play East and South only
+function modeName(mode) { if (mode === 'chicken') return 'Chicken Hand'; const rs = T.current(mode); return rs ? (rs.short || rs.name || mode) : mode; }
+function gameWinds(mode) { const rs = T.current(mode) || T.current('casual'); return rs.pay === 'p108' || rs.pay === 'riichi' ? 2 : 4; }
+
+// The players of the event: every confirmed booking (paid, or paying at the venue), one line per player and session.
+// A registered player shows with their leaderboard nickname, the way their name goes on a scoreboard.
+async function playersOf(env, ev) {
+  const ids = ev.sessions.map(function (s) { return s.id; });
+  if (!ids.length) return [];
+  const q = 'SELECT p.id, p.name, p.level, p.registry_id, s.session_id, b.ref FROM booking_seats s JOIN booking_players p ON p.id = s.player_id JOIN bookings b ON b.id = s.booking_id WHERE s.session_id IN (' + ids.map(function () { return '?'; }).join(',') + ') AND b.status IN ' + PLAYING + ' ORDER BY b.created_at, p.position';
+  const r = await env.DB.prepare(q).bind(...ids).all();
+  const rids = r.results.map(function (p) { return p.registry_id; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  const nick = {};
+  if (rids.length) { try { const n = await env.DB.prepare('SELECT id, nickname FROM registry WHERE id IN (' + rids.map(function () { return '?'; }).join(',') + ')').bind(...rids).all(); n.results.forEach(function (x) { nick[x.id] = x.nickname; }); } catch (e) { } }
+  return r.results.map(function (p) {
+    const reg = p.registry_id && nick[p.registry_id] ? p.registry_id : '';
+    return { bookingPlayer: p.id, name: reg ? nick[reg] : p.name, registered: !!reg, level: p.level, session: p.session_id, ref: p.ref };
+  });
+}
+async function tablesOf(env, eventId) {
+  const r = await env.DB.prepare('SELECT rkey, ti, code, view_code, seats FROM tour_tables WHERE event_id = ? ORDER BY rkey, ti').bind(eventId).all();
+  const out = {};
+  r.results.forEach(function (x) { (out[x.rkey] = out[x.rkey] || [])[x.ti] = { code: x.code, viewCode: x.view_code }; });
+  return out;
+}
+function tourRow(row) {
+  if (!row) return null;
+  let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
+  return { state: state, version: row.version, screenToken: row.screen_token, updatedAt: row.updated_at, updatedBy: row.updated_by || '' };
+}
+
+// ---- everything the tournament page needs ----
+export async function getTour(env, actor, eventId) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const ev = g.ev;
+  const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  return {
+    event: { id: ev.id, title: ev.title, type: ev.type, place: ev.place,
+      sessions: ev.sessions.map(function (s) { return { id: s.id, start: s.start, hours: s.hours, mode: s.mode, modeName: modeName(s.mode), gameWinds: gameWinds(s.mode), dayId: s.dayId }; }) },
+    players: await playersOf(env, ev),
+    tour: tourRow(row),
+    tables: await tablesOf(env, ev.id),
+    role: actor.admin ? 'admin' : 'host', me: who(actor),
+  };
+}
+
+// ---- save the state: refused (409, with the latest copy) when someone else saved in between ----
+export async function saveTour(env, actor, eventId, b) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const ev = g.ev;
+  if (!b || typeof b.state !== 'object' || b.state === null || Array.isArray(b.state)) return { error: 'Invalid data', status: 400 };
+  const text = JSON.stringify(b.state);
+  if (text.length > MAX_STATE) return { error: 'This tournament is too large to save.', status: 413 };
+  const pub = cleanPub(b.pub);
+  const row = await env.DB.prepare('SELECT version, screen_token FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  const now = nowIso(), by = who(actor);
+  if (!row) {
+    const token = randomToken();
+    try {
+      await env.DB.prepare('INSERT INTO tournaments (event_id, state, pub, version, screen_token, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)').bind(ev.id, text, pub, 1, token, now, by).run();
+    } catch (e) { return conflict(env, ev.id); }
+    return { ok: true, version: 1, screenToken: token, updatedAt: now };
+  }
+  const base = Number(b.version);
+  if (base !== row.version) return conflict(env, ev.id);
+  const res = await env.DB.prepare('UPDATE tournaments SET state = ?, pub = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?').bind(text, pub, now, by, ev.id, base).run();
+  if (!res.meta || res.meta.changes !== 1) return conflict(env, ev.id);
+  return { ok: true, version: base + 1, screenToken: row.screen_token, updatedAt: now };
+}
+async function conflict(env, eventId) {
+  const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(eventId).first();
+  return { error: 'conflict', status: 409, tour: tourRow(row) };
+}
+// a new screen link (the old one stops working)
+export async function newScreen(env, actor, eventId) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const token = randomToken();
+  const res = await env.DB.prepare('UPDATE tournaments SET screen_token = ? WHERE event_id = ?').bind(token, g.ev.id).run();
+  if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
+  return { ok: true, screenToken: token };
+}
+// start over: the saved state goes (the scoreboard tables already made stay on the leaderboard day)
+export async function clearTour(env, actor, eventId) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  await env.DB.prepare('DELETE FROM tournaments WHERE event_id = ?').bind(g.ev.id).run();
+  await env.DB.prepare('DELETE FROM tour_tables WHERE event_id = ?').bind(g.ev.id).run();
+  return { ok: true };
+}
+
+// The public copy for "Meja saya": names, and per round the tables with the names in seat order. Made by the tournament page.
+function cleanPub(p) {
+  if (!p || typeof p !== 'object') return null;
+  const s = function (x, n) { return String(x == null ? '' : x).slice(0, n); };
+  const out = {
+    rounds: (Array.isArray(p.rounds) ? p.rounds : []).slice(0, 80).map(function (r) {
+      return { label: s(r && r.label, 60), when: s(r && r.when, 40), done: !!(r && r.done), planned: !!(r && r.planned),
+        tables: (Array.isArray(r && r.tables) ? r.tables : []).slice(0, 64).map(function (t) { return (Array.isArray(t) ? t : []).slice(0, 4).map(function (x) { return s(x, 60); }); }) };
+    }),
+    out: (Array.isArray(p.out) ? p.out : []).slice(0, 400).map(function (x) { return s(x, 60); }),
+  };
+  const text = JSON.stringify(out);
+  return text.length > 300000 ? null : text;
+}
+
+// ---- the screen on the TV (read only, by its token) ----
+export async function screenOf(env, token) {
+  await ensureTourTables(env);
+  if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
+  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ?').bind(String(token)).first();
+  if (!row) return { error: 'not_found', status: 404 };
+  let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
+  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state };
+  // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
+  const sh = state && state.show;
+  if (sh && sh.k === 'live' && Number.isInteger(sh.r)) {
+    try { out.live = (await resultsOf(env, row.event_id, 'r' + (state.seed || 0) + '-' + sh.r)).map(function (t) { return { table: t.table, hands: t.hands, done: t.done, scores: t.scores, ls: t.ls }; }); } catch (e) { out.live = []; }
+  }
+  return out;
+}
+
+// ---- "Meja saya": find a player by name ----
+// /meja without an event: the tournament being played now (saved in the last 24 hours); several at once are offered to pick from
+export async function seatLookup(env, eventId, q) {
+  await ensureTourTables(env);
+  if (!eventId || eventId === 'now') {
+    const since = new Date(Date.now() - 24 * 3600e3).toISOString();
+    const r = await env.DB.prepare("SELECT t.event_id, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.pub IS NOT NULL AND t.updated_at > ? AND e.status != 'draft' ORDER BY t.updated_at DESC LIMIT 5").bind(since).all();
+    const live = r.results.filter(function (x) { return x; });
+    if (live.length !== 1) return { event: null, ready: false, choices: live.map(function (x) { return { id: x.event_id, title: x.title }; }), matches: [] };
+    eventId = live[0].event_id;
+  }
+  const ev = (await loadEvents(env, 'id = ?', [String(eventId)]))[0];
+  if (!ev || ev.status === 'draft') return { error: 'not_found', status: 404 };
+  const row = await env.DB.prepare('SELECT pub, updated_at FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  let pub = null; try { pub = row && row.pub ? JSON.parse(row.pub) : null; } catch (e) { pub = null; }
+  const base = { event: { id: ev.id, title: ev.title, place: ev.place }, ready: !!(pub && pub.rounds && pub.rounds.length), updatedAt: row ? row.updated_at : null };
+  const k = nameKey(q);
+  if (!base.ready || k.length < 3) return Object.assign(base, { matches: [] });
+  const all = {};
+  pub.rounds.forEach(function (r) { r.tables.forEach(function (t) { t.forEach(function (n) { if (n) all[nameKey(n)] = n; }); }); });
+  const hits = Object.keys(all).filter(function (key) {
+    return key.indexOf(k) >= 0;
+  }).slice(0, 6);
+  const W = ['East', 'South', 'West', 'North'];
+  const matches = hits.map(function (key) {
+    const rounds = [];
+    pub.rounds.forEach(function (r, ri) {
+      r.tables.forEach(function (t, ti) {
+        const seat = t.map(nameKey).indexOf(key);
+        if (seat < 0) return;
+        rounds.push({ round: ri, label: r.label, when: r.when, done: r.done, planned: r.planned, table: ti + 1, seat: W[seat],
+          with: t.filter(function (n, i) { return i !== seat && n; }).filter(Boolean) });
+      });
+    });
+    return { name: all[key], out: (pub.out || []).map(nameKey).indexOf(key) >= 0, rounds: rounds };
+  });
+  return Object.assign(base, { matches: matches });
+}
+
+// ---- scoreboard tables for one round ----
+// b: { key, sessionId, mode, seg: { from, n } | null, title, tables: [{ ids: [4 player ids, East first], names: [4 names, East first] }] }
+// A table already made for this round and number is kept (a second tap never makes two).
+async function dayFor(env, ev, s, hostId) {
+  if (s.dayId) {
+    const d = await env.DB.prepare('SELECT id, label, date FROM days WHERE id = ?').bind(s.dayId).first();
+    if (d) return d;
+  }
+  if (hostId) { for (const q of ['ALTER TABLE tables ADD COLUMN created_by TEXT', 'ALTER TABLE days ADD COLUMN created_by TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } } }
+  const date = s.start.slice(0, 10);
+  const sameDay = ev.sessions.filter(function (x) { return x.start.slice(0, 10) === date; }).length > 1;
+  const label = (sameDay ? ev.title.slice(0, 33) + ' ' + s.start.slice(11, 16) : ev.title.slice(0, 40)).trim();
+  const id = 'day-' + Date.now() + '-' + randomId('').slice(0, 4);
+  if (hostId) await env.DB.prepare('INSERT INTO days (id, label, date, created_at, created_by) VALUES (?,?,?,?,?)').bind(id, label, date, nowIso(), hostId).run();
+  else await env.DB.prepare('INSERT INTO days (id, label, date, created_at) VALUES (?,?,?,?)').bind(id, label, date, nowIso()).run();
+  await env.DB.prepare('UPDATE event_sessions SET day_id = ? WHERE id = ?').bind(id, s.id).run();
+  return { id: id, label: label, date: date };
+}
+export async function makeTables(env, actor, eventId, b) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const ev = g.ev;
+  const key = String(b && b.key || '').slice(0, 40);
+  if (!/^[A-Za-z0-9:_-]{1,40}$/.test(key)) return { error: 'Invalid round', status: 400 };
+  const s = ev.sessions.filter(function (x) { return x.id === String(b.sessionId); })[0] || ev.sessions[0];
+  if (!s) return { error: 'This event has no session.', status: 400 };
+  const mode = T.exists(b.mode) ? b.mode : (T.exists(s.mode) ? s.mode : 'casual');
+  if ((T.current(mode) || {}).pay === undefined) return { error: 'Unknown game mode', status: 400 };
+  let seg = null;
+  if (b.seg && Number.isInteger(b.seg.from) && Number.isInteger(b.seg.n)) {
+    const gw = gameWinds(mode), from = b.seg.from, n = b.seg.n;
+    if (from >= 0 && from < gw && n >= 1 && from + n <= gw && !(from === 0 && n === gw)) seg = { from: from, n: n };
+  }
+  const list = Array.isArray(b.tables) ? b.tables.slice(0, 64) : [];
+  if (!list.length) return { error: 'There are no tables to make.', status: 400 };
+  const hostId = actor.host ? actor.host.id : null;
+  const day = await dayFor(env, ev, s, hostId);
+  const have = await env.DB.prepare('SELECT ti FROM tour_tables WHERE event_id = ? AND rkey = ?').bind(ev.id, key).all();
+  const made = {}; have.results.forEach(function (x) { made[x.ti] = 1; });
+  let reg = new Map();
+  try { await ensureRegistryTables(env); const n = await env.DB.prepare('SELECT name_key, registry_id FROM registry_names').all(); n.results.forEach(function (x) { reg.set(x.name_key, x.registry_id); }); } catch (e) { reg = null; }
+  const rot = (T.current(mode) || {}).seat === 'host' && !!(T.current(mode) || {}).seatDefault;
+  const SEAT_ORDER = [[0, 1, 2, 3], [1, 0, 3, 2], [2, 3, 1, 0], [3, 2, 0, 1]];
+  // the seat (0-3 on the scoreboard) of each wind at the start of the part: with MCR seat rotation the West round's East is seat 2, and so on
+  const seatOf = seg && rot ? SEAT_ORDER[seg.from] : [0, 1, 2, 3];
+  const title = String(b.title || '').slice(0, 40);
+  for (let ti = 0; ti < list.length; ti++) {
+    if (made[ti]) continue;
+    const t = list[ti] || {}, wn = (Array.isArray(t.names) ? t.names : []).slice(0, 4).map(function (x) { return String(x || '').trim().slice(0, 30); });
+    const wi = (Array.isArray(t.ids) ? t.ids : []).slice(0, 4).map(function (x) { return String(x || '').slice(0, 20); });
+    while (wn.length < 4) wn.push(''); while (wi.length < 4) wi.push('');
+    const names = ['', '', '', ''], ids = ['', '', '', ''];
+    for (let i = 0; i < 4; i++) { names[seatOf[i]] = wn[i]; ids[seatOf[i]] = wi[i]; }
+    if (!names.some(function (x) { return x; })) continue;
+    const label = 'Table ' + (ti + 1);
+    const tour = (title ? title + ' · ' : '') + label;
+    const row = await createTableRow(env, { id: day.id, date: day.date }, label, names, hostId, mode, { seg: seg, tour: tour });
+    try { await env.DB.prepare('INSERT INTO tour_tables (event_id, rkey, ti, table_id, code, view_code, seats, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(ev.id, key, ti, row.id, row.code, row.view_code, JSON.stringify(ids), nowIso()).run(); }
+    catch (e) { await env.DB.prepare('DELETE FROM tables WHERE id = ?').bind(row.id).run(); continue; }   // made at the same moment from another phone
+    if (reg) {
+      const now = nowIso();
+      for (let i = 0; i < 4; i++) {
+        if (!names[i]) continue;
+        const k = nameKey(names[i]);
+        if (!reg.has(k)) continue;
+        try { await env.DB.prepare('INSERT INTO registry_seats (table_id, seat, name_key, registry_id, created_at) VALUES (?,?,?,?,?) ON CONFLICT(table_id, seat) DO UPDATE SET name_key=excluded.name_key, registry_id=excluded.registry_id').bind(row.id, i, k, reg.get(k), now).run(); } catch (e) { }
+      }
+    }
+  }
+  const all = await tablesOf(env, ev.id);
+  return { ok: true, tables: all[key] || [], dayId: day.id };
+}
+
+// ---- the scores of a round's scoreboard tables, per player id (the scorer's totals; a finished table says so) ----
+export async function tableResults(env, actor, eventId, key) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  return { ok: true, tables: await resultsOf(env, g.ev.id, key) };
+}
+async function resultsOf(env, eventId, key) {
+  const r = await env.DB.prepare('SELECT x.ti, x.seats, x.code, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ? AND x.rkey = ?').bind(eventId, String(key || '')).all();
+  const out = [];
+  r.results.forEach(function (x) {
+    let ids = [], game = {}; try { ids = JSON.parse(x.seats); game = JSON.parse(x.rounds); } catch (e) { return; }
+    const cfg = modeConfig(game), rp = replay(game.events || [], cfg), tot = [0, 0, 0, 0];
+    rp.hands.forEach(function (h) { if (!h.late) h.deltas.forEach(function (v, i) { tot[i] += v; }); });
+    let shown = tot;
+    if (cfg.rs && cfg.rs.pay === 'riichi') { const st = (cfg.riichi && cfg.riichi.start) || 30000; shown = T.riichiFinal(tot.map(function (v) { return v + st; }), rp.chombo, st).map(function (f) { return f.total; }); }
+    const scores = {}, ls = {};
+    ids.forEach(function (id, i) { if (id) scores[id] = Math.round(shown[i] * 100) / 100; });
+    // the parts of the TBT League Score, per player: each wind round played (placement curve, net), hands won and played, points per win (capped at 144)
+    try {
+      const sg = scoreGame(game.names || [], game), played = sg.rounds.filter(function (w) { return w.hands.length; });
+      ids.forEach(function (id, i) {
+        if (!id) return;
+        const n = sg.names[i]; let wv = 0, wn = 0, di = 0;
+        played.forEach(function (w) { w.hands.forEach(function (h) { if (h.winners.length && h.winners.indexOf(i) < 0 && h.disc === i) di++; if (h.winners.indexOf(i) >= 0) { const v = h.deltas[i]; if (typeof v === 'number' && v > 0) { wv += Math.min(v, 144); wn++; } } }); });
+        ls[id] = { wr: played.map(function (w) { return [Math.round((w.placementCurve[n] || 0) * 100) / 100, Math.round((w.nets[n] || 0) * 100) / 100]; }),
+          won: played.reduce(function (s2, w) { return s2 + (w.handsWon[n] || 0); }, 0), hands: played.reduce(function (s2, w) { return s2 + w.totalHands; }, 0), wv: wv, wn: wn, di: di };
+      });
+    } catch (e) { }
+    out.push({ table: x.ti, code: x.code, hands: rp.hands.filter(function (h) { return !h.late; }).length, done: !!rp.done || !!game.lockedAt, scores: scores, ls: ls });
+  });
+  return out;
+}
