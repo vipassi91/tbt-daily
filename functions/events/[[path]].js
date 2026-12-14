@@ -47,7 +47,7 @@ export async function onRequestGet(context) {
       eventStatus: 'https://schema.org/EventScheduled', eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       location: { '@type': 'Place', name: place, address: { '@type': 'PostalAddress', streetAddress: place, addressLocality: 'Surabaya', addressCountry: 'ID' } },
       organizer: { '@type': 'Organization', name: 'Tiles by Tiles', url: SITE },
-      image: [SITE + '/og-image.jpg'],
+      image: [SITE + '/assets/og/events-1.jpg'],
       offers: { '@type': 'Offer', price: String(s.price), priceCurrency: 'IDR', url: url, availability: left > 0 ? 'https://schema.org/InStock' : 'https://schema.org/SoldOut' }
     };
   });

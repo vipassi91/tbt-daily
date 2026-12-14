@@ -135,7 +135,7 @@ export async function gatherNames(env) {
       w.games++;
       if (date && (!w.first || date < w.first)) w.first = date;
       if (date >= w.last) { w.last = date; w.latestName = p.name; }
-      w.tables.push({ id: t.id, label: t.label, date: date, seat: p.seat, session: dayLabel[t.day_id] || '', net: p.netTotal, with: named.filter(function (n) { return n !== p.name; }) });
+      w.tables.push({ id: t.id, label: t.label, date: date, upd: t.updated_at || '', seat: p.seat, session: dayLabel[t.day_id] || '', net: p.netTotal, with: named.filter(function (n) { return n !== p.name; }) });
     });
   }
   return { typed: typed, played: played };
@@ -245,7 +245,7 @@ export function seatRecords(reg, typed) {
   typed.forEach(function (w) {
     w.tables.forEach(function (t) {
       const o = seatOwner(reg, t.id, t.seat, w.key);
-      out.push({ typedKey: w.key, typedName: w.latestName, tableId: t.id, seat: t.seat, table: t.label, session: t.session, date: t.date, net: t.net, with: t.with, owner: o.id, override: o.override });
+      out.push({ typedKey: w.key, typedName: w.latestName, tableId: t.id, seat: t.seat, table: t.label, session: t.session, date: t.date, upd: t.upd, net: t.net, with: t.with, owner: o.id, override: o.override });
     });
   });
   return out;

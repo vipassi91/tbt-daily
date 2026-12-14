@@ -77,6 +77,7 @@ export async function onRequestDelete({ request, env, params }) {
   if (!isAdmin(request, env)) return unauthorized();
   try {
     await env.DB.prepare('DELETE FROM tables WHERE code=?').bind(params.code.toUpperCase()).run();
+    try { await env.DB.prepare('DELETE FROM tour_tables WHERE code=?').bind(params.code.toUpperCase()).run(); } catch (e) { /* no tournaments yet */ }
     return json({ ok: true });
   } catch (err) {
     return json({ error: String(err) }, 500);

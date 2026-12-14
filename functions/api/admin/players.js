@@ -28,9 +28,13 @@ export async function onRequestGet({ request, env }) {
       };
     }).sort(function (a, b) { return a.nickname.toLowerCase() < b.nickname.toLowerCase() ? -1 : 1; });
     const similar = similarRegistered(reg, typed);
+    // guests the admin hid from the list (a typo, a one-off visitor): they come back when a game with that name is recorded after it was hidden
+    const hid = {};
+    try { (await env.DB.prepare('SELECT name_key, hidden_at FROM registry_guest_hide').all()).results.forEach(function (x) { hid[x.name_key] = x.hidden_at; }); } catch (e) { /* nothing hidden yet */ }
     const guests = Object.keys(guestBy).map(function (k) {
       const rs = guestBy[k], mapped = reg.names.has(k);
-      return { key: k, name: typed.get(k).latestName, games: rs.length, last: dateRange(rs).last, two: looksLikeTwo(k), mapped: mapped, similar: mapped ? [] : (similar[k] || []), seats: (mapped || rs.length >= 2) ? rs.map(view) : [] };
+      const last = dateRange(rs).last, played = rs.reduce(function (m, r) { return r.upd && r.upd > m ? r.upd : m; }, '');   // when a game of this name was last recorded
+      return { key: k, name: typed.get(k).latestName, games: rs.length, last: last, hidden: !!(hid[k] && hid[k] >= played), two: looksLikeTwo(k), mapped: mapped, similar: mapped ? [] : (similar[k] || []), seats: (mapped || rs.length >= 2) ? rs.map(view) : [] };
     }).sort(function (a, b) { return b.games - a.games || (a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1); });
     const sg = await loadSignup(env);
     let requests = [];
@@ -118,6 +122,17 @@ async function handlePost({ request, env }) {
       const id = newId();
       const dup = await insertPlayer(id, f, keys); if (dup) return json({ error: dup }, 409);
       return json({ ok: true, id: id });
+    }
+
+    // hide guest names from the admin list, or show them again: { keys, hide }. Games and scores are not touched.
+    if (action === 'hideGuests') {
+      const keys = (Array.isArray(body.keys) ? body.keys : []).slice(0, 500).map(nameKey).filter(Boolean);
+      if (!keys.length) return json({ error: 'No names' }, 400);
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS registry_guest_hide (name_key TEXT PRIMARY KEY, hidden_at TEXT NOT NULL)').run();
+      const today = new Date().toISOString();   // a name hidden now comes back when one of its games is recorded after this moment
+      const st = keys.map(function (k) { return body.hide === false ? env.DB.prepare('DELETE FROM registry_guest_hide WHERE name_key = ?').bind(k) : env.DB.prepare('INSERT INTO registry_guest_hide (name_key, hidden_at) VALUES (?, ?) ON CONFLICT(name_key) DO UPDATE SET hidden_at = excluded.hidden_at').bind(k, today); });
+      await env.DB.batch(st);
+      return json({ ok: true, count: keys.length });
     }
 
     if (action === 'registerAll') {

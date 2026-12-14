@@ -1,6 +1,7 @@
 import { ensureHostTables, ipKey, addEvent, countEvents } from '../_hostauth.js';
 import { json } from '../_auth.js';
 import { loadRules } from '../_rulesets.js';
+import { SESSION_WORD, validSession } from '../_adminsession.js';
 
 // Every /api request that carries the admin password (Authorization: Bearer ...) passes here first.
 // A wrong password is counted per address; after 10 wrong tries in 15 minutes that address gets "too many tries"
@@ -13,6 +14,12 @@ export async function onRequest({ request, env, next }) {
   const auth = request.headers.get('Authorization') || '';
   const given = auth.replace(/^Bearer\s+/i, '');
   if (!/^Bearer\s+/i.test(auth) || !given) return next();
+  // signed-in admin session (one login for all admin pages): swap the session word for the real password
+  if (given === SESSION_WORD) {
+    if (!(await validSession(request, env))) return json({ error: 'Your admin session has ended. Sign in again.' }, 401);
+    const h = new Headers(request.headers); h.set('Authorization', 'Bearer ' + env.ADMIN_PASSWORD);
+    return next(new Request(request, { headers: h }));
+  }
   let k = '';
   try {
     k = await ipKey(request);

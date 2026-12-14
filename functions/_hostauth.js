@@ -86,7 +86,12 @@ export function readCookie(request) {
 }
 export function respond(body, status, cookie) {
   const h = new Headers({ 'Content-Type': 'application/json', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-  if (cookie) h.append('Set-Cookie', cookie);
+  if (cookie) {
+    h.append('Set-Cookie', cookie);
+    // a marker the pages can read (only to show the host links in the menu; it grants nothing)
+    const m = /^tbt_host=([^;]*);.*Max-Age=(\d+)/.exec(cookie);
+    if (m) h.append('Set-Cookie', 'tbt_host_on=' + (m[1] ? '1' : '') + '; Path=/; Max-Age=' + (m[1] ? m[2] : 0) + '; Secure; SameSite=Strict');
+  }
   return new Response(JSON.stringify(body), { status: status || 200, headers: h });
 }
 export function noStore(body, status) { return respond(body, status); }
