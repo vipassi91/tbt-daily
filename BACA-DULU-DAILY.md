@@ -2097,3 +2097,12 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 **Database:** satu tabel baru, `registry_guest_hide`, dibuat otomatis. Tidak perlu migrasi manual.
 **Berkas baru:** `functions/_adminsession.js`, `functions/api/admin/tables-open.js`, `assets/og/home-1.jpg`, `assets/og/events-1.jpg`, `assets/og/leaderboard-1.jpg`, `assets/og/quiz-1.jpg`.
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `404.html`, `claim.html`, `daftar.html`, `masuk.html`, `meja.html`, `scoreboard.html`, `tournament.html`, `admin-daily.html`, `admin-pemain.html`, `admin-events.html`, `admin-home.html`, `admin-ruleset.html`, `assets/js/i18n-id.js`, `functions/_hostauth.js`, `functions/_players.js`, `functions/_tables.js`, `functions/api/_middleware.js`, `functions/api/admin/login.js`, `functions/api/admin/players.js`, `functions/api/tables/[code].js`, `functions/events/[[path]].js`, dan catatan ini.
+
+## Update terbaru (v102): gambar link preview diperbaiki
+
+- Gambar preview link (WhatsApp, Instagram, Facebook) dibuat ulang dengan logo, judul dan keterangan di tengah. Di WA desktop yang menampilkan kotak kecil, tulisan seperti "Main bareng di Surabaya" sekarang terlihat utuh. Maskot ada di kiri dan kanan, hanya tampil di preview besar.
+- Nama file baru: `assets/og/home-2.jpg`, `events-2.jpg`, `leaderboard-2.jpg`, `quiz-2.jpg`, supaya WA mengambil gambar baru. Link yang pernah dikirim sebelumnya mungkin masih menampilkan gambar lama untuk sementara.
+- File lama `assets/og/*-1.jpg` tidak dipakai lagi dan boleh dihapus.
+
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `functions/events/[[path]].js`, dan catatan ini.
+**Berkas baru:** 4 gambar di `assets/og/`.
