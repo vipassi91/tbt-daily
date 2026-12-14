@@ -208,5 +208,10 @@
   R.unshift([/^(?=.* · )(.+)$/, function (all) { var ch = false, out = all.split(' · ').map(function (p) { var t = part(p); if (t !== null && t !== p) ch = true; return t === null ? p : t; }); return ch ? out.join(' · ') : all; }]);
   R.push([new RegExp('^[\\d\\s,:.–-]*(\\b(' + MW + ')\\b[\\d\\s,:.–-]*)+$'), function (all) { return mon(all); }]);
   R.push([/^(.+) · Not started$/, function (m, a) { return mon(a) + ' · Belum mulai'; }]);
+  // v101: the footer and the links in the header
+  X['The mahjong community in Surabaya. Beginner classes, weekly open play and tournaments.'] = 'Komunitas mahjong di Surabaya. Kelas pemula, mabar tiap minggu dan turnamen.';
+  X['Play'] = 'Main'; X['Contact'] = 'Hubungi'; X['Partnerships'] = 'Kerja sama'; X['Report a problem'] = 'Laporkan masalah';
+  X['Where we play'] = 'Lokasi'; X['Around Surabaya. The venue is on each event.'] = 'Berpindah-pindah di Surabaya. Tempatnya ada di tiap event.';
+  X['See upcoming events \u203a'] = 'Lihat event mendatang \u203a'; X['Main'] = 'Menu utama';
   if (window.TBTI18N) TBTI18N.add({ exact: X, re: R });
 })();
