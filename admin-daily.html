@@ -59,6 +59,11 @@ main{padding:24px 0 72px}
 .btn{display:inline-block;border-radius:16px;padding:8px 16px;line-height:20px;border:1px solid var(--line);background:transparent;font-weight:500;text-decoration:none;color:var(--text);font-size:14px}
 .btn:hover{border-color:var(--muted)}
 .btn.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:500}
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.ptab{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}.ptab span{font-size:12px;color:var(--muted);margin-left:2px}.ptab[aria-selected="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}.ptab[aria-selected="true"] span{color:inherit;opacity:.8}
+.chk{display:flex;justify-content:space-between;align-items:center;gap:12px}.btn.danger{color:var(--red);border-color:var(--red)}.btn:disabled{opacity:.5}
+.ckg{border:1px solid var(--line);border-radius:16px;background:var(--surface,#fff);margin-bottom:12px;overflow:hidden}.ckgh{padding:10px 14px;border-bottom:1px solid var(--line);font-weight:700;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.ckgh a{color:var(--text)}.ckrow{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 14px;border-top:1px solid var(--line)}.ckgh+.ckrow{border-top:0}.ckm{min-width:0}.cks{font-size:13px;color:var(--muted);font-weight:500}.ckb{display:flex;gap:6px;flex:none}
+@media(max-width:520px){.ckrow{flex-direction:column;align-items:stretch}.ckb .btn{flex:1;text-align:center}}
+.ckper{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 14px}.ckchip{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;cursor:pointer}.ckchip[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}
 .btn.sm{padding:6px 12px;font-size:13px}
 .dayrow{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:10px}
 .dayrow:hover strong{color:var(--accent)}
@@ -232,7 +237,12 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
 var authed=false,days=[],day=null,names=[],loginError='';
+var ck=null;   // the tables to check: {days, open, unused, busy}
+var stab=(function(){try{return sessionStorage.getItem('tbt-stab')||'sessions';}catch(e){return 'sessions';}})();   // the tab: all sessions, or the tables to check
+function sTabs(){var n=ck&&!ck.busy?ck.open.length+ck.unused.length:'';return '<div class="ptabs" role="tablist"><button class="ptab" role="tab" aria-selected="'+(stab==='sessions')+'" onclick="setSTab(\'sessions\')">Sessions <span>'+days.length+'</span></button><button class="ptab" role="tab" aria-selected="'+(stab==='check')+'" onclick="setSTab(\'check\')">Tables to check'+(n!==''?' <span>'+n+'</span>':'')+'</button></div>';}
+function setSTab(t){stab=t;try{sessionStorage.setItem('tbt-stab',t);}catch(e){}if(t==='check'&&!ck){openCheck(30);return;}render();window.scrollTo(0,0);}
 var nd={label:'',date:''};
 var renaming=false,rnBusy=false,rnValue='';
 var nt={label:'',p:['','','','']};
@@ -300,22 +310,84 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" aria-current="page">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():viewDays())+'</main>';
+  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" aria-current="page">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():sTabs()+(stab==='check'?viewCheck():viewDays()))+'</main>';
 }
 function doLogin(){
   password=document.getElementById('pw').value;
   checkLogin().then(function(ok){
     if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}
-    sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
+    if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
     return Promise.all([loadDays(),loadNames()]).then(render);
   });
 }
-function logout(){sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;day=null;render();}
+function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;day=null;render();}
 
 function viewDays(){
   return '<div class="card"><h3 style="margin-bottom:12px">New session</h3><div class="frow"><div class="field"><label>Session name</label><input id="ndl" placeholder="Fun Tournament" value="'+esc(nd.label)+'" oninput="nd.label=this.value"></div><div class="field"><label>Date</label><input id="ndd" type="date" value="'+esc(nd.date)+'" oninput="nd.date=this.value"></div></div><button class="btn primary" onclick="createDay()">Create session</button></div>'
     +'<h3 style="margin:22px 0 4px">All sessions</h3>'
     +(days.length?days.map(function(d){return '<div class="dayrow" onclick="openDay(\''+esc(d.id)+'\')"><div><strong>'+esc(d.label)+'</strong><div class="meta">'+esc(fmtDate(d.date))+' \u00b7 '+d.table_count+(d.table_count===1?' table':' tables')+(d.created_by_name?' \u00b7 by '+esc(d.created_by_name):'')+'</div></div><span class="meta">\u203a</span></div>';}).join(''):'<div class="empty">No sessions yet.</div>');
+}
+// ---- tables to check: links that were played but never saved as final, and links nobody used ----
+function openCheck(n){
+  stab='check';ck={days:n,open:[],unused:[],busy:true};render();
+  fetch('/api/admin/tables-open?days='+n,{headers:H()}).then(function(r){return r.json();}).then(function(d){
+    if(!ck)return;ck={days:n,open:d.open||[],unused:d.unused||[],busy:false};render();
+  }).catch(function(){if(ck){ck.busy=false;ck.err='Could not load the tables.';render();}});
+}
+function ago(iso){var ms=Date.now()-Date.parse(iso);if(isNaN(ms))return '';var h=Math.floor(ms/3600000);if(h<1)return 'just now';if(h<24)return h+(h===1?' hour':' hours')+' ago';var d=Math.floor(h/24);return d+(d===1?' day':' days')+' ago';}
+function ckItem(t,kind){
+  var base=location.origin+'/scoreboard.html?';
+  var prog=kind==='open'?(t.events+(t.events===1?' hand':' hands')+(t.progress&&t.progress.done?', finished':', '+['East','South','West','North'][(t.progress&&t.progress.wind)||0]+' round')):'no hands';
+  return '<div class="ckrow"><div class="ckm"><div><strong>'+esc(t.label)+'</strong> <span class="cks">'+esc(modeLabel(t.mode))+(t.tournament?' · tournament':'')+(t.createdBy?' · by '+esc(t.createdBy):'')+'</span></div>'
+    +'<div class="cks">'+(t.players.length?t.players.map(esc).join(', ')+' · ':'')+prog+' · '+esc(ago(t.updatedAt))+'</div></div>'
+    +'<div class="ckb"><a class="btn sm" href="'+base+'code='+t.code+'" target="_blank" title="Host code '+t.code+'">Open</a>'
+    +(kind==='open'?'<button class="btn sm primary" onclick="ckLock(\''+t.code+'\')"'+(ck.busy?' disabled':'')+'>Save as final</button>':'<button class="btn sm danger" onclick="ckDelete([\''+t.code+'\'])"'+(ck.busy?' disabled':'')+'>Delete</button>')+'</div></div>';
+}
+// the tables of one list, grouped by session (newest first)
+function ckGroups(list,kind){
+  var g=[],at={};list.forEach(function(t){if(at[t.dayId]==null){at[t.dayId]=g.length;g.push({id:t.dayId,label:t.dayLabel,date:t.date,items:[]});}g[at[t.dayId]].items.push(t);});
+  return g.map(function(x){
+    var fin=kind==='open'?x.items.filter(function(t){return t.progress&&t.progress.done;}).map(function(t){return t.code;}):x.items.map(function(t){return t.code;});
+    var all=fin.length>1?(kind==='open'?'<button class="btn sm primary" onclick="ckLockMany(\''+fin.join(',')+'\')"'+(ck.busy?' disabled':'')+'>Save all '+fin.length+' finished</button>':'<button class="btn sm danger" onclick="ckDelete(\''+fin.join(',')+'\'.split(\',\'))"'+(ck.busy?' disabled':'')+'>Delete all '+fin.length+'</button>'):'';
+    return '<div class="ckg"><div class="ckgh"><div><a href="#" onclick="openDay(\''+esc(x.id)+'\');return false;">'+esc(x.label)+'</a> <span class="cks">'+esc(fmtDate(x.date))+' · '+x.items.length+(x.items.length===1?' table':' tables')+'</span></div>'+all+'</div>'+x.items.map(function(t){return ckItem(t,kind);}).join('')+'</div>';}).join('');
+}
+function viewCheck(){
+  if(!ck){setTimeout(function(){openCheck(30);},0);return '<div class="empty">Loading\u2026</div>';}
+  var c=ck,per=[[7,'Last 7 days'],[30,'Last 30 days'],[90,'Last 90 days'],[0,'All']];
+  var h='<p class="meta" style="margin:0 0 4px">Tables never saved as final, and table links nobody used.</p>'
+    +'<div class="ckper">'+per.map(function(p){return '<button class="ckchip" aria-pressed="'+(c.days===p[0])+'" onclick="openCheck('+p[0]+')">'+p[1]+'</button>';}).join('')+'</div>';
+  if(c.busy&&!c.open.length&&!c.unused.length)return h+'<div class="empty">Loading…</div>';
+  if(c.err)return h+'<div class="empty">'+esc(c.err)+'</div>';
+  h+='<h3 style="margin:18px 0 4px">Not saved as final ('+c.open.length+')</h3><div class="meta" style="margin-bottom:10px">Hands were recorded, but nobody tapped the final save. Open the table to check it, or save it as final here: then it is locked and nobody can edit it unless you unlock it.</div>'
+    +(c.open.length?ckGroups(c.open,'open'):'<div class="empty">None. Every played table was saved.</div>');
+  h+='<h3 style="margin:22px 0 4px">Never used ('+c.unused.length+')</h3><div class="meta" style="margin-bottom:10px">Table links with no hand recorded. Delete the ones nobody needs; tables of a session that has not started yet can stay.</div>'
+    +(c.unused.length>1&&c.unused.some(function(t){return t.dayId!==c.unused[0].dayId;})?'<button class="btn sm danger" style="margin-bottom:10px" onclick="ckDelete(ck.unused.map(function(t){return t.code;}))"'+(c.busy?' disabled':'')+'>Delete all '+c.unused.length+' unused tables</button>':'')
+    +(c.unused.length?ckGroups(c.unused,'unused'):'<div class="empty">None.</div>');
+  return h;
+}
+function ckLock(code){
+  if(!confirm('Save this table as final? It is locked: the host can no longer edit it, unless you unlock it.'))return;
+  ck.busy=true;render();
+  fetch('/api/lock/'+encodeURIComponent(code),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){return r.json().then(function(b){return {ok:r.ok,b:b};});}).then(function(x){
+    if(!x.ok)alert(x.b.error==='conflict'?'The table changed in the meantime. Try again.':(x.b.error||'Could not save the table.'));
+    else toast('Saved as final');
+    openCheck(ck.days);
+  }).catch(function(){alert('Connection failed, please try again');openCheck(ck.days);});
+}
+// several finished tables of one session saved as final in one go
+function ckLockMany(list){
+  var codes=String(list).split(',').filter(Boolean);if(!codes.length)return;
+  if(!confirm('Save these '+codes.length+' finished tables as final? They are locked: the hosts can no longer edit them, unless you unlock them.'))return;
+  ck.busy=true;render();var k=0,bad=0;
+  (function next(){var c=codes[k++];if(!c){toast(bad?(codes.length-bad)+' saved, '+bad+' could not be saved':codes.length+' tables saved as final');openCheck(ck.days);return;}
+    fetch('/api/lock/'+encodeURIComponent(c),{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).then(function(r){if(!r.ok)bad++;next();},function(){bad++;next();});})();
+}
+function ckDelete(codes){
+  if(!codes.length)return;
+  if(!confirm(codes.length===1?'Delete this unused table? Its links stop working.':'Delete these '+codes.length+' unused tables? Their links stop working.'))return;
+  ck.busy=true;render();
+  var k=0;(function next(){var c=codes[k++];if(!c){toast(codes.length===1?'Table deleted':codes.length+' tables deleted');loadDays();openCheck(ck.days);return;}
+    fetch('/api/tables/'+encodeURIComponent(c),{method:'DELETE',headers:H()}).then(next,next);})();
 }
 function createDay(){
   if(!nd.label.trim()||!nd.date){alert('A session name and a date are required');return;}
@@ -507,5 +579,6 @@ function modeKey(e){if(e.key==='Escape')closeMode();}
   });
 })();
 </script>
+<script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>

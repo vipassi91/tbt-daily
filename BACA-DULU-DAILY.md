@@ -2058,3 +2058,42 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 **Database:** dua tabel baru, `tournaments` dan `tour_tables`, dibuat otomatis saat pertama dipakai. Tidak perlu menjalankan migrasi manual.
 **Berkas baru:** `tournament.html`, `meja.html`, `assets/js/tour.js`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, `functions/api/screen/[token].js`, `functions/api/meja/[id].js`, `functions/api/meja/index.js`.
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `daftar.html`, `masuk.html`, `claim.html`, `404.html`, `admin-events.html`, `scoreboard.html`, `assets/js/i18n.js`, `assets/js/i18n-id.js`, `assets/js/rules.js` (+ `functions/_rules.js`), `functions/_tables.js`, `functions/api/tables/[code].js`, `functions/events/[[path]].js`, `_headers`, dan catatan ini.
+
+## Update terbaru (v100): layar TV dengan logo sponsor, meja live dan klasemen terpisah, perbaikan tournament helper
+
+**Layar TV (tournament helper):**
+- **Logo sponsor:** kartu baru *Sponsor logos* di tab Setup. Sampai 8 logo, masing-masing di kiri atau kanan, bisa diurutkan dan dihapus. Logo diperkecil otomatis (PNG transparan paling bagus) dan tampil di bagian atas semua layar TV: kiri dan kanan logo, judul di tengah.
+- **Live tables** dan **Standings** sekarang dua tampilan terpisah. Klasemen dibuat muat satu layar horizontal tanpa scroll (2 kolom sampai 32 pemain, 3 sampai 72, 4 kalau lebih), dengan penanda Diamond, Ruby, Jade, Pearl untuk peringkat 1 sampai 4. Selama round berjalan klasemen ikut skor dari scoreboard ("R2 in play"); sebelum round dimulai tampil "After Round 1".
+- Setelah round ditutup, TV otomatis pindah ke **tempat duduk round berikutnya**, dengan asal setiap pemain ("from T2 東", "stays", "seat change", "new") dan panggilan "One call for the room" kalau dipakai. Kalau belum ada round berikutnya, TV pindah ke klasemen. Lebih dari 6 meja tampil 4 kolom.
+
+**Tournament helper:**
+- **Finish round** mengambil skor terbaru dari semua scoreboard dulu, baru menutup round.
+- Link **"‹ Back to the event"** di header (ke halaman booking event).
+- Tampilan HP dirapikan: header lebih ringkas (tombol New tournament sekarang hanya di tab Setup), jarak kartu Scoreboards, kartu TV lebih pendek, tombol TV mengikuti round yang dibuka, nama di klasemen tidak terpotong, dan tombol Close tidak menimpa judul.
+
+**Scoreboard:**
+- Keterangan bagian turnamen dan pesan "This part is finished. Please move tables" sekarang terbaca di dark mode.
+
+**Database:** dua kolom baru di tabel `tournaments` (`sponsors`, `sponsors_at`), ditambahkan otomatis. Tidak perlu migrasi manual.
+**Berkas yang berubah:** `tournament.html`, `scoreboard.html`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, `functions/api/screen/[token].js`, dan catatan ini.
+
+## Update terbaru (v101): admin sekali login, Tables to check, tab admin, Riichi, header dan footer baru, link preview baru
+
+**Admin:**
+- **Sekali login untuk semua halaman admin.** Setelah login, sesi admin tersimpan di browser selama 7 hari (cookie aman yang tidak bisa dibaca script). Sessions, Players, Events, Homepage, Rulesets dan Tournament helper terbuka tanpa password lagi, juga di tab baru atau dari bookmark. Password asli tidak lagi disimpan di halaman. Sign out di halaman mana pun mengakhiri sesi di browser itu.
+- **Rulesets** masuk menu admin di semua halaman admin, dan halaman Ruleset punya menu yang sama. Di HP tombol halaman yang sedang dibuka otomatis terlihat.
+- **Sessions** punya dua tab. Tab baru **Tables to check** berisi meja yang belum disimpan sebagai final dan link meja yang tidak terpakai, dikelompokkan per sesi, dengan tombol "Save all finished" dan "Delete all".
+- **Players** dibagi jadi tab: Registered, Guests, Sign-ups, Hosts, Profile logins, Tile quiz. Tab Guests punya filter (semua, main sekali, tidak main 90 hari, disembunyikan) dan tombol **Hide** per guest atau untuk yang dipilih. Guest yang disembunyikan muncul lagi otomatis kalau main lagi. "Shadow 1" dari kursi bayangan turnamen tidak lagi muncul sebagai guest.
+
+**Scoreboard (Riichi):**
+- **Kan pemain lain:** Pick Tiles bisa mencatat kan dari pemain lain, sehingga slot dora indicator bertambah (sampai 5).
+- **Share hand** sekarang ada di Riichi: kartu dengan skor (format Indonesia), RON 和 atau TSUMO 自摸, ronde dan honba, han dan fu, daftar yaku dan dora, dan tile-nya.
+
+**Situs publik:**
+- **Footer baru** di semua halaman publik: Instagram dan WhatsApp (0856-9712-1399, dengan pesan otomatis untuk tanya, kerja sama dan laporan masalah), link Event, Leaderboard, Pemain, Tile Quiz, Kode meja, keterangan lokasi yang berpindah-pindah, pilihan bahasa, dan link Admin dan Host.
+- **Header:** di desktop Event, Leaderboard, Pemain dan Tile Quiz tampil langsung. Header tersembunyi saat scroll ke bawah dan muncul lagi saat scroll ke atas. Bagian "Admin dan host" di menu hanya terlihat oleh admin atau host yang sedang login (host yang login sebelum update ini perlu login ulang sekali).
+- **Gambar link preview baru** (WhatsApp, Instagram, Facebook): Homepage, Event, Leaderboard (juga untuk halaman pemain) dan Quiz, di `assets/og/`. Judul dan teks preview halaman Pemain dan Semua pemain dibetulkan. Nomor WA ditambahkan ke data Google. WhatsApp menyimpan preview lama untuk link yang pernah dikirim; link baru langsung memakai gambar baru.
+
+**Database:** satu tabel baru, `registry_guest_hide`, dibuat otomatis. Tidak perlu migrasi manual.
+**Berkas baru:** `functions/_adminsession.js`, `functions/api/admin/tables-open.js`, `assets/og/home-1.jpg`, `assets/og/events-1.jpg`, `assets/og/leaderboard-1.jpg`, `assets/og/quiz-1.jpg`.
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `404.html`, `claim.html`, `daftar.html`, `masuk.html`, `meja.html`, `scoreboard.html`, `tournament.html`, `admin-daily.html`, `admin-pemain.html`, `admin-events.html`, `admin-home.html`, `admin-ruleset.html`, `assets/js/i18n-id.js`, `functions/_hostauth.js`, `functions/_players.js`, `functions/_tables.js`, `functions/api/_middleware.js`, `functions/api/admin/login.js`, `functions/api/admin/players.js`, `functions/api/tables/[code].js`, `functions/events/[[path]].js`, dan catatan ini.

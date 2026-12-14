@@ -793,7 +793,7 @@ function adoptState(st){var keep=uiOf(S);S=fixScore(st);UIK.forEach(function(k){
 function sesFor(i){var ss=S.evs||[];if(!ss.length)return null;return stageAt(i)==='qual'?ss[Math.min(flightAt(i),ss.length-1)]:ss[ss.length-1];}
 function gameW(i){var s=sesFor(i);return s&&s.gw?s.gw:4;}
 function apiUrl(){return (SV.role==='admin'?'/api/admin/tournament/':'/api/host/tournament/')+encodeURIComponent(EVID);}
-function adminPw(){try{return sessionStorage.getItem('tbt-admin-pw')||'';}catch(e){return '';}}
+function adminPw(){try{return sessionStorage.getItem('tbt-admin-pw')||(/(?:^|; )tbt_admin_on=1/.test(document.cookie)?'__session__':'');}catch(e){return '';}}
 function call(method,body,q){
   var h=SV.role==='admin'?{'Authorization':'Bearer '+adminPw(),'Content-Type':'application/json'}:{'Content-Type':'application/json','X-TBT':'host'};
   return fetch(apiUrl()+(q||''),{method:method,headers:h,credentials:'same-origin',body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().catch(function(){return {};}).then(function(j){j._status=r.status;return j;});});

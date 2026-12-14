@@ -2747,6 +2747,8 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   }
   // exposed for the share-hand feature: the exact same computed row (deltas, desc, patterns)
   // already shown in the hand history, so the share card always matches what's on screen.
+  window.isRiiMode=function(){return isRii();};
+  window.riiValue=riiValue;window.riiShown=riiShown;
   window.getHandRow=function(idx){
     var rp=replay(game.events,modeConfig());
     return rp.hands[idx];
@@ -3120,7 +3122,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     function handButtons(x){
       var b='';
       if(canEditHands)b+='<button type="button" class="lnk" data-a="edit" data-v="'+x.i+'">Edit</button><button type="button" class="lnk" data-a="ins" data-v="'+x.i+'">Insert before</button><button type="button" class="lnk" data-a="del" data-v="'+x.i+'">Delete</button>';
-      if(['hu','zimo','double','triple'].indexOf(x.kind)>=0&&!isRii())b+='<button type="button" class="lnk" data-a="shareHand" data-v="'+x.i+'">Share</button>';
+      if(['hu','zimo','double','triple'].indexOf(x.kind)>=0)b+='<button type="button" class="lnk" data-a="shareHand" data-v="'+x.i+'">Share</button>';
       return b?'<div class="hb">'+b+'</div>':'';
     }
     rp.hands.slice().reverse().forEach(function(x){
@@ -4567,7 +4569,9 @@ window.ppSumHtml = function (o) {
 
   // A hand entered with Pick Tiles carries its tiles (numbers only): put them on the card, the winning tile last
   function prefillTiles(){
-    var tl=S.ev&&S.ev.tiles&&S.ev.tiles[S.winner];if(!tl)return;
+    var tl=S.ev&&S.ev.tiles&&S.ev.tiles[S.winner];
+    if(!tl&&S.ev&&S.ev.patterns&&S.ev.patterns[S.winner]&&S.ev.patterns[S.winner].tiles)tl=S.ev.patterns[S.winner].tiles;   // Riichi: the tiles are kept with the yaku
+    if(!tl)return;
     var main=[];
     (tl.m||[]).forEach(function(m){if(m[0]==='c'){main.push(m[1],m[1]+1,m[1]+2);}else{for(var k=0;k<(m[0]==='k'?4:3);k++)main.push(m[1]);}});
     var hand=(tl.h||[]).slice().sort(function(a,b){return a-b;}),wi=hand.indexOf(tl.w);
@@ -4605,7 +4609,7 @@ window.ppSumHtml = function (o) {
   $('shareWinnerChips').addEventListener('click',function(e){
     var b=e.target.closest('[data-w]');if(!b)return;
     S.winner=+b.dataset.w;
-    if(S.ev&&S.ev.tiles){S.tiles=[];S.tileRows=[];S.tileMark=[];S.row=2;prefillTiles();renderToggles();renderPicker();}
+    if(S.ev&&(S.ev.tiles||S.ev.patterns)){S.tiles=[];S.tileRows=[];S.tileMark=[];S.row=2;prefillTiles();renderToggles();renderPicker();}
     $('shareWinnerChips').querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false');});
     drawCard();
   });
@@ -4869,7 +4873,9 @@ window.ppSumHtml = function (o) {
     var hp=(ev.pts&&ev.pts[w]!=null)?ev.pts[w]:0;
     var row=null;
     try{row=window.getHandRow?window.getHandRow(S.idx):null;}catch(e){}
-    var score=row?row.deltas[w]:null;
+    var RII=!!(window.isRiiMode&&window.isRiiMode());
+    var DL=row?(RII&&window.riiShown?window.riiShown(row):row.deltas):null;   // Riichi: the change as seen on the board (riichi sticks put down are counted back)
+    var score=row?DL[w]:null;
     var ROUNDS=window.ROUNDS;
     var rd=(row&&ROUNDS&&ROUNDS[row.wind])?ROUNDS[row.wind]:null;
 
@@ -4886,7 +4892,7 @@ window.ppSumHtml = function (o) {
     // ---- header: title + date top-left, Hand #N . Round top-right (each can be switched off) ----
     var cornerBits=[];
     if(row!=null)cornerBits.push('Hand '+(row.i+1));
-    if(rd)cornerBits.push(rd.en+' Round');
+    if(rd)cornerBits.push(RII&&row?rd.en+' '+((row.round||0)%4+1)+(row.honba?'  \u00b7  '+row.honba+' honba':''):rd.en+' Round');
     var rightW=0;
     if(tog.handround&&cornerBits.length){
       var ctext=cornerBits.join('  \u00b7  ');
@@ -4951,7 +4957,7 @@ window.ppSumHtml = function (o) {
     // the list may not run below this line: bottom keeps clear of the anchored block, centre/top leave room for the block under it
     var contentLimit=(pos==='bottom')?Math.min(tileTopBottom,footTop)-24:(footTop-24-blockH-24-(pos==='top'?1.5*BD_ROW_H:0));
     var lineUsed=BD_ROW_H,listBottom=POINTS_Y,lastBase=POINTS_Y;
-    var nBD=row?[0,1,2,3].filter(function(pi){return pi!==w&&row.deltas[pi];}).length:0;
+    var nBD=row?[0,1,2,3].filter(function(pi){return pi!==w&&DL[pi];}).length:0;
     var POINTS_Y=BREAKDOWN_Y+BD_ROW_H*BD_MAX_ROWS+24*K;   // fixed slot: always reserves 3 breakdown rows, so this block never moves between hu and zi mo
 
     // ---- seat-wind hanzi + name ----
@@ -4970,9 +4976,9 @@ window.ppSumHtml = function (o) {
 
     // ---- Hu / Zi Mo + "from Player X" ----
     if(tog.conditions){
-      var label=(kind==='zimo')?'ZI MO':'HU';
+      var label=(kind==='zimo')?(RII?'TSUMO':'ZI MO'):(RII?'RON':'HU');
       var fromText='Self-drawn';
-      var condH=(kind==='zimo')?'\u81EA\u6478':'\u80E1';   // 自摸 / 胡
+      var condH=(kind==='zimo')?'\u81EA\u6478':(RII?'\u548C':'\u80E1');   // 自摸 / 胡 (Riichi: 和 for ron)
       ctx.font='400 '+fs(34)+'px '+KAI;
       var hw=ctx.measureText(condH).width,hgap=12*K;
       ctx.font='800 '+fs(28)+'px '+INTER;
@@ -5000,7 +5006,7 @@ window.ppSumHtml = function (o) {
 
     // ---- big score, with a soft colour glow behind it ----
     if(tog.score&&score!=null){
-      var stxt=(score>0?'+':score<0?'\u2212':'')+Math.abs(score);
+      var stxt=(score>0?'+':score<0?'\u2212':'')+(RII?Math.abs(score).toLocaleString('id-ID'):Math.abs(score));   // Riichi points with a thousands dot, as on the board
       ctx.font='900 '+SCORE_SIZE+'px '+PLAY;
       var stw=ctx.measureText(stxt).width;
       var gcx=leftX+stw/2,gcy=SCORE_Y+SCORE_SIZE*0.55;
@@ -5017,7 +5023,7 @@ window.ppSumHtml = function (o) {
     // each with their own seat-wind hanzi, smaller than the headline score ----
     if(tog.score&&row){
       var affected=[];
-      for(var pi=0;pi<4;pi++){if(pi!==w&&row.deltas[pi])affected.push(pi);}
+      for(var pi=0;pi<4;pi++){if(pi!==w&&DL[pi])affected.push(pi);}
       // order by seat wind: East, South, West, North (relative to this hand's dealer)
       if(row.dealer!=null&&window.seatWindIdx)affected.sort(function(a,b){return window.seatWindIdx(a,row)-window.seatWindIdx(b,row);});
       affected.forEach(function(pi,ri){
@@ -5030,8 +5036,8 @@ window.ppSumHtml = function (o) {
           ctx.fillText(seatH2,bx2,gy);
           bx2+=ctx.measureText(seatH2).width+12;
         }
-        var nm=gname2(pi),v=row.deltas[pi];
-        var vtxt=(v>0?'+':v<0?'\u2212':'')+Math.abs(v);
+        var nm=gname2(pi),v=DL[pi];
+        var vtxt=(v>0?'+':v<0?'\u2212':'')+(RII?Math.abs(v).toLocaleString('id-ID'):Math.abs(v));
         ctx.font='600 '+fs(27)+'px '+INTER;ctx.fillStyle=muted;
         ctx.fillText(nm,bx2,gy);
         var nw=ctx.measureText(nm).width;
@@ -5042,6 +5048,12 @@ window.ppSumHtml = function (o) {
 
     // ---- "N points" title (largest of the three label sizes) + pattern list, no box ----
     var pk=(ev.patterns&&ev.patterns[w])?ev.patterns[w]:null;
+    // Riichi: the yaku with their han, then the dora as their own lines ("Dora 2, Ura 1, Aka 1" from the yaku picker)
+    if(RII&&pk&&pk.counted){
+      var dl2=[];String(pk.dora||'').split(', ').forEach(function(x){var m=/^(Dora|Ura|Aka) (\d+)$/.exec(x);if(m)dl2.push({label:m[1]==='Dora'?'Dora':m[1]+' dora',p:+m[2]});});
+      pk={counted:pk.counted.concat(dl2),tiles:pk.tiles};
+    }
+    var pval=function(p){return RII?(typeof p==='number'?'+'+p+' han':String(p)):'+'+p;};
     var showTitle=!!tog.points;
     var showList=!!(tog.patterns&&pk&&pk.counted&&pk.counted.length);
     var cy=POINTS_Y;
@@ -5057,7 +5069,7 @@ window.ppSumHtml = function (o) {
       lineUsed=lineH;
       if(showTitle){
         ctx.font='800 '+fs(40)+'px '+INTER;ctx.fillStyle=ink;
-        ctx.fillText(hp+' point'+(hp===1?'':'s'),leftX,ty+32*K);
+        ctx.fillText(RII&&window.riiValue?window.riiValue(ev.hf):hp+' point'+(hp===1?'':'s'),leftX,ty+32*K);
         lastBase=ty+32*K;listBottom=lastBase+8*K;
         ty+=(56+10)*K;
       }
@@ -5069,7 +5081,7 @@ window.ppSumHtml = function (o) {
         function listFits(px){
           return pk.counted.every(function(it){
             ctx.font='600 '+px+'px '+INTER;var lw=ctx.measureText(patName(it.label)).width;
-            ctx.font='800 '+px+'px '+INTER;var pw=ctx.measureText('+'+it.p).width;
+            ctx.font='800 '+px+'px '+INTER;var pw=ctx.measureText(pval(it.p)).width;
             return lw+16+pw<=colW;
           });
         }
@@ -5077,7 +5089,7 @@ window.ppSumHtml = function (o) {
         pk.counted.forEach(function(it,i){
           var col=twoCol?Math.floor(i/perCol):0,rw=twoCol?i%perCol:i;
           var x0=leftX+col*(colW+colGap),yy=ty0+rw*lineH;
-          var ptxt='+'+it.p;
+          var ptxt=pval(it.p);
           ctx.font='800 '+listPx+'px '+INTER;
           var pwid=ctx.measureText(ptxt).width;
           var lbl=clip(patName(it.label),'600 '+listPx+'px '+INTER,colW-16-pwid);   // no-op unless even the smallest size does not fit
@@ -6569,7 +6581,9 @@ function p8IndB() { return M.jind === -2 || (M.jind >= 34 && M.jind <= 37); }
 // a flower of the joker colour held in the hand is a joker: it stands in for a hand tile
 function p8FlJ(id) { return (p8IndR() && !p8Red(id)) || (p8IndB() && p8Red(id)); }
 function p8FJ() { return M && M.ctx.p8 ? M.flowers.filter(p8FlJ).length : 0; }
-function mIndMax() { return Math.min(5, 1 + M.melds.filter(function (m) { return m.type === 'kong'; }).length); }
+// Riichi: one dora indicator, plus one for every kan at the table: the winner's own kans and the kans the other players made (okan)
+function mOwnKans() { return M.melds.filter(function (m) { return m.type === 'kong'; }).length; }
+function mIndMax() { return Math.min(5, 1 + mOwnKans() + (M.ctx && M.ctx.rii ? +M.okan || 0 : 0)); }
 function mNeed() { return 14 - 3 * M.melds.length - p8FJ(); }
 function mCan(t) {
   var u = mUsed(), tk = M.taken;   // tk: the copies the other winners of this hand already hold (the shared winning tile counts once)
@@ -6591,12 +6605,12 @@ function mLabel(m) { if (M && M.ctx.rii) return m.type === 'chi' ? 'Chi' : m.typ
 // what is kept on the hand: only numbers. h concealed tiles, m melds [c|p|k, tile, 1 if concealed], w winning tile, f flowers and seasons 0-7, c win conditions
 function toData() {
   if (M.ctx.p8) return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.winF != null ? null : M.win, wf: M.winF != null ? M.winF : undefined, f: M.flowers.slice().sort(function (a, b) { return a - b; }), j: M.jind == null ? null : M.jind, fj: p8FJ() };
-  if (M.ctx.rii) return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, d: M.dora.slice(), u: M.ura.slice(), a: M.aka };
+  if (M.ctx.rii) return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, d: M.dora.slice(), u: M.ura.slice(), a: M.aka, k: M.okan || undefined };
   return { h: M.hand.slice().sort(function (a, b) { return a - b; }), m: M.melds.map(function (m) { return [m.type === 'chi' ? 'c' : m.type === 'pong' ? 'p' : 'k', m.tile, m.concealed ? 1 : 0]; }), w: M.win, f: M.flowers.slice().sort(function (a, b) { return a - b; }), c: condList().filter(function (c) { return M.cond[c[0]]; }).map(function (c) { return c[0]; }) };
 }
 function fromData(d) {
   var cond = {}; (d.c || []).forEach(function (k) { cond[k] = true; });
-  return { jind: d.j != null ? d.j : null, fj: +d.fj || 0, winF: d.wf != null ? d.wf : null, dora: (d.d || []).slice(), ura: (d.u || []).slice(), aka: +d.a || 0, hand: (d.h || []).slice(), melds: (d.m || []).map(function (a) { return { type: a[0] === 'c' ? 'chi' : a[0] === 'p' ? 'pong' : 'kong', tile: a[1], concealed: a[2] ? true : undefined }; }), win: d.w != null ? d.w : null, flowers: (d.f || []).slice(), cond: cond };
+  return { jind: d.j != null ? d.j : null, fj: +d.fj || 0, winF: d.wf != null ? d.wf : null, dora: (d.d || []).slice(), ura: (d.u || []).slice(), aka: +d.a || 0, okan: Math.max(0, Math.min(4, +d.k || 0)), hand: (d.h || []).slice(), melds: (d.m || []).map(function (a) { return { type: a[0] === 'c' ? 'chi' : a[0] === 'p' ? 'pong' : 'kong', tile: a[1], concealed: a[2] ? true : undefined }; }), win: d.w != null ? d.w : null, flowers: (d.f || []).slice(), cond: cond };
 }
 function scoreCtx() { return { winTile: M.win, winBy: M.ctx.by, seat: M.ctx.seat, prevailing: M.ctx.prev, flowers: M.flowers.slice(), minPoints: M.ctx.min || 1, cond: { last: !!M.cond.last, replacement: !!M.cond.replacement, double: !!M.cond.double, robbing: !!M.cond.robbing, gardenWin: false } }; }
 function pill(cls, txt) { return '<span class="tm-pill ' + cls + '">' + txt + '</span>'; }
@@ -6857,7 +6871,9 @@ function drawWin() {
   var conds = '<div class="tm-seg" role="group" aria-label="Win conditions">' + condList().map(function (c) { return '<button type="button" class="chip" data-tm="cond" data-v="' + c[0] + '" aria-pressed="' + !!M.cond[c[0]] + '">' + c[1] + '</button>'; }).join('') + '</div>';
   if (M.ctx.p8) { M.flowers = M.flowers.filter(function (id) { return M.jind !== 34 + id; }); $t('tmWin').innerHTML = p8WinHtml(tiles); }
   else if (M.ctx.rii) {
+    var room = Math.max(0, 4 - mOwnKans()); if (M.okan > room) M.okan = room;   // four kans at the table at most
     var mx = mIndMax(); if (M.dora.length > mx) M.dora.length = mx; if (M.ura.length > mx) M.ura.length = mx;
+    var okan = '<div class="tm-pl">Kans by the other players</div><div class="tm-seg" role="group" aria-label="Kans the other players made">' + [0, 1, 2, 3, 4].filter(function (n) { return n <= room; }).map(function (n) { return '<button type="button" class="chip" data-tm="okan" data-v="' + n + '" aria-pressed="' + ((+M.okan || 0) === n) + '">' + n + '</button>'; }).join('') + '</div>';
     var tg = indTarget();
     var slots = function (arr, act, key) { var h2 = '<div class="tm-wt" role="group">'; for (var i = 0; i < mx; i++) h2 += i < arr.length ? '<button type="button" class="tm-wb" data-tm="' + act + '" data-v="' + i + '" aria-label="Remove ' + E.tileName(arr[i]) + '">' + T(arr[i]) + '</button>' : '<button type="button" class="tm-slot" data-tm="indTo" data-v="' + key + '" aria-label="Pick ' + (key === 'ura' ? 'an ura dora' : 'a dora') + ' indicator" style="cursor:pointer;background:none' + (tg === key && i === arr.length ? ';border-color:var(--accent);border-style:solid;border-width:2px' : '') + '"></button>'; return h2 + '</div>'; };
     var fives = M.hand.concat([].concat.apply([], M.melds.map(mTiles))).filter(function (t) { return t < 27 && t % 9 === 4; }).length;
@@ -6868,12 +6884,12 @@ function drawWin() {
       pal = '<p class="tm-sub" style="margin:10px 0 6px">Tap the ' + (tg === 'ura' ? 'ura dora' : 'dora') + ' indicator: the tile turned over' + (tg === 'ura' ? ' under the dora indicator' : ' on the dead wall') + '. The dora is the next tile.</p>';
       [['Dots', 0, 9], ['Bamboo', 9, 9], ['Characters', 18, 9], ['Winds and dragons', 27, 7]].forEach(function (g) { pal += '<div class="tm-pr" style="margin-bottom:6px">'; for (var q = 0; q < g[2]; q++) { var tt = g[1] + q; pal += '<button type="button" class="tm-pt" data-tm="indAdd" data-t="' + tt + '" aria-label="' + E.tileName(tt) + '"' + (u2[tt] >= 4 ? ' disabled' : '') + '>' + T(tt) + '</button>'; } pal += '</div>'; });
     }
-    $t('tmWin').innerHTML = '<div class="tm-pl">Winning tile</div>' + tiles
+    $t('tmWin').innerHTML = '<div class="tm-pl">Winning tile</div>' + tiles + okan
       + '<div class="tm-pl">Dora indicators <span style="font-weight:500;color:var(--muted)">(' + M.dora.length + ' of ' + mx + ')</span></div>' + slots(M.dora, 'rmDora', 'dora')
       + (M.ctx.riichi ? '<div class="tm-pl">Ura dora indicators <span style="font-weight:500;color:var(--muted)">(' + M.ura.length + ' of ' + mx + ')</span></div>' + slots(M.ura, 'rmUra', 'ura') : '')
       + pal
       + (M.ctx.akaOn ? '<div class="tm-pl">Red fives in the hand</div><div class="tm-seg" role="group">' + [0, 1, 2, 3].filter(function (n) { return n <= fives; }).map(function (n) { return '<button type="button" class="chip" data-tm="aka" data-v="' + n + '" aria-pressed="' + (M.aka === n) + '">' + n + '</button>'; }).join('') + '</div>' : '')
-      + '<p class="tm-sub" style="margin-top:8px">One indicator, plus one for each kan' + (M.ctx.riichi ? ', and as many ura dora indicators' : '') + '. Tap a picked indicator to remove it.</p>';
+      + '<p class="tm-sub" style="margin-top:8px">One indicator, plus one for each kan at the table: the winner\u2019s own kans and the kans the other players made' + (M.ctx.riichi ? '. As many ura dora indicators' : '') + '. Tap a picked indicator to remove it.</p>';
   } else $t('tmWin').innerHTML = '<div class="tm-pl">Winning tile</div>' + tiles + '<div class="tm-pl">Flowers and seasons held</div>' + flowers + '<div class="tm-pl">Win conditions</div>' + conds;
   if (M.focus) { var f = $t('tmWin').querySelector('[data-tm="' + M.focus[0] + '"][data-v="' + M.focus[1] + '"]'); if (f) f.focus(); M.focus = null; }
 }
@@ -6906,10 +6922,10 @@ function tmReportText(note) {
     L.push('Flowers held: ' + (M.flowers.length ? M.flowers.slice().sort(function (a, b) { return a - b; }).map(function (id) { return FLN[id]; }).join(', ') : 'none'));
     if (M.jset) L.push('Jokers set: ' + M.jset.map(function (t) { return t == null ? '?' : nm(t); }).join(', '));
   }
-  if (c.rii) { L.push('Dora: ' + (M.dora.map(nm).join(', ') || 'none') + (M.ura.length ? ' · Ura: ' + M.ura.map(nm).join(', ') : '')); }
+  if (c.rii) { L.push('Dora: ' + (M.dora.map(nm).join(', ') || 'none') + (M.ura.length ? ' · Ura: ' + M.ura.map(nm).join(', ') : '') + (M.okan ? ' · Kans by the other players: ' + M.okan : '')); }
   L.push('Result: ' + ($t('tmRes').innerText || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 3).join(' · '));
   if (note) L.push('Note: ' + note);
-  L.push('Data: ' + JSON.stringify({ v: 1, mode: c.modeName || '', by: c.by, seat: c.seat, round: c.prev, min: c.min || 0, h: M.hand, m: M.melds.map(function (m) { return [m.type, m.tile, m.concealed ? 1 : 0]; }), w: M.win, wf: M.winF != null ? M.winF : undefined, j: M.jind, f: M.flowers, js: M.jset || undefined, dora: c.rii ? M.dora : undefined, ura: c.rii ? M.ura : undefined }));
+  L.push('Data: ' + JSON.stringify({ v: 1, mode: c.modeName || '', by: c.by, seat: c.seat, round: c.prev, min: c.min || 0, h: M.hand, m: M.melds.map(function (m) { return [m.type, m.tile, m.concealed ? 1 : 0]; }), w: M.win, wf: M.winF != null ? M.winF : undefined, j: M.jind, f: M.flowers, js: M.jset || undefined, dora: c.rii ? M.dora : undefined, ura: c.rii ? M.ura : undefined, okan: c.rii && M.okan ? M.okan : undefined }));
   return L.join('\n');
 }
 function tmReportDraw(open) {
@@ -6925,7 +6941,7 @@ function tmShow() { $t('tileModal').hidden = false; document.addEventListener('k
 // opts: { name, seat 0-3 (from the game), prev 0-3 (from the game), by 'zimo' | 'hu' (from the kind of hand), saved: data kept earlier or null }
 window.openTilePickerModal = function (opts, onUse, onCancel) {
   var st = opts.saved ? fromData(opts.saved) : { hand: [], melds: [], win: null, flowers: [], cond: {} };
-  M = { dora: st.dora || [], ura: st.ura || [], aka: st.aka || 0, hand: st.hand, melds: st.melds, win: st.win, flowers: st.flowers, cond: st.cond, mode: 'hand', ctx: opts, focus: null, onInvalid: opts.onInvalid || null, taken: opts.taken || new Array(34).fill(0), takenF: opts.takenFlowers || [], shared: opts.sharedWin != null ? opts.sharedWin : null };
+  M = { dora: st.dora || [], ura: st.ura || [], aka: st.aka || 0, okan: st.okan || 0, hand: st.hand, melds: st.melds, win: st.win, flowers: st.flowers, cond: st.cond, mode: 'hand', ctx: opts, focus: null, onInvalid: opts.onInvalid || null, taken: opts.taken || new Array(34).fill(0), takenF: opts.takenFlowers || [], shared: opts.sharedWin != null ? opts.sharedWin : null };
   M.flowers = M.flowers.filter(function (id) { return M.takenF.indexOf(id) < 0; });
   tmUse = onUse; tmCancel = onCancel || null; tmReportDraw(false);
   $t('tmUseBtn').textContent = opts.rii ? 'Check yaku' : 'Check patterns';
@@ -6944,6 +6960,7 @@ $t('tmBody').addEventListener('click', function (e) {
   if (a === 'rmDora') { M.dora.splice(+b.dataset.v, 1); if (M.ura.length > M.dora.length) M.ura.length = M.dora.length; tmUpdate(); return; }
   if (a === 'rmUra') { M.ura.splice(+b.dataset.v, 1); tmUpdate(); return; }
   if (a === 'aka') { M.aka = +b.dataset.v; tmUpdate(); return; }
+  if (a === 'okan') { M.okan = +b.dataset.v; tmUpdate(); return; }
   if (a === 'add') { var t = +b.dataset.t; if (!mCan(t)) return; if (M.mode === 'hand') { M.hand.push(t); M.hand.sort(function (x, y) { return x - y; }); } else M.melds.push({ type: M.mode === 'chi' ? 'chi' : M.mode === 'pong' ? 'pong' : 'kong', tile: t, concealed: M.mode === 'concealed' || undefined }); tmUpdate(); }
   else if (a === 'rm') { M.hand.splice(+b.dataset.i, 1); tmUpdate(); }
   else if (a === 'rmMeld') { M.melds.splice(+b.dataset.i, 1); tmUpdate(); }
@@ -6965,7 +6982,7 @@ $t('tmRep').addEventListener('click', function (e) {
   var done = function () { $t('tmRepMsg').textContent = 'Copied. Paste it in a chat to the admin. It is saved on this phone too.'; };
   try { navigator.clipboard.writeText(txt).then(done, function () { $t('tmRepNote').value = txt; $t('tmRepNote').select(); $t('tmRepMsg').textContent = 'Select the text above and copy it.'; }); } catch (err) { $t('tmRepNote').value = txt; }
 });
-$t('tmClear').addEventListener('click', function () { if (!M) return; M.hand = []; M.melds = []; M.win = null; if (M.ctx.p8) { M.jind = null; M.fj = 0; M.flowers = []; } if (M.ctx.rii) { M.dora = []; M.ura = []; M.aka = 0; } tmUpdate(); });
+$t('tmClear').addEventListener('click', function () { if (!M) return; M.hand = []; M.melds = []; M.win = null; if (M.ctx.p8) { M.jind = null; M.fj = 0; M.flowers = []; } if (M.ctx.rii) { M.okan = 0; M.dora = []; M.ura = []; M.aka = 0; } tmUpdate(); });
 $t('tmClose').addEventListener('click', function () { var cb = tmCancel; tmClose(); if (cb) cb(); });
 $t('tmCancelBtn').addEventListener('click', function () { var cb = tmCancel; tmClose(); if (cb) cb(); });
 $t('tileModal').addEventListener('click', function (e) { if (e.target === $t('tileModal')) { var cb = tmCancel; tmClose(); if (cb) cb(); } });

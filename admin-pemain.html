@@ -97,6 +97,8 @@ main{padding:24px 0 72px}
 .prow a,.meta a{color:var(--accent)}
 @media (max-width:520px){.form{grid-template-columns:1fr}}
 
+.ptabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.ptab{border:1px solid var(--line);background:transparent;color:var(--text);border-radius:999px;padding:8px 14px;font:inherit;font-size:14px;font-weight:500;cursor:pointer}.ptab span{font-size:12px;color:var(--muted);margin-left:2px}.ptab[aria-selected="true"],.ptab[aria-pressed="true"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent)}.ptab[aria-selected="true"] span,.ptab[aria-pressed="true"] span{color:inherit;opacity:.8}.ptab.sm{padding:6px 12px;font-size:13px}
+.gfil{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .pickbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 8px}
 .pk{width:20px;height:20px;margin:0 10px 0 0;vertical-align:middle;accent-color:var(--accent)}
 .btn:disabled{opacity:.4;cursor:default}
@@ -242,7 +244,10 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
 
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
 var authed=false,data=null,loginError='',q='',form=null,linkFor=null,picked={},splitFor=null;
+// the page is split into tabs (kept for the browser tab), and the guest list has its own filter
+var ptab=(function(){try{return sessionStorage.getItem('tbt-ptab')||'registered';}catch(e){return 'registered';}})(),gf='all';
 
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function H(){return {'Authorization':'Bearer '+password,'Content-Type':'application/json'};}
@@ -394,17 +399,21 @@ function seatPanel(seats){
   });
   return h+'</div>';
 }
+// the guests the filter shows: hidden ones only under Hidden; "1 game" and "Not seen for 90 days" help clean the list
+function oldDate(){var d=new Date(Date.now()-90*86400000+7*3600000);return d.toISOString().slice(0,10);}
+function guestFilter(g){if(gf==='hidden')return !!g.hidden;if(g.hidden)return false;if(gf==='one')return g.games===1;if(gf==='old')return (g.last||'')<oldDate();return true;}
+function guestList(){var needle=q.trim().toLowerCase();return data.guests.filter(function(g){return guestFilter(g)&&matches(needle,[g.name,g.key]);});}
+function guestCounts(){var c={all:0,one:0,old:0,hidden:0},od=oldDate();data.guests.forEach(function(g){if(g.hidden){c.hidden++;return;}c.all++;if(g.games===1)c.one++;if((g.last||'')<od)c.old++;});return c;}
 function viewGuests(){
-  var needle=q.trim().toLowerCase();
-  var list=data.guests.filter(function(g){return matches(needle,[g.name,g.key]);});
+  var list=guestList();
   if(!data.guests.length)return '<div class="empty">No guests. Every name is registered.</div>';
-  if(!list.length)return '<div class="empty">No matching guests.</div>';
+  if(!list.length)return '<div class="empty">'+(gf==='hidden'?'No hidden guests.':'No matching guests.')+'</div>';
   return list.map(function(g){
     var hasSeats=g.seats&&g.seats.length;
     var sims=g.similar.map(function(s){return '<div class="meta">Similar to &quot;'+esc(s.nickname)+'&quot; ('+esc(s.reason)+') <button class="lnk" data-a="simlink" data-id="'+esc(s.id)+'" data-name="'+esc(g.name)+'">link to '+esc(s.nickname)+'</button></div>';}).join('');
     var tags='<span class="tag">guest</span>'+(g.two?'<span class="tag">two names?</span>':'')+(g.mapped?'<span class="tag">set per game</span>':'');
-    var btns=(g.mapped?'':'<button class="btn sm primary" data-a="reg" data-k="'+esc(g.key)+'">Register</button><button class="btn sm" data-a="linkopen" data-k="'+esc(g.key)+'">Link to...</button>')+(hasSeats?'<button class="btn sm" data-a="splitopen" data-k="'+esc(g.key)+'">Split by game</button>':'');
-    var row='<div class="prow"><div style="min-width:0">'+((g.two||g.mapped)?'':'<input type="checkbox" class="pk" data-a="pick" data-k="'+esc(g.key)+'" aria-label="Select '+esc(g.name)+'"'+(picked[g.key]?' checked':'')+'>')+'<span class="pname">'+esc(g.name)+'</span>'+tags
+    var btns=g.hidden?'<button class="btn sm" data-a="gunhide" data-k="'+esc(g.key)+'">Show again</button>':(g.mapped?'':'<button class="btn sm primary" data-a="reg" data-k="'+esc(g.key)+'">Register</button><button class="btn sm" data-a="linkopen" data-k="'+esc(g.key)+'">Link to...</button>')+(hasSeats?'<button class="btn sm" data-a="splitopen" data-k="'+esc(g.key)+'">Split by game</button>':'')+'<button class="btn sm" data-a="ghide" data-k="'+esc(g.key)+'">Hide</button>';
+    var row='<div class="prow"><div style="min-width:0">'+((g.two||g.mapped||g.hidden)?'':'<input type="checkbox" class="pk" data-a="pick" data-k="'+esc(g.key)+'" aria-label="Select '+esc(g.name)+'"'+(picked[g.key]?' checked':'')+'>')+'<span class="pname">'+esc(g.name)+'</span>'+tags
       +'<div class="meta">'+g.games+(g.games===1?' game':' games')+' &middot; last '+fmtDate(g.last)+(g.two?' &middot; double name, stays a guest':'')+(g.mapped?' &middot; the name is registered, but this game is set manually':'')+'</div>'+sims+'</div>'
       +'<div class="acts">'+btns+'</div></div>';
     if(form&&form.mode==='register'&&form.key===g.key)row+=viewForm();
@@ -548,11 +557,33 @@ function pickedKeys(){
   return Object.keys(picked).filter(function(k){var g=guest(k);return picked[k]&&g&&!g.two&&!g.mapped;});
 }
 function updatePick(){
-  var n=pickedKeys().length,btn=document.getElementById('pickGo');
+  var n=pickedKeys().length,btn=document.getElementById('pickGo'),hb=document.getElementById('hideGo');
   if(btn){btn.textContent='Register the selected ('+n+')';btn.disabled=!n;}
+  if(hb){hb.textContent='Hide the selected ('+n+')';hb.disabled=!n;}
 }
 function pickBar(){
-  return '<div class="pickbar"><button class="btn sm" data-a="pickall">Select all shown</button><button class="btn sm" data-a="pickclear">Clear</button><button class="btn sm primary" id="pickGo" data-a="pickgo" disabled>Register the selected (0)</button></div><p class="note" style="margin-top:0">Names left unticked stay guests and stay off the leaderboard. Double names cannot be ticked.</p>';
+  if(gf==='hidden')return '<p class="note" style="margin-top:0">Hidden guests are only out of this list: their games and scores stay as they are. A hidden name comes back by itself when it is played again later.</p>';
+  return '<div class="pickbar"><button class="btn sm" data-a="pickall">Select all shown</button><button class="btn sm" data-a="pickclear">Clear</button><button class="btn sm primary" id="pickGo" data-a="pickgo" disabled>Register the selected (0)</button><button class="btn sm" id="hideGo" data-a="ghidego" disabled>Hide the selected (0)</button></div><p class="note" style="margin-top:0">Names left unticked stay guests and stay off the leaderboard. Double names cannot be ticked. <b>Hide</b> takes a name out of this list (a typo, a one-off visitor); its games and scores stay.</p>';
+}
+function guestTabHtml(){
+  var c=guestCounts(),F=[['all','All',c.all],['one','1 game only',c.one],['old','Not seen for 90 days',c.old],['hidden','Hidden',c.hidden]];
+  return '<div class="card"><input class="search" id="q" placeholder="Search a guest name" value="'+esc(q)+'"><div class="gfil">'+F.map(function(f){return '<button class="ptab sm" data-gf="'+f[0]+'" aria-pressed="'+(gf===f[0])+'">'+f[1]+' <span>'+f[2]+'</span></button>';}).join('')+'</div></div>'
+    +'<div class="card"><h3 style="margin-bottom:10px">Guests, not registered ('+c.all+')</h3>'+(data.guests.length?pickBar():'')+'<div id="glist">'+viewGuests()+'</div></div>';
+}
+function tabsHtml(){
+  var sg=data.signup||{},nReq=(sg.requests||[]).length,c=guestCounts();
+  var T=[['registered','Registered',data.registered.length],['guests','Guests',c.all],['signup','Sign-ups',nReq||''],['hosts','Hosts',(data.hosts||[]).length||''],['logins','Profile logins',''],['quiz','Tile quiz',data.quiz&&data.quiz.total||'']];
+  if(!T.some(function(t){return t[0]===ptab;}))ptab='registered';
+  return '<div class="ptabs" role="tablist">'+T.map(function(t){return '<button class="ptab" role="tab" data-ptab="'+t[0]+'" aria-selected="'+(ptab===t[0])+'">'+t[1]+(t[2]!==''?' <span>'+t[2]+'</span>':'')+'</button>';}).join('')+'</div>';
+}
+function tabBody(){
+  if(ptab==='guests')return guestTabHtml();
+  if(ptab==='signup')return viewSignup();
+  if(ptab==='hosts')return viewHosts();
+  if(ptab==='logins')return viewClaims();
+  if(ptab==='quiz')return viewQuiz()||'<div class="empty">No quiz responses yet.</div>';
+  return viewSetup()+'<div class="card"><input class="search" id="q" placeholder="Search by nickname, full name or Instagram" value="'+esc(q)+'"></div>'
+    +'<div class="card"><h3 style="margin-bottom:10px">Registered players ('+data.registered.length+')</h3><div id="rlist">'+viewRegistered()+'</div></div>';
 }
 function render(){
   var app=document.getElementById('app');
@@ -561,27 +592,26 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" data-a="logout">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html" aria-current="page">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>'
-    +'<main class="wrap">'+viewSetup()+viewSignup()+viewHosts()+viewClaims()+viewQuiz()
-    +'<div class="card"><input class="search" id="q" placeholder="Search by nickname, full name or Instagram" value="'+esc(q)+'"></div>'
-    +'<div class="card"><h3 style="margin-bottom:10px">Guests, not registered ('+data.guests.length+')</h3>'+(data.guests.length?pickBar():'')+'<div id="glist">'+viewGuests()+'</div></div>'
-    +'<div class="card"><h3 style="margin-bottom:10px">Registered players ('+data.registered.length+')</h3><div id="rlist">'+viewRegistered()+'</div></div></main>';
+  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" data-a="logout">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html" aria-current="page">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>'
+    +'<main class="wrap">'+(data.ready?tabsHtml()+tabBody():viewSetup()+guestTabHtml())+'</main>';
   updatePick();
-  var qi=document.getElementById('q');qi.oninput=function(){q=this.value;document.getElementById('glist').innerHTML=viewGuests();document.getElementById('rlist').innerHTML=viewRegistered();};
+  var qi=document.getElementById('q');if(qi)qi.oninput=function(){q=this.value;var gl=document.getElementById('glist'),rl=document.getElementById('rlist');if(gl)gl.innerHTML=viewGuests();if(rl)rl.innerHTML=viewRegistered();updatePick();};
 }
 function doLogin(){
   password=document.getElementById('pw').value;
-  sessionStorage.setItem('tbt-admin-pw',password);
+  if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);
   load().then(function(){loginError='';render();}).catch(function(){loginError='Password salah.';authed=false;render();});
 }
 document.addEventListener('click',function(e){
+  var tb=e.target.closest?e.target.closest('[data-ptab],[data-gf]'):null;
+  if(tb){if(tb.dataset.ptab){ptab=tb.dataset.ptab;try{sessionStorage.setItem('tbt-ptab',ptab);}catch(err){}form=null;}else{gf=tb.dataset.gf;picked={};}render();return;}
   var b=e.target.closest?e.target.closest('[data-a]'):null;if(!b)return;
   var a=b.dataset.a,p,g;
   if(a==='login'){doLogin();}
   else if(a==='hgrant'||a==='hreset'||a==='hrevoke'){hostAction(a,b.dataset.id);}
   else if(a==='csend'||a==='ccancel'||a==='creset'||a==='cclear'){claimAction(a,b.dataset.id);}
   else if(a==='qzcsv'||a==='qzdel'||a==='qzmore'){quizAction(a,b.dataset.id);}
-  else if(a==='logout'){sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;data=null;render();}
+  else if(a==='logout'){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;data=null;render();}
   else if(a==='checkpages'){checkAll();}
     else if(a==='hide'){p=reg(b.dataset.id);if(!p)return;var hide=b.dataset.v==='1';if(hide&&!window.confirm('Hide the page of "'+p.nickname+'"?\n\nThe name still shows on the leaderboard, but the personal page is closed to everyone.'))return;act({action:'setHidden',id:p.id,hidden:hide},hide?'Page hidden':'Page shown');}
     else if(a==='setup'){post({action:'setup'}).then(function(r){if(!r.ok){alert(r.body&&r.body.error||'Could not turn it on.');return;}toast('Registry is on');return reload();});}
@@ -599,8 +629,7 @@ document.addEventListener('click',function(e){
   }
   else if(a==='pick'){picked[b.dataset.k]=b.checked;updatePick();}
   else if(a==='pickall'){
-    var needle=q.trim().toLowerCase();
-    data.guests.forEach(function(x){if(!x.two&&!x.mapped&&matches(needle,[x.name,x.key]))picked[x.key]=true;});
+    guestList().forEach(function(x){if(!x.two&&!x.mapped&&!x.hidden)picked[x.key]=true;});
     document.getElementById('glist').innerHTML=viewGuests();updatePick();
   }
   else if(a==='pickclear'){picked={};document.getElementById('glist').innerHTML=viewGuests();updatePick();}
@@ -614,6 +643,14 @@ document.addEventListener('click',function(e){
       if(r.body.skippedTwo)msg+=' Skipped because of double names: '+r.body.skippedTwo+'.';
       if(r.body.skippedOther)msg+=' Skipped because the nickname is already used: '+r.body.skippedOther+'.';
       picked={};alert(msg);return reload();
+    });
+  }
+  else if(a==='ghide'||a==='gunhide'||a==='ghidego'){
+    var hk=a==='ghidego'?pickedKeys():[b.dataset.k];if(!hk.length)return;
+    if(a==='ghidego'&&!window.confirm('Hide '+hk.length+' guest names from this list?\n\nTheir games and scores stay as they are. A name comes back by itself when it is played again later.'))return;
+    post({action:'hideGuests',keys:hk,hide:a!=='gunhide'}).then(function(r){
+      if(!r.ok){alert(r.body&&r.body.error||'Failed. Please try again.');return;}
+      picked={};toast(a==='gunhide'?'Shown again':(hk.length===1?'Hidden':hk.length+' names hidden'));return reload();
     });
   }
   else if(a==='sgenable'){act({action:'signupEnable'},'Link is on');}
@@ -652,5 +689,6 @@ document.addEventListener('change',function(e){
 });
 if(password){load().then(render).catch(function(){render();});}else{render();}
 </script>
+<script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>

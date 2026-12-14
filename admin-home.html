@@ -182,6 +182,7 @@ a.innerHTML='<div role="alert" style="max-width:420px;margin:72px auto;padding:0
 
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
 var authed=false,loginError='',loadError='',busy=false;
 var text=null,saved=null,defaults=null;
 // starting points the admin can pick, then change freely
@@ -228,11 +229,11 @@ function doLogin(){
   password=document.getElementById('pw').value;
   checkLogin().then(function(ok){
     if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}
-    sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
+    if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
     return loadText().then(render);
   });
 }
-function logout(){sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
+function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
 
 function count(v,rec,max){var n=v.length;return '<span class="hp-cnt'+(n>rec?' over':'')+'">'+n+'/'+rec+'</span>';}
 function fieldHtml(f){
@@ -257,7 +258,7 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  var top='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home" aria-current="page">Homepage</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';
+  var top='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home" aria-current="page">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';
   if(!text){app.innerHTML=top+'<main class="wrap"><div class="empty">'+(loadError||'Loading…')+'</div></main>';return;}
   var dirty=!same(text,saved);
   app.innerHTML=top+'<main class="wrap"><h2>Homepage text</h2><p class="meta" style="margin:6px 0 16px">The words at the top of the home page, and what Google shows for it. Saved words show on the home page within a minute, no upload needed.</p>'
@@ -291,5 +292,6 @@ function save(){
 checkLogin().then(function(ok){authed=ok;if(ok)return loadText();}).then(render);
 render();
 </script>
+<script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>

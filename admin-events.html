@@ -231,6 +231,7 @@ main.wrap{padding-top:24px;padding-bottom:72px}
 
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
 var authed=false,loginError='';
 var ROLE='admin',ME='';
 function BASE(){return ROLE==='host'?'/api/host':'/api/admin';}
@@ -263,8 +264,8 @@ function api(method,url,body){return fetch(url,{method:method,headers:H(),creden
 
 // ---- sign in ----
 function checkLogin(){if(!password)return Promise.resolve(false);return fetch('/api/admin/login',{method:'POST',headers:H()}).then(function(r){window.__loginStatus=r.status;return r.ok;}).catch(function(){return false;});}
-function doLogin(){password=document.getElementById('pw').value;checkLogin().then(function(ok){if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';go();});}
-function logout(){if(ROLE==='host'){location.href='/host.html';return;}sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
+function doLogin(){password=document.getElementById('pw').value;checkLogin().then(function(ok){if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';go();});}
+function logout(){if(ROLE==='host'){location.href='/host.html';return;}fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
 // a host who is signed in on the Host desk comes in without the admin password
 function hostLogin(){return fetch('/api/host/me',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():null;}).then(function(d){if(d&&d.nickname&&!d.mustChange){ROLE='host';ME=d.nickname;return true;}return false;}).catch(function(){return false;});}
 
@@ -282,7 +283,7 @@ window.addEventListener('hashchange',function(){if(authed){go();window.scrollTo(
 function loadList(){return api('GET',BASE()+'/events').then(function(d){A.events=d.events;A.defaults=d.defaults||A.defaults;A.hostOptions=d.hostOptions||[];}).catch(function(e){A.err=e.message;});}
 function loadOne(id){return api('GET',BASE()+'/events/'+encodeURIComponent(id)).then(function(d){A.ev=d;}).catch(function(e){A.err=e.message;render();});}
 
-function topBar(){if(ROLE==='host')return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT HOST DESK</div><span class="meta">'+esc(ME)+'</span></div><nav class="anav" aria-label="Host"><a href="/host.html">Sessions</a><a href="/admin-events" aria-current="page">Events</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events" aria-current="page">Events</a><a href="/admin-home">Homepage</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';}
+function topBar(){if(ROLE==='host')return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT HOST DESK</div><span class="meta">'+esc(ME)+'</span></div><nav class="anav" aria-label="Host"><a href="/host.html">Sessions</a><a href="/admin-events" aria-current="page">Events</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events" aria-current="page">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';}
 function render(){
   var app=document.getElementById('app');
   if(!authed){
@@ -729,5 +730,6 @@ function findB(id){var l=A.ev?A.ev.bookingList:[];for(var i=0;i<l.length;i++)if(
 checkLogin().then(function(ok){if(ok){authed=true;go();return;}return hostLogin().then(function(h){authed=h;if(h)go();else render();});});
 render();
 </script>
+<script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>

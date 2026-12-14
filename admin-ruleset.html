@@ -85,6 +85,7 @@ main{padding:24px 0 72px}
 @media (max-width:360px){.anav{gap:6px}.anav a{font-size:13px;padding:0 4px}}
 .anav a{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
 .anav a[aria-current="page"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:500}
+.anav{overflow-x:auto;scrollbar-width:none}.anav::-webkit-scrollbar{display:none}.anav a{flex:1 0 auto;padding:0 12px}
 .btn.sm{padding:8px 12px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}
 .back{display:inline-flex;align-items:center;min-height:38px}
 .topbar .wrap{display:block}
@@ -274,6 +275,7 @@ main.rs .wrap,.rs-wrap{max-width:1120px}
    Only reachable at /admin-ruleset: it is not in any menu. */
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
 var authed=false,loginError='',loadError='',busy=false;
 var D=null,S={sel:null,tab:'general',draft:null,base:null,isNew:false,note:'',calc:{n:6,by:'hu',dealer:'none'}};
 var FAMCOL={tbt:'#2D6A4F',hk:'#B72323',mcr:'#2F5D9E'};
@@ -290,11 +292,11 @@ function doLogin(){
   password=document.getElementById('pw').value;
   checkLogin().then(function(ok){
     if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}
-    sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
+    if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';
     return load().then(render);
   });
 }
-function logout(){sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
+function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
 function load(keep){
   return fetch('/api/admin/rulesets',{headers:H(),cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('x');return r.json();}).then(function(d){
     D=d;loadError='';
@@ -576,7 +578,7 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  var top='<div class="topbar"><div class="wrap rs-wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN <span class="meta" style="margin:0;font-weight:500;letter-spacing:0">\u00b7 Ruleset</span></div><button class="lnk" onclick="logout()">Sign out</button></div></div></div>';
+  var top='<div class="topbar"><div class="wrap rs-wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset" aria-current="page">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';
   if(!D){app.innerHTML=top+'<main><div class="wrap rs-wrap"><div class="empty">'+(loadError||'Loading…')+'</div></div></main>';return;}
   if(S.nf){app.innerHTML=top+'<main><div class="wrap rs-wrap"><h2>Ruleset</h2><p class="meta" style="margin:6px 0 18px;max-width:72ch">Every scoring mode the scoreboard offers, and how it pays.</p><div class="rs-grid"><aside class="rs-side">'+sideHtml()+'</aside><div>'+nfHtml()+'</div></div></div></main>';return;}
   var d=S.draft,dirty=S.isNew||!same(d,S.base),r=S.isNew?null:cur(S.sel),body;
@@ -694,5 +696,6 @@ window.addEventListener('beforeunload',function(e){if(S.draft&&(S.isNew||!same(S
 checkLogin().then(function(ok){authed=ok;if(ok)return load();}).then(render);
 render();
 </script>
+<script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
 </body>
 </html>

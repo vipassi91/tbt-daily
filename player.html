@@ -5,20 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0F2A20" media="(prefers-color-scheme: dark)">
-<meta name="description" content="Tiles by Tiles mahjong leaderboard. Player rankings and results from every session.">
+<meta name="description" content="Profil pemain komunitas mahjong Tiles by Tiles di Surabaya: peringkat, game dan hasil setiap sesi.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tiles by Tiles">
-<meta property="og:title" content="Tiles by Tiles Leaderboard">
-<meta property="og:description" content="Tiles by Tiles mahjong leaderboard. Player rankings and results from every session.">
-<meta property="og:url" content="https://tilesbytiles.id/">
-<meta property="og:image" content="https://tilesbytiles.id/og-image.jpg">
+<meta property="og:title" content="Pemain | Tiles by Tiles">
+<meta property="og:description" content="Profil pemain komunitas mahjong Tiles by Tiles di Surabaya: peringkat, game dan hasil setiap sesi.">
+<meta property="og:url" content="https://tilesbytiles.id/players">
+<meta property="og:image" content="https://tilesbytiles.id/assets/og/leaderboard-1.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:type" content="image/jpeg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Tiles by Tiles Leaderboard">
-<meta name="twitter:description" content="Tiles by Tiles mahjong leaderboard. Player rankings and results from every session.">
-<meta name="twitter:image" content="https://tilesbytiles.id/og-image.jpg">
+<meta name="twitter:title" content="Pemain | Tiles by Tiles">
+<meta name="twitter:description" content="Profil pemain komunitas mahjong Tiles by Tiles di Surabaya: peringkat, game dan hasil setiap sesi.">
+<meta name="twitter:image" content="https://tilesbytiles.id/assets/og/leaderboard-1.jpg">
 <title>Player | Tiles by Tiles</title>
 <script src="/modes.js"></script>
 <link rel="icon" type="image/png" href="/assets/i/0ba6198a03.png">
@@ -434,7 +434,49 @@ setTimeout(function(){var a=document.getElementById('app');if(!a)return;if(windo
 a.innerHTML='<div role="alert" style="max-width:420px;margin:72px auto;padding:0 20px;font:16px/24px \'Inter Tight\',system-ui,sans-serif;color:var(--text,#1B4332)"><h1 style="font:900 28px/1.15 \'Playfair Display\',Georgia,serif;margin:0 0 12px">Can\u2019t load this page</h1><p style="margin:0 0 16px;color:var(--muted,#587263)">Something stopped the page from starting. Reload it, or go back to the leaderboard.</p><p style="display:flex;gap:8px;margin:0 0 16px"><button type="button" onclick="location.reload()" style="min-height:44px;padding:0 16px;border-radius:16px;border:0;background:var(--accent,#2D6A4F);color:var(--onaccent,#fff);font:500 14px \'Inter Tight\',system-ui,sans-serif;cursor:pointer">Reload</button><a href="/leaderboard" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:16px;border:1px solid var(--line,#E4DDCD);color:var(--text,#1B4332);font:500 14px \'Inter Tight\',system-ui,sans-serif;text-decoration:none">Leaderboard</a></p><p style="margin:0;font-size:12px;line-height:16px;color:var(--muted,#587263)">Code: '+esc(errs[0]||'the page script did not run')+'</p></div>';},4000);})();
 </script>
 <script src="/assets/js/i18n.js?v=a79ac2c417"></script>
-<script src="/assets/js/i18n-id.js?v=9c078cc95d"></script>
+<script src="/assets/js/i18n-id.js?v=12d138321b"></script>
+<style id="tbt-chrome">
+/* v101: the header stays at hand (hides while scrolling down, comes back on the way up), links in the header on wide screens, and the footer */
+.tn-hd,#hdr{position:sticky;top:0;z-index:46}
+#hdr .tn-hd{position:relative}
+@media (prefers-reduced-motion:no-preference){.tn-hd,#hdr{transition:transform .25s cubic-bezier(.22,1,.36,1)}.n-side,.e-sticky{transition:top .25s cubic-bezier(.22,1,.36,1)}}
+html.tn-hide .tn-hd,html.tn-hide #hdr{transform:translateY(-100%)}
+html.tn-hide #hdr .tn-hd{transform:none}
+.n-side{top:calc(var(--tn-off,0px) + 16px)}.e-sticky{top:calc(var(--tn-off,0px) + 12px)}
+.tn-dnav{display:none}
+@media (min-width:960px){
+  .tn-dnav{display:flex;gap:2px;margin-left:20px;flex:none}
+  .tn-dnav a{display:inline-flex;align-items:center;min-height:40px;padding:0 13px;border-radius:999px;color:var(--text);text-decoration:none;font:500 15px var(--sans);white-space:nowrap}
+  .tn-dnav a:hover{background:var(--field)}
+  .tn-dnav a[aria-current="page"]{background:color-mix(in srgb,var(--accent) 13%,transparent);color:var(--accent)}
+  .tn-dnav a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+  .tn-search{max-width:300px}
+}
+.tbt-ft{background:#0F2A20;color:#FAF7F2;margin-top:56px;padding:44px 0 28px;font-family:var(--sans)}
+.tbt-ft .w{max-width:1120px;margin:0 auto;padding:0 20px}
+.tbt-ft .g{display:grid;grid-template-columns:1fr;gap:28px}
+.tbt-ft .two{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+@media (min-width:760px){.tbt-ft .g{grid-template-columns:1.4fr 1fr 1fr 1.1fr;gap:32px}.tbt-ft .two{display:contents}}
+.tbt-ft .bm{display:inline-flex;align-items:center;gap:10px;font:900 15px var(--display);letter-spacing:.07em;text-transform:uppercase;color:#FAF7F2;text-decoration:none}
+.tbt-ft .bm img{width:26px;height:auto}
+.tbt-ft .tg{margin:12px 0 0;color:#9DB8A9;font-size:15px;line-height:1.5;max-width:32ch}
+.tbt-ft .so{display:flex;gap:10px;margin-top:18px}
+.tbt-ft .so a{width:44px;height:44px;border-radius:50%;border:1px solid #2E5444;display:flex;align-items:center;justify-content:center;color:#FAF7F2}
+.tbt-ft .so a:hover{border-color:#8FD0AE;color:#8FD0AE}.tbt-ft .so svg{width:19px;height:19px}
+.tbt-ft h2{font:700 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#E0C171;margin:0 0 10px}
+.tbt-ft ul{list-style:none;margin:0;padding:0}
+.tbt-ft li a{display:inline-flex;align-items:center;min-height:40px;color:#FAF7F2;text-decoration:none;font-size:15px}
+.tbt-ft li a:hover{color:#8FD0AE}
+.tbt-ft p.lo{margin:8px 0 6px;color:#9DB8A9;font-size:14px;line-height:1.5}
+.tbt-ft a:focus-visible{outline:2px solid #8FD0AE;outline-offset:2px;border-radius:6px}
+.tbt-ft .bt{margin-top:32px;padding-top:16px;border-top:1px solid #26493B;display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;color:#9DB8A9;font-size:13px}
+.tbt-ft .bt .r{display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap}
+.tbt-ft .bt a{color:#9DB8A9;text-decoration:none;min-height:36px;display:inline-flex;align-items:center}.tbt-ft .bt a:hover{color:#FAF7F2}
+.tbt-ft .tn-lang{border:0;margin:0;padding:0;gap:10px}.tbt-ft .tn-lang-l{display:none}
+.tbt-ft .tn-lang-b{border-color:#2E5444}.tbt-ft .tn-lang-b button{color:#FAF7F2;min-width:44px;min-height:34px}
+.tbt-ft .tn-lang-b button[aria-pressed="true"]{background:#8FD0AE;color:#0F2A20}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .tbt-ft{background:#091A13;border-top:1px solid #26493B}}
+</style>
 </head>
 <body>
 <div id="app"></div>
@@ -715,14 +757,18 @@ var TBTNAV = (function () {
   function panel(active, o) {
     var m = me(), h = links(o).map(function (i) { return '<a href="' + esc(i[2]) + '"' + (i[0] === active ? ' aria-current="page"' : '') + '>' + i[3] + '<span>' + i[1] + '</span>' + IC.go + '</a>'; }).join('');
     if (m) h += '<a href="' + esc(href(m)) + '"' + (active === 'me' ? ' aria-current="page"' : '') + '>' + IC.me + '<span>My page \u00b7 <b>' + esc(m.name) + '</b></span>' + IC.go + '</a>';
-    return h + '<div class="tn-adm"><h4>Admin and hosts</h4>' + ADMIN.map(function (i) { return '<a href="' + esc(i[1]) + '">' + i[2] + '<span>' + i[0] + '</span>' + IC.go + '</a>'; }).join('') + '</div>';
+    // the admin and host links only for someone signed in as admin or host on this browser
+    var ck = document.cookie || '', isA = /(?:^|; )tbt_admin_on=1/.test(ck), isH = /(?:^|; )tbt_host_on=1/.test(ck);
+    var adm = ADMIN.filter(function (i) { return isA || (isH && (i[1] === '/host.html' || i[1] === '/admin-events')); });
+    return h + (adm.length ? '<div class="tn-adm"><h4>Admin and hosts</h4>' + adm.map(function (i) { return '<a href="' + esc(i[1]) + '">' + i[2] + '<span>' + i[0] + '</span>' + IC.go + '</a>'; }).join('') + '</div>' : '');
   }
   // o: { logo, name, players }  (the page gives its own logo and brand name)
   function header(active, o) {
     o = o || {}; LAST = { active: active, o: o };
     var show = !!fold(ST.q) && !ST.hide && (ST.searching || window.innerWidth >= 720);
     var mark = '<a class="brandmark" href="/" aria-label="' + esc(o.name || '') + ' home"><img src="' + (o.logo || '') + '" alt="" width="23" height="28"><span class="brandname">' + esc(o.name || '') + '</span></a>';
-    return '<header class="brandbar tn-hd' + (ST.searching ? ' searching' : '') + '" id="tnHd"><div class="brandin tn-row">' + mark + '<span class="tn-gap"></span>'
+    var dnav = '<nav class="tn-dnav" aria-label="Main">' + links(o).filter(function (i) { return /^(ev|lb|pl|tq)$/.test(i[0]); }).map(function (i) { return '<a href="' + esc(i[2]) + '"' + (i[0] === active ? ' aria-current="page"' : '') + '>' + i[1] + '</a>'; }).join('') + '</nav>';
+    return '<header class="brandbar tn-hd' + (ST.searching ? ' searching' : '') + '" id="tnHd"><div class="brandin tn-row">' + mark + dnav + '<span class="tn-gap"></span>'
       + '<div class="tn-search"><label class="tn-field">' + IC.search + '<input id="tnQ" type="search" aria-label="Find your name" inputmode="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Find your name" value="' + esc(ST.q) + '"><button type="button" class="tn-x" id="tnX" data-tn="clear" aria-label="Clear search"' + (ST.q ? '' : ' hidden') + '>\u00d7</button></label><div class="tn-res" id="tnRes" role="region" aria-label="Search results" aria-live="polite"' + (show ? '' : ' hidden') + '>' + (show ? resultsHtml() : '') + '</div></div>'
       + '<button type="button" class="tn-sbtn" id="tnSbtn" data-tn="sopen" aria-label="Search players">' + IC.search + '</button>'
       + '<button type="button" class="tn-mbtn" id="tnMbtn" data-tn="menu" aria-label="Menu" aria-expanded="false" aria-controls="tnPanel">' + IC.menu + '</button></div>'
@@ -799,6 +845,7 @@ var TBTNAV = (function () {
   function openSearch() { ST.searching = true; ST.hide = false; var h = document.getElementById('tnHd'); if (h) h.classList.add('searching'); var q = document.getElementById('tnQ'); if (q) q.focus(); load(refresh); refresh(); }
   function closeSearch(focusIcon) { ST.searching = false; ST.q = ''; ST.hide = false; var q = document.getElementById('tnQ'); if (q) q.value = ''; var h = document.getElementById('tnHd'); if (h) h.classList.remove('searching'); refresh(); if (focusIcon) { var b = document.getElementById('tnSbtn'); if (b && b.offsetParent !== null) b.focus(); } }
   function boot(cfg) {
+    if (!BOUND) { try { addFooter(); stick(); } catch (e) { } }
     CFG.inView = cfg && cfg.inView || null; CFG.onMe = cfg && cfg.onMe || null;
     if (BOUND) return; BOUND = true;
     // Sign up is in the menu only while the admin has opened sign-up to everyone (one small answer, kept 60 seconds)
@@ -839,6 +886,40 @@ var TBTNAV = (function () {
       e.preventDefault(); e.stopPropagation(); closeSearch(false);
     }, true);
     window.addEventListener('resize', function () { if (window.innerWidth >= 720 && ST.searching) { ST.searching = false; var h = document.getElementById('tnHd'); if (h) h.classList.remove('searching'); } });
+  }
+  // ---- the footer, the same on every public page
+  var WA = 'https://wa.me/6285697121399?text=';
+  function footer() {
+    var I = {
+      ig: '<svg viewBox="0 0 24 24" ' + P + '><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/></svg>',
+      wa: '<svg viewBox="0 0 24 24" ' + P + '><path d="M4 20l1.3-3.9A8 8 0 1 1 8.1 19z"/><path d="M9.2 8.6c-.3 2.9 3.2 6.4 6.2 6.2l.9-1.4-1.9-1-1 .8c-1-.4-1.8-1.2-2.2-2.2l.8-1-1-1.9z" fill="currentColor" stroke="none"/></svg>'
+    };
+    function wa(t) { return WA + encodeURIComponent(t); }
+    var ask = wa('Halo TBT, saya mau tanya soal main mahjong.'), work = wa('Halo TBT, saya tertarik kerja sama dengan Tiles by Tiles.'), bug = wa('Halo TBT, saya mau melaporkan masalah di website (' + location.href + '): ');
+    var ext = ' target="_blank" rel="noopener"';
+    return '<footer class="tbt-ft" id="tbtFt"><div class="w"><div class="g">'
+      + '<div><a class="bm" href="/"><img src="/assets/i/cfad30e8e7.png" alt="" width="26" height="31">Tiles by Tiles</a>'
+      + '<p class="tg">The mahjong community in Surabaya. Beginner classes, weekly open play and tournaments.</p>'
+      + '<div class="so"><a href="https://www.instagram.com/tiles.by.tiles/"' + ext + ' aria-label="Instagram @tiles.by.tiles">' + I.ig + '</a><a href="' + esc(ask) + '"' + ext + ' aria-label="WhatsApp">' + I.wa + '</a></div></div>'
+      + '<div class="two"><div><h2>Play</h2><ul><li><a href="/events">Events</a></li><li><a href="/leaderboard">Leaderboard</a></li><li><a href="/players">Players</a></li><li><a href="/quiz">Tile Quiz</a></li><li><a href="/masuk.html">Table code</a></li></ul></div>'
+      + '<div><h2>Contact</h2><ul><li><a href="' + esc(ask) + '"' + ext + '>WhatsApp</a></li><li><a href="https://www.instagram.com/tiles.by.tiles/"' + ext + '>Instagram</a></li><li><a href="' + esc(work) + '"' + ext + '>Partnerships</a></li><li><a href="' + esc(bug) + '"' + ext + '>Report a problem</a></li></ul></div></div>'
+      + '<div><h2>Where we play</h2><p class="lo">Around Surabaya. The venue is on each event.</p><ul><li><a href="/events">See upcoming events ›</a></li></ul></div>'
+      + '</div><div class="bt"><span>© ' + new Date().getFullYear() + ' Tiles by Tiles · Surabaya</span><span class="r"><span data-langswitch></span><a href="/admin">Admin</a><a href="/host.html">Host</a></span></div></div></footer>';
+  }
+  function addFooter() { if (document.getElementById('tbtFt')) return; document.body.insertAdjacentHTML('beforeend', footer()); }
+  // the header hides while scrolling down and comes back on the way up
+  function stick() {
+    var last = window.scrollY || 0, root = document.documentElement, tick = false;
+    function off() { var h = document.getElementById('tnHd'); root.style.setProperty('--tn-off', root.classList.contains('tn-hide') || !h ? '0px' : h.offsetHeight + 'px'); }
+    function on() {
+      tick = false; var y = window.scrollY || 0, open = menuOpen() || ST.searching || (document.activeElement && document.activeElement.id === 'tnQ');
+      if (open || y < 120) root.classList.remove('tn-hide');
+      else if (y > last + 6) root.classList.add('tn-hide');
+      else if (y < last - 6) root.classList.remove('tn-hide');
+      if (Math.abs(y - last) > 6 || y < 120) last = y; off();
+    }
+    window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(on); } }, { passive: true });
+    off();
   }
   return { boot: boot, header: header, thisIsMe: thisIsMe, setMe: setMe, others: others, load: load, me: me, fold: fold, find: find, href: href, refresh: refresh, closeMenus: closeMenus, state: ST };
 })();
