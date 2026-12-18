@@ -176,7 +176,12 @@ table.st tr.out td{color:var(--muted)}
 .screen.story .x+.sthead{padding-right:0;margin-top:44px}
 .stmid{text-align:center;min-width:0}.stmid .stright{justify-content:center;margin-top:10px}
 .splogos{display:flex;align-items:center;gap:18px;min-width:0;flex-wrap:wrap}.splogos.l{justify-content:flex-start}.splogos.r{justify-content:flex-end}
-.splogos img{max-height:clamp(36px,7vh,76px);max-width:min(200px,14vw);object-fit:contain;display:block}
+.splogos img{max-height:var(--lgh,clamp(36px,7vh,76px));max-width:var(--lgw,min(200px,14vw));width:auto;height:auto;min-width:0;flex:0 1 auto;object-fit:contain;display:block}
+.screen .splogos{flex-wrap:nowrap}
+/* each side spreads its logos evenly over its half, so the two halves look the same weight whatever the logo shapes */
+.screen.story .splogos.l,.screen.story .splogos.r{justify-content:space-evenly}
+.sthead.lg-l .splogos{gap:22px}.sthead.lg-xl .splogos{gap:26px}
+.spsz{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .lvtables{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px;align-content:start}.lvtables.many{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .stand{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),var(--rh));column-gap:36px;margin-top:14px;--rh:min(56px,calc((100vh - 310px) / var(--rows)))}
 .sr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;align-items:center;gap:12px;border-top:1px solid rgba(250,247,242,.12);font-size:clamp(12px,calc(var(--rh) * .48),26px);padding-left:8px;min-height:0}
@@ -278,7 +283,10 @@ function start(){
   if(!ok)return;save();tab='chart';view=0;render();
 }
 // the wind each player takes after a move into round r (0-based): the same wind, or the MCR seat chart's (only when the game goes on: 1 or 2 wind rounds)
-function wmAt(r){var w=S.fmt.winds;if(w>=4)return null;return TT.windMap(S.fmt.seat||'same',(r-1)*w,r*w);}
+function wmAt(r){var w=S.fmt.winds,sm=S.fmt.seat||'same';if(w>=4)return null;
+  // every seat once: the chart moves one row at every move, whatever the wind rounds, so over 4 moves everyone starts from each seat once
+  if(sm==='every')return TT.windMap('mcr',r-1,r);
+  return TT.windMap(sm,(r-1)*w,r*w);}
 function wmFn(){return S.fmt.winds<4?wmAt:null;}
 function mk(tables,stage,flight){return {tables:tables.map(function(t){return t.slice();}),scores:{},done:false,stage:stage,flight:flight||0};}
 function qualRounds(){return S.rounds.filter(function(r){return r.stage==='qual';});}
@@ -370,8 +378,9 @@ function setupHtml(){
   if(f.type==='elim'||(f.type==='mixed'&&f.after!=='rr'))h+='<div class="lab">Go on from each elimination table</div><div class="row">'+[1,2].map(function(k){return '<button class="chip" data-set="adv" data-v="'+k+'" aria-pressed="'+(f.adv===k)+'">Best '+k+'</button>';}).join('')+'</div>';
   h+='<div class="lab">Each round is</div><div class="row">'+[1,2,4].map(function(k){return '<button class="chip" data-set="winds" data-v="'+k+'" aria-pressed="'+(f.winds===k)+'">'+windsTxt(k)+'</button>';}).join('')+'</div><p class="hint">With 1 or 2 wind rounds, the game goes on after the move: every player keeps their score, and the table plays on with the new players.</p>';
   if(f.winds<4&&f.type!=='elim'&&f.type!=='standings')h+='<div class="lab">Seat after moving to another table'+(f.type==='mixed'?' (qualifying rounds and after the cut)':'')+'</div><div class="opts">'
-    +'<button class="opt" data-set="seat" data-v="same" aria-pressed="'+(f.seat!=='mcr')+'"><b>Same wind</b><span>Whoever sat East sits East again at the new table, South stays South, and so on.</span></button>'
-    +'<button class="opt" data-set="seat" data-v="mcr" aria-pressed="'+(f.seat==='mcr')+'"><b>MCR seat chart</b><span>The wind changes as in MCR between wind rounds: after the East round East and South swap, and West and North swap; then the next rows of the chart.'+(f.winds===2?' With 2 wind rounds per move, the chart moves 2 rows.':'')+'</span></button></div>';
+    +'<button class="opt" data-set="seat" data-v="same" aria-pressed="'+(f.seat!=='mcr'&&f.seat!=='every')+'"><b>Same wind</b><span>Whoever sat East sits East again at the new table, South stays South, and so on.</span></button>'
+    +'<button class="opt" data-set="seat" data-v="mcr" aria-pressed="'+(f.seat==='mcr')+'"><b>MCR seat chart</b><span>The wind changes as in MCR between wind rounds: after the East round East and South swap, and West and North swap; then the next rows of the chart.'+(f.winds===2?' With 2 wind rounds per move, the chart moves 2 rows.':'')+'</span></button>'
+    +'<button class="opt" data-set="seat" data-v="every" aria-pressed="'+(f.seat==='every')+'"><b>Every seat once</b><span>For TBT and HK: each move takes everyone one seat on, East to South, South to East, West to North, North to West, then the next rows. Over 4 rounds every player starts once from each seat, so everyone is the first dealer once.</span></button></div>';
   if(f.type==='swiss'||(f.type==='mixed'&&f.qual==='swiss'))h+='<div class="lab">Swiss draw puts first</div><div class="opts">'
     +'<button class="opt" data-set="swissPri" data-v="new" aria-pressed="'+(f.swissPri!=='close')+'"><b>New opponents</b><span>Nobody meets the same opponent twice where it can be helped. Players may move further from their bracket for it.</span></button>'
     +'<button class="opt" data-set="swissPri" data-v="close" aria-pressed="'+(f.swissPri==='close')+'"><b>Close ranks</b><span>Players stay in or near their bracket, so the top plays the top. Two players may meet a second time, never a third.</span></button></div>';
@@ -414,7 +423,7 @@ function roundsHtml(){
   var r=S.rounds[view],i=view,tot=totalRounds(),edit=!r.done||S.editing===i,prev=idxIn(i)>0?S.rounds[i-1]:null;
   var h='<div class="row noprint" style="margin-bottom:10px">'+S.rounds.map(function(x,k){return '<button class="chip" data-view="'+k+'" aria-pressed="'+(k===i)+'">'+labelAt(k,true)+(x.done?' ✓':'')+'</button>';}).join('')+'</div>';
   h+='<div class="card"><h2>'+stageName(r,i)+(tot&&r.stage==='qual'?' of '+tot:'')+'</h2><p class="hint">'+(windLabel(i)||windsTxt(S.fmt.winds))+' at each table'+(S.plan&&i===0&&S.fmt.type!=='standings'?' · the whole chart has '+(S.planRepeats?S.planRepeats+' pair'+(S.planRepeats>1?'s':'')+' meeting again':'no pair meeting twice'):'')+(S.finished&&i===S.rounds.length-1?' · <b>Tournament finished</b>':'')+'</p>';
-  if(prev&&r.stage==='qual'&&S.fmt.winds<4&&S.fmt.type!=='standings')h+='<p class="hint"><b>Seats:</b> '+(S.fmt.seat==='mcr'?'MCR seat chart, '+W[((idxIn(i)-1)*S.fmt.winds)%4]+' round to '+W[(idxIn(i)*S.fmt.winds)%4]+' round: '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):'everyone keeps the same wind')+'.</p>';
+  if(prev&&r.stage==='qual'&&S.fmt.winds<4&&S.fmt.type!=='standings')h+='<p class="hint"><b>Seats:</b> '+(S.fmt.seat==='every'?'every seat once, move '+idxIn(i)+': '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):S.fmt.seat==='mcr'?'MCR seat chart, '+W[((idxIn(i)-1)*S.fmt.winds)%4]+' round to '+W[(idxIn(i)*S.fmt.winds)%4]+' round: '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):'everyone keeps the same wind')+'.</p>';
   if(prev&&S.calls&&S.calls[i])h+='<p class="callout"><b>Call for the room:</b> '+callText(S.calls[i])+' (by the seat before the move).</p>';
   h+=bracketHtml(i);
   h+=sbHtml(i);
@@ -500,23 +509,33 @@ function standHtml(i,live){
 // ---------- sponsor logos: on every screen page, left and right of the title ----------
 var SP=[];
 try{SP=JSON.parse(localStorage.getItem(KEY+'-sp')||'[]')||[];}catch(e){SP=[];}
+// logo size on the screen: Normal, Large or Extra large; with more logos on one side they are made a little smaller so they stay on one line
+var SPSZ={m:[7,76,14,200],l:[11,130,21,320],xl:[16,190,29,460]};
+function spStyle(){
+  if(!SP.length)return '';
+  var z=SPSZ[S.spSize]||SPSZ.m,l=SP.filter(function(x){return x.side!=='r';}).length,n=Math.max(l,SP.length-l),f=n<=2?1:n===3?.82:.68;
+  return ' style="--lgh:clamp(36px,'+(z[0]*f).toFixed(1)+'vh,'+Math.round(z[1]*f)+'px);--lgw:min('+Math.round(z[3]*f)+'px,'+(z[2]*f/Math.max(1,n)*(n>1?1.6:1)).toFixed(1)+'vw)"';
+}
 function stHead(kicker,title,tags){
   var img=function(x){return '<img src="'+esc(x.img)+'" alt="">';};
-  return '<div class="sthead"><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid"><div class="stk">'+esc(kicker)+'</div>'+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
+  return '<div class="sthead lg-'+(S.spSize||'m')+'"'+spStyle()+'><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid"><div class="stk">'+esc(kicker)+'</div>'+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
 }
 function spHtml(){
   return '<div class="card noprint"><h2>Sponsor logos</h2><p class="hint">On every screen page (seating, live tables, standings, title): at the top, left and right of the title. A PNG with a transparent background looks best. Up to 8 logos.</p>'
     +(SP.length?'<div class="splist">'+SP.map(function(x,k){return '<div class="spi"><div class="spimg"><img src="'+esc(x.img)+'" alt=""></div><div class="row"><button class="chip" data-spside="'+k+'" aria-pressed="'+(x.side!=='r')+'">Left</button><button class="chip" data-spside="'+k+'" data-v="r" aria-pressed="'+(x.side==='r')+'">Right</button><button class="chip" data-spmove="'+k+'"'+(k?'':' disabled')+'>↑</button><button class="chip danger" data-sprm="'+k+'">Remove</button></div></div>';}).join('')+'</div>':'')
+    +(SP.length?'<div class="spsz"><span class="hint" style="margin:0">Size on the screen</span>'+[['m','Normal'],['l','Large'],['xl','Extra large']].map(function(o){return '<button class="chip" data-spsize="'+o[0]+'" aria-pressed="'+((S.spSize||'m')===o[0])+'">'+o[1]+'</button>';}).join('')+'</div><p class="hint">With 3 or 4 logos on one side they are made a little smaller, so they stay on one line.</p>':'')
     +'<div class="row" style="margin-top:10px"><label class="btn'+(SP.length>=8?' disabled':'')+'">Add logos<input type="file" id="spFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" multiple hidden'+(SP.length>=8?' disabled':'')+'></label><span class="hint" id="spMsg" style="margin:0"></span></div></div>';
 }
-// a logo is made small before it is kept: at most 160 px high and 480 px wide (enough for a TV, and light to send)
+// a logo is made small before it is kept: at most 240 px high and 720 px wide (enough for a TV, and light to send)
 function spAdd(files){
   var left=8-SP.length,list=Array.prototype.slice.call(files||[]).slice(0,Math.max(0,left)),k=0;
   (function nextFile(){
     var f=list[k++];if(!f){spSave();return;}
     var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){
-      var sc=Math.min(1,160/im.height,480/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
-      c.getContext('2d').drawImage(im,0,0,c.width,c.height);var u=c.toDataURL('image/png');if(u.length>110000)u=c.toDataURL('image/webp',.85);
+      // sharp first; a logo that is still too heavy is kept at the old size (160 x 480)
+      var enc=function(h,w){var sc=Math.min(1,h/im.height,w/im.width),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*sc));c.height=Math.max(1,Math.round(im.height*sc));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height);var v=c.toDataURL('image/png');if(v.length>110000)v=c.toDataURL('image/webp',.85);return v;};
+      var u=enc(240,720);if(u.length>150000)u=enc(160,480);
       if(u.length<=150000){var l=SP.filter(function(x){return x.side!=='r';}).length,r=SP.length-l;SP.push({img:u,side:l>r?'r':'l'});}
       nextFile();};im.onerror=nextFile;im.src=rd.result;};rd.onerror=nextFile;rd.readAsDataURL(f);
   })();
@@ -527,6 +546,7 @@ function spSave(){
   render();
 }
 document.addEventListener('change',function(e){if(e.target&&e.target.id==='spFile'){spAdd(e.target.files);e.target.value='';}});
+document.addEventListener('click',function(e){var z=e.target.closest&&e.target.closest('[data-spsize]');if(z){S.spSize=z.dataset.spsize;save();render();return;}});
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-spside],[data-sprm],[data-spmove]');if(!b)return;var d=b.dataset;
   if(d.spside!=null){SP[+d.spside].side=d.v==='r'?'r':'l';}
   else if(d.sprm!=null){if(!twice(b,'Tap again to remove'))return;SP.splice(+d.sprm,1);}

@@ -2106,3 +2106,15 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `functions/events/[[path]].js`, dan catatan ini.
 **Berkas baru:** 4 gambar di `assets/og/`.
+
+## Update terbaru (v103): tournament helper, kursi "Every seat once" dan ukuran logo sponsor
+
+**Kursi setelah pindah meja:** pilihan baru **Every seat once** (untuk mode TBT dan HK). Setiap pindah meja, chart maju satu baris, berapa pun wind round per round: East ke South, South ke East, West ke North, North ke West, lalu baris berikutnya. Dalam 4 round setiap pemain mulai sekali dari setiap kursi, jadi semua pernah jadi dealer pertama. Pilihan "MCR seat chart" untuk mode MCR tidak berubah.
+
+**Logo sponsor di layar TV:**
+- Pilihan ukuran di kartu Sponsor logos: Normal, Large, Extra large. Logo tetap satu baris; dengan 3 atau 4 logo di satu sisi ukurannya dikecilkan sedikit.
+- Logo di tiap sisi disebar rata di separuh layarnya, jadi kiri dan kanan seimbang walaupun bentuk logonya berbeda.
+- Logo yang baru diupload disimpan lebih tajam (sampai 240 px tinggi). Logo lama tetap jalan; upload ulang kalau ingin lebih tajam saat dibesarkan.
+- Tetap maksimal 8 logo.
+
+**Berkas yang berubah:** `tournament.html`, dan catatan ini.
