@@ -182,6 +182,15 @@ table.st tr.out td{color:var(--muted)}
 .screen.story .splogos.l,.screen.story .splogos.r{justify-content:space-evenly}
 .sthead.lg-l .splogos{gap:22px}.sthead.lg-xl .splogos{gap:26px}
 .spsz{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+/* tables that fill the screen (seating and live) */
+.screen.story .tfit{display:grid;grid-template-columns:repeat(var(--tc),minmax(0,1fr));grid-template-rows:repeat(var(--tr),minmax(0,1fr));gap:16px;margin-top:16px;align-content:stretch;--tfs:20px}
+.screen.story .tfit>.tbl,.screen.story .tfit>.lvt{display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;overflow:hidden;padding:calc(var(--tfs)*.5) calc(var(--tfs)*.75)}
+.screen.story .tfit .tbl h3,.screen.story .tfit .lvtn{font-size:calc(var(--tfs)*.95);margin:0 0 calc(var(--tfs)*.2)}
+.screen.story .tfit .lvtn small{font-size:calc(var(--tfs)*.5)}
+.screen.story .tfit .seat,.screen.story .tfit .lvr{padding-top:calc(var(--tfs)*.18);padding-bottom:calc(var(--tfs)*.18);grid-template-columns:calc(var(--tfs)*1.5) 1fr auto}
+.screen.story .tfit .nm,.screen.story .tfit .wd{font-size:var(--tfs)}
+.screen.story .tfit .lvr b{font-size:calc(var(--tfs)*1.08)}
+.screen.story .tfit .stmv{font-size:calc(var(--tfs)*.56)}
 .lvtables{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px;align-content:start}.lvtables.many{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .stand{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),var(--rh));column-gap:36px;margin-top:14px;--rh:min(56px,calc((100vh - 310px) / var(--rows)))}
 .sr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;align-items:center;gap:12px;border-top:1px solid rgba(250,247,242,.12);font-size:clamp(12px,calc(var(--rh) * .48),26px);padding-left:8px;min-height:0}
@@ -485,12 +494,24 @@ function liveData(i,live){
 }
 function liveHtml(i,live){
   var d=liveData(i,live);if(!d)return '';var r=d.r,sc=d.sc,st=d.st;
-  var h=stHead(S.name||'Tournament',labelAt(i),[windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'','<span class="lvdot"><i></i>Live</span>'])+'<div class="lvtables'+(r.tables.length>6?' many':'')+'">';
+  var h=stHead(S.name||'Tournament',labelAt(i),[windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'','<span class="lvdot"><i></i>Live</span>'])+'<div class="lvtables tfit"'+tFit(r.tables.length)+'>';
   h+=r.tables.map(function(t,ti){var x=st[ti],v=t.map(function(p){return TT.isShadow(p)?null:+sc[p]||0;}),mx=Math.max.apply(null,v.filter(function(q){return q!==null;}));
     return '<div class="lvt'+(x&&x.done?' fin':'')+'"><div class="lvtn">Table '+(ti+1)+'<small>'+(x?(x.done?'Finished':x.hands+' hand'+(x.hands===1?'':'s')):'')+'</small></div>'+t.map(function(p,w){var sh=TT.isShadow(p),val0=sc[p];
       return '<div class="lvr'+(!sh&&v[w]===mx&&(x&&x.hands)?' lead':'')+'"><span class="wd">'+HZ[w]+'</span><span class="nm'+(sh?' sh':'')+'">'+esc(nameOf(p))+'</span><b>'+(sh?'':(val0==null||val0===''?'0':fmt(+val0)))+'</b></div>';}).join('')+'</div>';}).join('');
   return h+'</div>'+stFoot();
 }
+// tables on the screen (seating and live): a grid that fills the screen, 8 tables as 2 rows of 4, 6 as 2 of 3, 12 as 3 of 4 ...
+function tFit(n){var c=n<=4?n:n<=6?3:n<=12?4:n===16?4:n<=15?5:n<=20?5:6;return ' style="--tc:'+c+';--tr:'+Math.ceil(n/c)+'"';}
+// after drawing: the grid takes the height left on the screen, and the letters grow with the room each table has
+function tFitSize(){[].forEach.call(document.querySelectorAll('.screen.story .tfit'),function(g){
+  var top=g.getBoundingClientRect().top,foot=g.parentNode.querySelector('.stfoot'),fh=foot?foot.offsetHeight+28:40,h=Math.max(240,window.innerHeight-top-fh-14);
+  var cs=getComputedStyle(g),c=+cs.getPropertyValue('--tc')||4,rw=+cs.getPropertyValue('--tr')||1,gap=16,cw=(g.clientWidth-gap*(c-1))/c,ch=(h-gap*(rw-1))/rw;
+  var f=Math.max(12,Math.min(36,ch/8.6,cw/11));g.style.height=h+'px';
+  // then a little smaller while any table does not fit its box
+  var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1||cells[i].scrollWidth>cells[i].clientWidth+1)return false;return true;};
+  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});}
+new MutationObserver(function(){clearTimeout(tFitSize.t);tFitSize.t=setTimeout(tFitSize,30);}).observe(document.documentElement,{childList:true,subtree:true});
+window.addEventListener('resize',function(){tFitSize();});
 // the standings on the screen: made to fit one landscape screen without scrolling, in 2 columns (3 or 4 for a big field)
 function standHtml(i,live){
   if(i==null||!S.rounds[i])i=S.rounds.length-1;
@@ -618,7 +639,7 @@ function foundHtml(q){
 }
 function screenHtml(){
   var r=S.rounds[view],i=view,prev=idxIn(i)>0?S.rounds[i-1]:null;
-  return '<button class="x" data-a="unscreen">Close</button>'+stHead(S.name||'Tournament',stageName(r,i),[windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'','<span class="stw">Seating</span>'])+(S.calls&&S.calls[i]&&prev?'<p class="stcall"><b>Call for the room:</b> '+esc(callText(S.calls[i]))+' (by the seat before the move)</p>':'')+'<div class="tables'+(r.tables.length>6?' many':'')+'">'+r.tables.map(function(t,ti){return '<div class="tbl"><h3>Table '+(ti+1)+'</h3>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o?(o[0]===ti&&o[1]===w?'stays':o[0]===ti?'seat change':'from T'+(o[0]+1)+' '+HZ[o[1]]):'new';}return '<div class="seat"><span class="wd">'+HZ[w]+'</span><span class="nm'+(TT.isShadow(p)?' sh':'')+'">'+esc(nameOf(p))+(mv?'<small class="stmv">'+mv+'</small>':'')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>'+stFoot();
+  return '<button class="x" data-a="unscreen">Close</button>'+stHead(S.name||'Tournament',stageName(r,i),[windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'','<span class="stw">Seating</span>'])+(S.calls&&S.calls[i]&&prev?'<p class="stcall"><b>Call for the room:</b> '+esc(callText(S.calls[i]))+' (by the seat before the move)</p>':'')+'<div class="tables tfit"'+tFit(r.tables.length)+'>'+r.tables.map(function(t,ti){return '<div class="tbl"><h3>Table '+(ti+1)+'</h3>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o?(o[0]===ti&&o[1]===w?'stays':o[0]===ti?'seat change':'from T'+(o[0]+1)+' '+HZ[o[1]]):'new';}return '<div class="seat"><span class="wd">'+HZ[w]+'</span><span class="nm'+(TT.isShadow(p)?' sh':'')+'">'+esc(nameOf(p))+(mv?'<small class="stmv">'+mv+'</small>':'')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>'+stFoot();
 }
 function copyText(){
   var r=S.rounds[view];return (S.name||'Tournament')+' · '+stageName(r,view)+'\n'+r.tables.map(function(t,ti){return '\nTable '+(ti+1)+'\n'+t.map(function(p,w){return W[w]+': '+nameOf(p);}).join('\n');}).join('\n');

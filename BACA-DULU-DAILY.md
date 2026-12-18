@@ -2118,3 +2118,10 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 - Tetap maksimal 8 logo.
 
 **Berkas yang berubah:** `tournament.html`, dan catatan ini.
+
+## Update terbaru (v104): layar TV, meja memenuhi layar
+
+- Tampilan **Seating** dan **Live tables** di layar TV sekarang memakai grid yang memenuhi layar: 8 meja jadi 2 baris x 4 kolom, 6 meja 2 x 3, 12 meja 3 x 4, 16 meja 4 x 4.
+- Kotak meja mengisi tinggi layar di bawah logo dan judul, dan ukuran tulisan menyesuaikan ruangnya sendiri (lebih besar di TV, dikecilkan sampai pas kalau sempit), jadi tidak ada nama yang terpotong.
+
+**Berkas yang berubah:** `tournament.html`, dan catatan ini.
