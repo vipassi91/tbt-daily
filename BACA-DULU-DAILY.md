@@ -2125,3 +2125,12 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 - Kotak meja mengisi tinggi layar di bawah logo dan judul, dan ukuran tulisan menyesuaikan ruangnya sendiri (lebih besar di TV, dikecilkan sampai pas kalau sempit), jadi tidak ada nama yang terpotong.
 
 **Berkas yang berubah:** `tournament.html`, dan catatan ini.
+
+## Update terbaru (v105): undi ulang (Shuffle again)
+
+- Tombol **Shuffle again** di Seating chart dan Round 1: semua meja dan kursi diundi ulang, bisa ditekan berkali-kali. Untuk round robin seluruh jadwal ikut dibuat ulang. Jumlah pengundian tercatat ("Shuffled 4 times").
+- Tombol hanya ada selama belum ada skor dan scoreboard tables Round 1 belum dibuat. Tidak muncul untuk turnamen dengan beberapa kloter (setiap kloter diundi saat check-in).
+- Layar TV ikut berganti: tempat duduk dan Live tables Round 1 langsung memakai hasil baru, dan layar undian (Draw) yang sedang terbuka dimulai ulang dengan hasil baru.
+- Angka acak undian sekarang dari sumber acak aman browser (sebelumnya dari jam), juga untuk undian pertama.
+
+**Berkas yang berubah:** `tournament.html`, dan catatan ini.

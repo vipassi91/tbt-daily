@@ -182,6 +182,7 @@ table.st tr.out td{color:var(--muted)}
 .screen.story .splogos.l,.screen.story .splogos.r{justify-content:space-evenly}
 .sthead.lg-l .splogos{gap:22px}.sthead.lg-xl .splogos{gap:26px}
 .spsz{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.reshuf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
 /* tables that fill the screen (seating and live) */
 .screen.story .tfit{display:grid;grid-template-columns:repeat(var(--tc),minmax(0,1fr));grid-template-rows:repeat(var(--tr),minmax(0,1fr));gap:16px;margin-top:16px;align-content:stretch;--tfs:20px}
 .screen.story .tfit>.tbl,.screen.story .tfit>.lvt{display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;overflow:hidden;padding:calc(var(--tfs)*.5) calc(var(--tfs)*.75)}
@@ -274,10 +275,12 @@ function rebuildPlan(){
 function idFor(name){S.ids=S.ids||{};if(!S.ids[name]){S.nextId=(S.nextId||0)+1;S.ids[name]='p'+S.nextId;}return S.ids[name];}
 function firstRoundOf(k){var pl=S.fplans[k];return pl.swiss?pl.first:pl.rounds[0];}
 // draw one flight (or the whole field when there is one flight): its players are the ones checked in (or everyone, with drawAll)
+// a new random number for each draw: from the browser's secure random source (the clock only when there is none)
+function freshSeed(){try{var a=new Uint32Array(1);crypto.getRandomValues(a);return (a[0]%2147483646)+1;}catch(e){return (Date.now()%2147483646)+1;}}
 function drawFlight(k){
   var reg=names(),ck=S.checked||{},list=reg.filter(function(x){return (nFlights()===1||flightOf(x)===k)&&(S.drawAll||ck[x]);});
   if(list.length<4)return false;
-  if(!S.started){var seed=Date.now()%100000;S.seed=seed;S.rounds=[];S.players=[];S.flights=[];S.fplans=[];S.order=[];S.out={};S.finished=false;S.stage2=null;S.stage2Repeats=0;S.waiting=false;S.plan=null;S.started=true;S.ids={};S.nextId=0;}
+  if(!S.started){var seed=freshSeed();S.seed=seed;S.rounds=[];S.players=[];S.flights=[];S.fplans=[];S.order=[];S.out={};S.finished=false;S.stage2=null;S.stage2Repeats=0;S.waiting=false;S.plan=null;S.started=true;S.ids={};S.nextId=0;}
   list.forEach(function(x){var id=idFor(x);if(!S.players.some(function(p){return p.id===id;}))S.players.push({id:id,name:x});});
   var ids=list.map(idFor);
   if(S.fmt.type==='elim'){S.flights=[ids];S.order=[0];var all=TT.withShadows(ids);S.rounds.push(mk(TT.snake(TT.shuffle(all,TT.rng(S.seed))).map(function(g){return TT.seat(g,TT.history([]),{},TT.rng(S.seed));}),'elim'));return true;}
@@ -297,6 +300,15 @@ function wmAt(r){var w=S.fmt.winds,sm=S.fmt.seat||'same';if(w>=4)return null;
   if(sm==='every')return TT.windMap('mcr',r-1,r);
   return TT.windMap(sm,(r-1)*w,r*w);}
 function wmFn(){return S.fmt.winds<4?wmAt:null;}
+// shuffling again: only while nothing has been played (first rounds only, no score, no scoreboard table made)
+function reshufHtml(){return canReshuffle()?'<div class="reshuf noprint"><button class="btn" data-a="reshuffle">Shuffle again</button><span class="hint" style="margin:0">'+((S.shuffles||1)>1?'<b>Shuffled '+S.shuffles+' times.</b> ':'')+'A new random draw of every table and seat. Possible until the first score is in'+(typeof SV!=='undefined'&&SV.on?' or the scoreboard tables are made':'')+'.</span></div>':'';}
+function canReshuffle(){
+  if(!S.started||S.finished||!S.rounds.length)return false;
+  if(S.rounds.some(function(r,k){return r.done||Object.keys(r.scores||{}).length||(r.man&&Object.keys(r.man).length);}))return false;
+  if(nFlights()!==1||S.rounds.length!==1)return false;   // one field, first round only (flights are drawn one by one as they check in)
+  if(typeof SV!=='undefined'&&SV.on&&S.rounds.some(function(r,k){return (SV.tables[rkey(k)]||[]).filter(Boolean).length;}))return false;
+  return true;
+}
 function mk(tables,stage,flight){return {tables:tables.map(function(t){return t.slice();}),scores:{},done:false,stage:stage,flight:flight||0};}
 function qualRounds(){return S.rounds.filter(function(r){return r.stage==='qual';});}
 function finish(i,b){
@@ -434,6 +446,7 @@ function roundsHtml(){
   h+='<div class="card"><h2>'+stageName(r,i)+(tot&&r.stage==='qual'?' of '+tot:'')+'</h2><p class="hint">'+(windLabel(i)||windsTxt(S.fmt.winds))+' at each table'+(S.plan&&i===0&&S.fmt.type!=='standings'?' · the whole chart has '+(S.planRepeats?S.planRepeats+' pair'+(S.planRepeats>1?'s':'')+' meeting again':'no pair meeting twice'):'')+(S.finished&&i===S.rounds.length-1?' · <b>Tournament finished</b>':'')+'</p>';
   if(prev&&r.stage==='qual'&&S.fmt.winds<4&&S.fmt.type!=='standings')h+='<p class="hint"><b>Seats:</b> '+(S.fmt.seat==='every'?'every seat once, move '+idxIn(i)+': '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):S.fmt.seat==='mcr'?'MCR seat chart, '+W[((idxIn(i)-1)*S.fmt.winds)%4]+' round to '+W[(idxIn(i)*S.fmt.winds)%4]+' round: '+[0,1,2,3].map(function(w){return W[w]+' \u2192 '+W[wmAt(idxIn(i))(w)];}).join(', '):'everyone keeps the same wind')+'.</p>';
   if(prev&&S.calls&&S.calls[i])h+='<p class="callout"><b>Call for the room:</b> '+callText(S.calls[i])+' (by the seat before the move).</p>';
+  if(i===0)h+=reshufHtml();
   h+=bracketHtml(i);
   h+=sbHtml(i);
   h+='<div class="tables" style="margin-top:12px">'+r.tables.map(function(t,ti){return '<div class="tbl"><h3>Table '+(ti+1)+'<small>'+(r.done?'Done':'')+'</small></h3>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o?(o[0]===ti&&o[1]===w?'stays':'from Table '+(o[0]+1)+' '+W[o[1]]):'new';}return seatHtml(r,p,w,edit,mv);}).join('')+'</div>';}).join('')+'</div>';
@@ -577,7 +590,7 @@ function chartHtml(){
   var rs=S.rounds.map(function(r,k){return {tables:r.tables,label:labelAt(k),done:r.done,now:k===S.rounds.length-1&&!r.done};});
   if(S.plan)S.plan.forEach(function(t,k){if(k>=rs.length)rs.push({tables:t,label:labelAt(k),planned:true});});
   var hl=S.hl,h='<div class="card"><h2>Seating chart</h2><p class="hint">'+((S.planRepeats||S.stage2Repeats)?'<span class="warn">'+(S.planRepeats||S.stage2Repeats)+' time'+((S.planRepeats||S.stage2Repeats)>1?'s':'')+' a pair meets again in this plan'+(S.fmt.move==='rule'?': with this many tables no call for the room avoids it. The seating chart option does better.':'.')+'</span> ':'')+(S.plan?'Every round is planned. ':'Round by round: ')+(S.fmt.type==='swiss'||(S.fmt.type==='mixed'&&S.fmt.qual==='swiss')?'In Swiss the next round is drawn from the scores, so it appears after <i>Finish round</i>. ':'')+(S.fmt.type==='elim'||S.fmt.type==='mixed'?'Elimination tables appear once the players going on are known. ':'')+'Tap a name to follow that player through the rounds.</p>'
-    +'<div class="row noprint" style="margin-top:10px"><button class="chip" data-by="table" aria-pressed="'+(chartBy==='table')+'">By table</button><button class="chip" data-by="player" aria-pressed="'+(chartBy==='player')+'">By player</button>'+(hl?'<button class="chip" data-hl="">Stop following '+esc(nameOf(hl))+'</button>':'')+'</div>';
+    +'<div class="row noprint" style="margin-top:10px"><button class="chip" data-by="table" aria-pressed="'+(chartBy==='table')+'">By table</button><button class="chip" data-by="player" aria-pressed="'+(chartBy==='player')+'">By player</button>'+(hl?'<button class="chip" data-hl="">Stop following '+esc(nameOf(hl))+'</button>':'')+'</div>'+reshufHtml();
   if(chartBy==='player'){
     h+='<div style="overflow-x:auto;margin-top:12px"><table class="st"><tr><th>#</th><th>Player</th>'+rs.map(function(r,k){return '<th>'+labelAt(k,true)+'</th>';}).join('')+'</tr>'
       +S.players.slice().sort(function(a,b){return a.name.localeCompare(b.name);}).map(function(p,k){return '<tr'+(hl===p.id?' class="hl"':'')+'><td>'+(k+1)+'</td><td><button class="lnk" data-hl="'+p.id+'">'+esc(p.name)+'</button></td>'+rs.map(function(r){var o=whereIn(r,p.id);return '<td>'+(o?'T'+(o[0]+1)+' '+HZ[o[1]]:'–')+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
@@ -786,7 +799,8 @@ document.addEventListener('click',function(e){
   if(d.tv){S.show={k:d.tv==='drawone'?'draw':d.tv,how:d.tv==='drawone'?'one':'all',r:+d.r,id:Date.now()};save();render();return;}
   if(svClick(d.a,b))return;
   var a=d.a;
-  if(a==='start'){S.drawAll=!!d.all;start();S.drawAll=false;save();}
+  if(a==='start'){S.drawAll=!!d.all;start();S.startAll=!!d.all;S.drawAll=false;S.shuffles=1;save();}
+  else if(a==='reshuffle'){if(!canReshuffle())return;var n=(S.shuffles||1)+1,keep={name:S.name,playersText:S.playersText,fmt:S.fmt,score:S.score,checked:S.checked||{},fl:S.fl,sponsors:S.sponsors,spSize:S.spSize,show:S.show};var all=!!S.startAll;S=blank();Object.assign(S,keep);S.drawAll=all;start();S.drawAll=false;S.startAll=all;S.shuffles=n;S.reshuffledAt=Date.now();if(S.show&&(S.show.k==='chart'||S.show.k==='draw'||S.show.k==='live'))S.show=Object.assign({},S.show,{r:0,id:Date.now()});/* the TV follows: the seating shows the new draw, an open draw starts again with it */save();render();}
   else if(a==='ckall'){S.checked=S.checked||{};var cfa=Math.min(S.ckf||0,nFlights()-1);names().forEach(function(x){if((nFlights()===1||flightOf(x)===cfa)&&!S.checked[x])S.checked[x]=Date.now();});save();render();}
   else if(a==='cknone'){if(twice(b,'Tap again to clear the check-in')){S.checked={};save();render();}}
   else if(a==='ckadd'){var nn=($('ckNew').value||'').trim();if(nn){if(names().indexOf(nn)<0)S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+nn;S.fl=S.fl||{};if(S.fl[nn]==null)S.fl[nn]=Math.min(S.ckf||0,nFlights()-1);S.checked=S.checked||{};S.checked[nn]=Date.now();save();render();}}
