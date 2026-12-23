@@ -183,6 +183,17 @@ table.st tr.out td{color:var(--muted)}
 .sthead.lg-l .splogos{gap:22px}.sthead.lg-xl .splogos{gap:26px}
 .spsz{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .reshuf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+/* Spin and Stop on the screen with controls */
+.spinbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;display:flex;gap:8px;align-items:center;padding:8px;border-radius:999px;background:rgba(15,42,32,.94);border:1px solid rgba(250,247,242,.22);box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
+.spinbar.show{opacity:1;pointer-events:auto}.spinbar[hidden]{display:none}
+.spinbar button{min-height:46px;padding:0 20px;border-radius:999px;border:1px solid rgba(250,247,242,.35);background:transparent;color:#FAF7F2;font:700 15px var(--sans);cursor:pointer}
+.spinbar button[data-spin="go"]{background:#F0CD84;color:#0F2A20;border-color:#F0CD84}.spinbar button[data-spin="stop"]{background:#B72323;border-color:#B72323}
+.spinbar button:disabled{opacity:.32;cursor:default}
+#spinState,#spinMsg{color:rgba(250,247,242,.8);font-size:13px;padding:0 6px;white-space:nowrap}#spinMsg{color:#F0CD84}#spinState:empty,#spinMsg:empty{display:none}
+.screen.spinning .tables .seat .nm{opacity:.78}.screen.spinning .tables .seat:not(.landed) .nm.sh{font-style:normal;color:inherit}
+.screen.spinning .tables .seat.landed .nm{opacity:1;color:#F0CD84}
+.screen .tables .seat.landed{animation:seatland .7s ease-out}
+@keyframes seatland{0%{background:rgba(240,205,132,.42)}100%{background:transparent}}
 /* tables that fill the screen (seating and live) */
 .screen.story .tfit{display:grid;grid-template-columns:repeat(var(--tc),minmax(0,1fr));grid-template-rows:repeat(var(--tr),minmax(0,1fr));gap:16px;margin-top:16px;align-content:stretch;--tfs:20px}
 .screen.story .tfit>.tbl,.screen.story .tfit>.lvt{display:flex;flex-direction:column;justify-content:space-evenly;min-height:0;overflow:hidden;padding:calc(var(--tfs)*.5) calc(var(--tfs)*.75)}
@@ -301,6 +312,19 @@ function wmAt(r){var w=S.fmt.winds,sm=S.fmt.seat||'same';if(w>=4)return null;
   return TT.windMap(sm,(r-1)*w,r*w);}
 function wmFn(){return S.fmt.winds<4?wmAt:null;}
 // shuffling again: only while nothing has been played (first rounds only, no score, no scoreboard table made)
+// a new draw of the same tournament: every setting and the rest of the state stay, the tables and the plan are drawn again
+function reshuffleState(){
+  if(!canReshuffle())return false;
+  var old=S,n=(old.shuffles||1)+1,all=!!old.startAll;S=Object.assign({},old);
+  ['calls','planRepeats','planStage','planFlight','stage2Repeats','hl','editing'].forEach(function(k){delete S[k];});
+  S.started=false;S.drawAll=all;
+  var ok=false;for(var k=0;k<nFlights();k++)if(drawFlight(k))ok=true;
+  S.drawAll=false;if(!ok){S=old;return false;}
+  S.startAll=all;S.shuffles=n;S.reshuffledAt=Date.now();
+  // the TV follows: the seating shows the new draw, an open draw starts again with it
+  if(S.show&&(S.show.k==='chart'||S.show.k==='draw'||S.show.k==='live'||S.show.k==='spin'))S.show=Object.assign({},S.show,{k:S.show.k==='spin'?'chart':S.show.k,r:0,id:Date.now()});
+  tab='chart';view=0;return true;
+}
 function reshufHtml(){return canReshuffle()?'<div class="reshuf noprint"><button class="btn" data-a="reshuffle">Shuffle again</button><span class="hint" style="margin:0">'+((S.shuffles||1)>1?'<b>Shuffled '+S.shuffles+' times.</b> ':'')+'A new random draw of every table and seat. Possible until the first score is in'+(typeof SV!=='undefined'&&SV.on?' or the scoreboard tables are made':'')+'.</span></div>':'';}
 function canReshuffle(){
   if(!S.started||S.finished||!S.rounds.length)return false;
@@ -800,7 +824,7 @@ document.addEventListener('click',function(e){
   if(svClick(d.a,b))return;
   var a=d.a;
   if(a==='start'){S.drawAll=!!d.all;start();S.startAll=!!d.all;S.drawAll=false;S.shuffles=1;save();}
-  else if(a==='reshuffle'){if(!canReshuffle())return;var n=(S.shuffles||1)+1,keep={name:S.name,playersText:S.playersText,fmt:S.fmt,score:S.score,checked:S.checked||{},fl:S.fl,sponsors:S.sponsors,spSize:S.spSize,show:S.show};var all=!!S.startAll;S=blank();Object.assign(S,keep);S.drawAll=all;start();S.drawAll=false;S.startAll=all;S.shuffles=n;S.reshuffledAt=Date.now();if(S.show&&(S.show.k==='chart'||S.show.k==='draw'||S.show.k==='live'))S.show=Object.assign({},S.show,{r:0,id:Date.now()});/* the TV follows: the seating shows the new draw, an open draw starts again with it */save();render();}
+  else if(a==='reshuffle'){if(reshuffleState()){save();render();}}
   else if(a==='ckall'){S.checked=S.checked||{};var cfa=Math.min(S.ckf||0,nFlights()-1);names().forEach(function(x){if((nFlights()===1||flightOf(x)===cfa)&&!S.checked[x])S.checked[x]=Date.now();});save();render();}
   else if(a==='cknone'){if(twice(b,'Tap again to clear the check-in')){S.checked={};save();render();}}
   else if(a==='ckadd'){var nn=($('ckNew').value||'').trim();if(nn){if(names().indexOf(nn)<0)S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+nn;S.fl=S.fl||{};if(S.fl[nn]==null)S.fl[nn]=Math.min(S.ckf||0,nFlights()-1);S.checked=S.checked||{};S.checked[nn]=Date.now();save();render();}}
@@ -867,7 +891,7 @@ function svStart(){
 function evsOf(ev){return ev.sessions.map(function(s){return {id:s.id,start:s.start,mode:s.mode,name:s.modeName,gw:s.gameWinds};});}
 function svAdopt(j,first){
   SV.auth=true;SV.ev=j.event;SV.players=j.players||[];SV.tables=j.tables||{};SV.me=j.me||'';SV.role=j.role||SV.role;
-  if(j.tour&&j.tour.state){adoptState(j.tour.state);SV.ver=j.tour.version;SV.token=j.tour.screenToken;}
+  if(j.tour&&j.tour.state){adoptState(j.tour.state);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
   else if(first){S=fromBookings(blank());SV.ver=0;}
   spCheck(j);
   S.evs=evsOf(SV.ev);
@@ -900,7 +924,7 @@ function svPush(){
   call('POST',{action:'save',version:SV.ver,state:S,pub:pubOf()}).then(function(j){
     SV.busy=false;
     if(j.ok){var first=!SV.token;SV.ver=j.version;SV.token=j.screenToken;setSync('saved');if(first&&!typing())render();return;}
-    if(j._status===409&&j.tour&&j.tour.state){adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;svNote('Someone'+(j.tour.updatedBy?' ('+j.tour.updatedBy+')':'')+' changed the tournament on another phone at the same moment. Their version is shown now: check your last change.');render();setSync('saved');return;}
+    if(j._status===409&&j.tour&&j.tour.state){adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';svNote('Someone'+(j.tour.updatedBy?' ('+j.tour.updatedBy+')':'')+' changed the tournament on another phone at the same moment. Their version is shown now: check your last change.');render();setSync('saved');return;}
     SV.dirty=true;setSync('error',j.error);clearTimeout(SV.timer);SV.timer=setTimeout(svPush,5000);
   }).catch(function(){SV.busy=false;SV.dirty=true;setSync('error');clearTimeout(SV.timer);SV.timer=setTimeout(svPush,5000);});
 }
@@ -912,7 +936,7 @@ function svPoll(){
     var tb=JSON.stringify(SV.tables)!==JSON.stringify(j.tables||{});SV.players=j.players||[];SV.tables=j.tables||{};
     spCheck(j);
     var newer=j.tour&&j.tour.version>SV.ver;
-    if(newer){if(typing()||!$('dshow').hidden)return;adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;}
+    if(newer){if(typing()||!$('dshow').hidden)return;adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
     if((newer||tb)&&!typing()&&$('dshow').hidden)render();
     if(tab==='rounds'&&S.rounds[view]&&!S.rounds[view].done&&(SV.tables[rkey(view)]||[]).length)sbPull(view,true);
   }).catch(function(){});
@@ -938,9 +962,11 @@ function tvCtlHtml(ri){
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
   return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p><div class="row">'
     +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one']].map(function(o){return '<button class="chip" data-tv="'+o[0]+'" data-r="'+ri+'" aria-pressed="'+on(o[0])+'">'+esc(o[1])+'</button>';}).join('')
-    +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div></details>';
+    +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div>'
+    +'<div class="lab" style="margin-top:14px">Screen with controls</div><p class="hint" style="margin-top:4px">The same screen with <b>Spin</b> and <b>Stop</b> for the first draw, for the laptop or TV the host runs. The buttons hide when the mouse rests; Space or a presenter clicker works too. They work only until the first score is in. Give the plain screen link to the venue.</p><div class="row">'
+    +(SV.ctl?'<button class="btn" data-a="ctllink">Copy the link with controls</button><a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.ctl)+'">Open it here</a><button class="btn" data-a="ctlnew">New link with controls</button>':'<button class="btn" data-a="ctlnew"'+(SV.token?'':' disabled')+'>Make a link with controls</button>')+'</div></details>';
 }
-function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live tables, '+labelAt(sh.r);var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
+function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live tables, '+labelAt(sh.r);if(sh.k==='spin')return 'spinning the draw';var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
 // ---- scoreboards for a round ----
 function rkey(i){return 'r'+(S.seed||0)+'-'+i;}
 function segFor(i){var s=sesFor(i);if(!s)return null;var G=s.gw||4,w=S.fmt.winds;if(w>=4||w>=G)return null;var st=stageAt(i),j=st==='elim'||st==='final'?0:idxIn(i),from=(j*w)%G;return {from:from,n:Math.min(w,G-from)};}
@@ -999,6 +1025,8 @@ function svClick(a,b){
   if(a==='tvopen'){S.tvOpen=!b.closest('details').open;return true;}
   if(a==='tvlink'){copyOut(location.origin+'/tournament?screen='+SV.token,b);return true;}
   if(a==='mejalink'){copyOut(location.origin+'/meja?e='+encodeURIComponent(EVID),b);return true;}
+  if(a==='ctllink'){copyOut(location.origin+'/tournament?screen='+SV.ctl,b);return true;}
+  if(a==='ctlnew'){if(SV.ctl&&!twice(b,'Tap again: the old link with controls stops working'))return true;call('POST',{action:'control'}).then(function(j){if(j.ok){SV.ctl=j.controlToken;svNote('Link with controls made. Open it on the laptop or TV you run.');render();}else svNote(j.error||'Could not make the link.');});return true;}
   if(a==='tvnew'){if(!twice(b,'Tap again: the old screen link stops working'))return true;call('POST',{action:'screen'}).then(function(j){if(j.ok){SV.token=j.screenToken;svNote('New screen link made. Open it on the TV again.');render();}});return true;}
   if(a==='sbmake'){sbMake(view,b);return true;}
   if(a==='sbpull'){sbPull(view,false);return true;}
@@ -1020,12 +1048,19 @@ function tvPoll(){
   fetch('/api/screen/'+encodeURIComponent(TVTOKEN)).then(function(r){return r.json().then(function(j){j._status=r.status;return j;});}).then(function(j){
     if(j._status===404){$('screen').hidden=false;$('screen').innerHTML='<div class="tvtitle"><h2>This screen link is not valid</h2><p>Ask the host for the new screen link.</p></div>';return;}
     if(j._status===200&&j.logosAt!==TV.logosAt){TV.logosAt=j.logosAt;fetch('/api/screen/'+encodeURIComponent(TVTOKEN)+'?part=logos').then(function(r){return r.json();}).then(function(x){SP=Array.isArray(x.logos)?x.logos:[];TV.drawn=null;tvRender();}).catch(function(){});}
+    if(j._status===200&&j.control&&!TV.control){TV.control=true;spinBar();}
+    if(TV.busy)return;
     var lv=JSON.stringify(j.live||null);if(j._status!==200||(j.version===TV.ver&&lv===TV.lv))return;
     TV.ver=j.version;TV.lv=lv;TV.live=j.live||null;TV.title=j.title||'';S=fixScore(j.state||blank());tvRender();
   }).catch(function(){});
 }
 function tvRender(){
   var sh=S.show||{},key=JSON.stringify(sh);
+  if(TV.busy)return;
+  // the draw spinning (started from the screen with controls): the seating of round 1, every name running
+  if(sh.k==='spin'&&S.rounds&&S.rounds[0]){if(TV.key!==key){TV.key=key;DS.close();var sc0=$('screen');sc0.hidden=false;dress(sc0,0);view=0;sc0.innerHTML=screenHtml();TV.drawn=null;spinRun();}spinBarSync();return;}
+  var landing=TV.spinning&&sh.k==='chart';spinHalt();
+  if(landing){TV.key=key;DS.close();var sc1=$('screen');sc1.hidden=false;dress(sc1,0);view=0;sc1.innerHTML=screenHtml();TV.drawn=key;spinLand(function(){spinBarSync();});return;}
   if(sh.k==='draw'&&S.rounds&&(S.rounds[sh.r]||S.plan&&S.plan[sh.r])){
     if(TV.key!==key){TV.key=key;$('screen').hidden=true;DS.open(sh.r);setTimeout(function(){var b=document.querySelector('[data-ds="'+(sh.how==='one'?'auto':'mix')+'"]');if(b)b.click();},1800);}
     return;
@@ -1037,7 +1072,7 @@ function tvRender(){
   else if(sh.k==='live'&&S.rounds&&S.rounds[sh.r]){h=liveHtml(sh.r,TV.live);}
   else if(sh.k==='standings'&&S.started&&S.rounds.length){h=standHtml(Number.isInteger(sh.r)?sh.r:null,TV.live);}
   else h=stHead('Tiles by Tiles','',[])+'<div class="tvtitle"><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
-  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;if(!same)tvScroll();   // a live update keeps the place and the scrolling
+  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();if(!same)tvScroll();   // a live update keeps the place and the scrolling
 }
 // a long seating chart or standings list scrolls by itself on the TV: down slowly, a pause at the end, then back to the top
 function tvScroll(){
@@ -1048,6 +1083,73 @@ function tvScroll(){
     if(el.scrollHeight<=el.clientHeight+(k?4:160)){el.scrollTop=0;return;}   // the page stays put when it is only a little too tall
     if(wait[k]==null)wait[k]=60;if(wait[k]>0){wait[k]--;return;}
     if(el.scrollTop+el.clientHeight>=el.scrollHeight-2){wait[k]=80;setTimeout(function(){el.scrollTop=0;},2500);return;}el.scrollTop+=1;});},40);
+}
+
+// ---- Spin and Stop: the first draw on the screen with controls ----
+// While it spins every name runs through the seats; Stop makes a new draw (the same as Shuffle again) and the names land in their seats one by one.
+// Auto 3x or 5x spins and stops by itself that many times. Only the last draw is kept, and the other screens and phones follow.
+function spinNames(){return (S.players||[]).map(function(p){return p.name;});}
+function spinEls(){return Array.prototype.slice.call(document.querySelectorAll('#screen .tables .seat .nm'));}
+function spinRun(){
+  spinHalt();var pool=spinNames(),els=spinEls();if(!pool.length||!els.length)return;
+  TV.spinning=true;$('screen').classList.add('spinning');
+  TV.spinT=setInterval(function(){els.forEach(function(el){el.textContent=pool[Math.floor(Math.random()*pool.length)];});},70);
+}
+function spinHalt(){clearInterval(TV.spinT);TV.spinT=null;TV.spinning=false;var sc=$('screen');if(sc)sc.classList.remove('spinning');}
+// the names keep running at full speed while the seats lock their names one by one, in a random order
+function spinLand(done){
+  var els=spinEls(),fin=els.map(function(el){return el.textContent;}),pool=spinNames();if(!els.length){if(done)done();return;}
+  TV.busy=true;$('screen').classList.add('spinning');var order=TT.shuffle(els.map(function(_,i){return i;}),TT.rng(freshSeed())),locked={},step=0;
+  var run=setInterval(function(){els.forEach(function(el,i){if(!locked[i])el.textContent=pool[Math.floor(Math.random()*pool.length)];});},70);
+  var per=Math.max(45,Math.min(140,2600/els.length));
+  (function lock(){if(step>=order.length){clearInterval(run);$('screen').classList.remove('spinning');TV.busy=false;if(done)done();return;}
+    var i=order[step++];locked[i]=1;els[i].textContent=fin[i];var seat=els[i].closest('.seat');if(seat)seat.classList.add('landed');setTimeout(lock,per);})();
+}
+function spinPost(body){
+  TV.q=(TV.q||Promise.resolve()).then(function(){body.version=TV.ver;return fetch('/api/screen/'+encodeURIComponent(TVTOKEN),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}).then(function(j){if(j.ok){TV.ver=j.version;}else{spinMsg(j.error==='conflict'?'Someone changed the tournament. Try again.':(j.error||'Could not save.'));TV.ver=-1;}return j;}).catch(function(){spinMsg('No connection. Try again.');});});
+  return TV.q;
+}
+function spinCan(){return TV.control&&canReshuffle();}
+function spinStart(){
+  if(!spinCan()){spinMsg('The first round has started: the draw cannot change any more.');return;}
+  if(TV.busy||TV.spinning)return;
+  S.show={k:'spin',r:0,id:Date.now()};TV.key='';tvRender();spinPost({action:'show',show:{k:'spin'}});spinBarSync();
+}
+function spinStop(save){
+  if(!TV.spinning||TV.busy)return;
+  if(!reshuffleState()){spinHalt();spinMsg('Could not draw again.');return;}
+  S.show={k:'chart',r:0,id:Date.now()};TV.key=JSON.stringify(S.show);
+  var sc=$('screen');sc.innerHTML=screenHtml();TV.drawn=TV.key;
+  spinLand(function(){if(save!==false)spinPost({action:'spin',state:S,pub:pubOf()});spinBarSync();if(TV.auto&&TV.auto.left>0)setTimeout(spinAutoNext,1500);else{TV.auto=null;spinBarSync();}});
+  TV.spinning=false;spinBarSync();
+}
+function spinAuto(n){if(!spinCan()||TV.busy||TV.spinning)return;TV.auto={left:n,n:n};spinAutoNext();}
+function spinAutoNext(){
+  var a=TV.auto;if(!a)return;
+  if(!TV.spinning){S.show={k:'spin',r:0,id:Date.now()};TV.key='';tvRender();if(a.left===a.n)spinPost({action:'show',show:{k:'spin'}});}
+  spinBarSync();
+  setTimeout(function(){if(!TV.auto)return;TV.auto.left--;spinStop(TV.auto.left===0);},2400+Math.random()*900);
+}
+function spinMsg(t){var m=document.getElementById('spinMsg');if(!m)return;m.textContent=t;clearTimeout(spinMsg.t);spinMsg.t=setTimeout(function(){m.textContent='';},4000);}
+function spinBar(){
+  if(document.getElementById('spinbar'))return;
+  var b=document.createElement('div');b.id='spinbar';b.className='spinbar';
+  b.innerHTML='<button type="button" data-spin="go">Spin</button><button type="button" data-spin="stop">Stop</button><button type="button" data-spin="a3">Auto 3×</button><button type="button" data-spin="a5">Auto 5×</button><span id="spinState"></span><span id="spinMsg"></span>';
+  document.body.appendChild(b);
+  b.addEventListener('click',function(e){var x=e.target.closest('[data-spin]');if(!x)return;var k=x.getAttribute('data-spin');
+    if(k==='go')spinStart();else if(k==='stop'){TV.auto=null;spinStop();}else spinAuto(k==='a3'?3:5);});
+  var wake=function(){b.classList.add('show');clearTimeout(spinBar.t);spinBar.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
+  ['mousemove','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
+  document.addEventListener('keydown',function(e){if(!TV.control||document.getElementById('tvgate'))return;var k=e.key;
+    if([' ','Enter','PageDown','PageUp','ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(k)<0)return;e.preventDefault();
+    if(TV.spinning){TV.auto=null;spinStop();}else if(!TV.busy)spinStart();});
+  wake();spinBarSync();
+}
+function spinBarSync(){
+  var b=document.getElementById('spinbar');if(!b)return;var can=spinCan();b.hidden=!can&&!TV.busy;
+  var q=function(k){return b.querySelector('[data-spin="'+k+'"]');},st=document.getElementById('spinState');
+  q('go').disabled=TV.spinning||TV.busy||!!TV.auto;q('stop').disabled=!TV.spinning||TV.busy||!!TV.auto;q('a3').disabled=q('a5').disabled=TV.spinning||TV.busy||!!TV.auto;
+  st.textContent=TV.auto?'Shuffle '+(TV.auto.n-TV.auto.left+(TV.spinning?1:0))+' of '+TV.auto.n:(S.shuffles>1?'Shuffled '+S.shuffles+' times':'');
 }
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();

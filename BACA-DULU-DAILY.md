@@ -2134,3 +2134,19 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 - Angka acak undian sekarang dari sumber acak aman browser (sebelumnya dari jam), juga untuk undian pertama.
 
 **Berkas yang berubah:** `tournament.html`, dan catatan ini.
+
+## Update terbaru (v106): Spin dan Stop di layar TV
+
+**Link layar dengan kontrol:** di kartu TV screen tournament helper ada bagian baru *Screen with controls*. Tombol *Make a link with controls* membuat link layar kedua (Copy, Open it here, New link with controls; link baru mematikan yang lama). Screen link biasa tetap hanya tampilan dan aman diberikan ke venue.
+
+**Di layar dengan kontrol:**
+- Bar tombol di bawah layar: **Spin**, **Stop**, **Auto 3×**, **Auto 5×**. Bar menghilang setelah 3 detik mouse diam dan muncul lagi saat mouse bergerak atau layar disentuh.
+- Spin: papan tempat duduk Round 1 tampil dan semua nama berputar. Stop: undian baru dibuat saat itu dengan sumber acak aman, nama tetap berputar cepat sementara kursi mengunci namanya satu per satu.
+- Auto 3× atau 5×: berputar dan berhenti sendiri sebanyak itu, hasil terakhir yang dipakai.
+- Keyboard dan presenter clicker: spasi, Enter, tombol panah, Page Up dan Page Down (sekali untuk Spin, sekali lagi untuk Stop).
+- Layar biasa ikut berputar lalu berganti ke hasil akhir; tournament helper di HP admin dan host ikut terupdate.
+
+**Pengaman:** link biasa tidak bisa mengubah apa pun. Link kontrol hanya bisa mengundi ulang pemain dan pengaturan yang sama, dan hanya sampai skor pertama masuk atau scoreboard tables Round 1 dibuat.
+
+**Database:** kolom baru `control_token` di tabel `tournaments`, ditambahkan otomatis. Tidak perlu migrasi manual.
+**Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/api/screen/[token].js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini.

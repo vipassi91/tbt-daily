@@ -21,7 +21,7 @@ export async function ensureTourTables(env) {
   await ensureEventTables(env);
   for (const q of SQL) await env.DB.prepare(q).run();
   // sponsor logos (added later): kept beside the state, so the phones do not send them on every save
-  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
+  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT', 'ALTER TABLE tournaments ADD COLUMN control_token TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
   ready = true;
 }
 const NOT_YOURS = { error: 'You are not a host of this event.', status: 403 };
@@ -64,7 +64,7 @@ async function tablesOf(env, eventId) {
 function tourRow(row) {
   if (!row) return null;
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
-  return { state: state, version: row.version, screenToken: row.screen_token, updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '' };
+  return { state: state, version: row.version, screenToken: row.screen_token, controlToken: row.control_token || '', updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '' };
 }
 
 // ---- everything the tournament page needs ----
@@ -141,6 +141,54 @@ export async function newScreen(env, actor, eventId) {
   if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
   return { ok: true, screenToken: token };
 }
+// the screen link with controls (Spin and Stop for the first draw): made on request, a new one makes the old one stop working
+export async function newControl(env, actor, eventId) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const token = randomToken();
+  const res = await env.DB.prepare('UPDATE tournaments SET control_token = ? WHERE event_id = ?').bind(token, g.ev.id).run();
+  if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
+  return { ok: true, controlToken: token };
+}
+// what the screen with controls may change: only the first draw, only while nothing is played
+function preGame(st) {
+  if (!st || !st.started || st.finished || !Array.isArray(st.rounds) || st.rounds.length !== 1) return false;
+  const r = st.rounds[0] || {};
+  if (r.done || Object.keys(r.scores || {}).length || Object.keys(r.man || {}).length) return false;
+  return !(st.fmt && Number(st.fmt.flights) > 1);
+}
+function idsOf(st) { return (st.players || []).map(function (p) { return p.id + '\u0001' + p.name; }).sort().join('|'); }
+function seatsOf(r) { const a = []; (r.tables || []).forEach(function (t) { (t || []).forEach(function (id) { a.push(String(id)); }); }); return a.sort().join('|'); }
+export async function screenAct(env, token, b) {
+  await ensureTourTables(env);
+  if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
+  const row = await env.DB.prepare('SELECT event_id, state, version FROM tournaments WHERE control_token = ?').bind(String(token)).first();
+  if (!row) return { error: 'This screen link has no controls.', status: 403 };
+  let cur = null; try { cur = JSON.parse(row.state); } catch (e) { cur = null; }
+  if (!preGame(cur)) return { error: 'The first round has started: the draw cannot change any more.', status: 409 };
+  const made = await env.DB.prepare("SELECT COUNT(*) AS n FROM tour_tables WHERE event_id = ? AND rkey = ?").bind(row.event_id, 'r' + (cur.seed || 0) + '-0').first();
+  if (made && made.n) return { error: 'The scoreboard tables of the first round are made: the draw cannot change any more.', status: 409 };
+  if (Number(b && b.version) !== row.version) return { error: 'conflict', status: 409, version: row.version };
+  let next = cur, pub = null;
+  if (b.action === 'show') {
+    const k = b.show && b.show.k;
+    if (['spin', 'chart', 'draw'].indexOf(k) < 0) return { error: 'Invalid data', status: 400 };
+    next = Object.assign({}, cur, { show: { k: k, r: 0, id: Date.now(), how: b.show.how === 'one' ? 'one' : undefined } });
+  } else if (b.action === 'spin') {
+    const st = b.state;
+    // a new draw of the same tournament: the same players and settings, one round, nothing played
+    if (!st || typeof st !== 'object' || !preGame(st) || idsOf(st) !== idsOf(cur) || JSON.stringify(st.fmt) !== JSON.stringify(cur.fmt)
+      || seatsOf(st.rounds[0]) !== seatsOf(cur.rounds[0]) || JSON.stringify(st.score) !== JSON.stringify(cur.score)) return { error: 'This is not a new draw of this tournament.', status: 400 };
+    next = st; pub = cleanPub(b.pub);
+  } else return { error: 'Unknown action', status: 400 };
+  const text = JSON.stringify(next);
+  if (text.length > MAX_STATE) return { error: 'This tournament is too large to save.', status: 413 };
+  const q = pub === null ? 'UPDATE tournaments SET state = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?'
+    : 'UPDATE tournaments SET state = ?, pub = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?';
+  const args = pub === null ? [text, nowIso(), 'screen', row.event_id, row.version] : [text, pub, nowIso(), 'screen', row.event_id, row.version];
+  const res = await env.DB.prepare(q).bind(...args).run();
+  if (!res.meta || res.meta.changes !== 1) return { error: 'conflict', status: 409 };
+  return { ok: true, version: row.version + 1 };
+}
 // start over: the saved state goes (the scoreboard tables already made stay on the leaderboard day)
 export async function clearTour(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
@@ -168,11 +216,11 @@ function cleanPub(p) {
 export async function screenOf(env, token, part) {
   await ensureTourTables(env);
   if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
-  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ?').bind(String(token)).first();
+  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, t.screen_token, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ? OR t.control_token = ?').bind(String(token), String(token)).first();
   if (!row) return { error: 'not_found', status: 404 };
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
   if (part === 'logos') { let logos = []; try { logos = row.sponsors ? JSON.parse(row.sponsors) : []; } catch (e) { logos = []; } return { logos: logos }; }
-  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '' };
+  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token) };
   // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
   const sh = state && state.show;
   if (sh && (sh.k === 'live' || sh.k === 'standings') && Number.isInteger(sh.r)) {
