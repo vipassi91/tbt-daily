@@ -2166,3 +2166,18 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 - Tombol **Full screen** di kanan atas semua link layar (biasa dan dengan kontrol). Muncul saat mouse bergerak, hilang setelah 3 detik; berubah jadi "Exit full screen" saat layar penuh. Tombol F di keyboard juga bisa.
 
 **Berkas yang berubah:** `tournament.html`, dan catatan ini.
+
+## Update terbaru (v109): header bersama dan scoreboard dipecah (tanpa perubahan tampilan)
+
+**Header, menu dan footer jadi satu file:** `assets/js/nav.js`. Sebelumnya kodenya disalin di 6 halaman publik (Beranda, Event, Leaderboard, Semua pemain, profil pemain, Quiz). Setiap halaman sekarang sekitar 22 KB lebih kecil, file bersamanya disimpan browser, dan perubahan menu, pencarian atau footer cukup di satu file.
+
+**Scoreboard dipecah:** `scoreboard.html` turun dari 551 KB menjadi 77 KB (kerangka halaman). Kodenya pindah ke lima file di `assets/js/` yang disimpan browser:
+- `sb-rules.js`: aturan HK Classic dan Poin 108
+- `sb-main.js`: scoreboard (meja, hand, ronde, skor, story, simpan)
+- `sb-patterns.js`: jendela Pick Patterns TBT
+- `sb-share.js`: share card hand
+- `sb-tiles.js`: mesin Pick Tiles dan jendela pola HK Classic, MCR dan Poin 108
+Alamat tetap `/scoreboard`, semua mode tetap di halaman yang sama. Saat ada perubahan, browser hanya mengambil ulang file yang berubah.
+
+**Berkas baru:** `assets/js/nav.js`, `assets/js/sb-rules.js`, `assets/js/sb-main.js`, `assets/js/sb-patterns.js`, `assets/js/sb-share.js`, `assets/js/sb-tiles.js`.
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `player.html`, `players.html`, `quiz.html`, `scoreboard.html`, dan catatan ini.
