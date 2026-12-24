@@ -323,9 +323,25 @@ function doLogin(){
 function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;day=null;render();}
 
 function viewDays(){
+  setTimeout(bkInfo,0);   // the page is drawn from this text first, then the backup date is filled in
   return '<div class="card"><h3 style="margin-bottom:12px">New session</h3><div class="frow"><div class="field"><label>Session name</label><input id="ndl" placeholder="Fun Tournament" value="'+esc(nd.label)+'" oninput="nd.label=this.value"></div><div class="field"><label>Date</label><input id="ndd" type="date" value="'+esc(nd.date)+'" oninput="nd.date=this.value"></div></div><button class="btn primary" onclick="createDay()">Create session</button></div>'
     +'<h3 style="margin:22px 0 4px">All sessions</h3>'
-    +(days.length?days.map(function(d){return '<div class="dayrow" onclick="openDay(\''+esc(d.id)+'\')"><div><strong>'+esc(d.label)+'</strong><div class="meta">'+esc(fmtDate(d.date))+' \u00b7 '+d.table_count+(d.table_count===1?' table':' tables')+(d.created_by_name?' \u00b7 by '+esc(d.created_by_name):'')+'</div></div><span class="meta">\u203a</span></div>';}).join(''):'<div class="empty">No sessions yet.</div>');
+    +(days.length?days.map(function(d){return '<div class="dayrow" onclick="openDay(\''+esc(d.id)+'\')"><div><strong>'+esc(d.label)+'</strong><div class="meta">'+esc(fmtDate(d.date))+' \u00b7 '+d.table_count+(d.table_count===1?' table':' tables')+(d.created_by_name?' \u00b7 by '+esc(d.created_by_name):'')+'</div></div><span class="meta">\u203a</span></div>';}).join(''):'<div class="empty">No sessions yet.</div>')
+    +'<div class="card" style="margin-top:22px"><h3 style="margin-bottom:6px">Backup</h3><p class="meta" style="margin:0 0 12px">The whole database in one file (players, sessions, tables, events, bookings, tournaments, settings). Download it now and then, for example once a week, and keep it in Google Drive.</p><p id="bkLast" style="margin:0 0 12px;font-weight:600"></p><button class="btn" id="bkBtn" onclick="backup()">Download backup</button> <span class="meta" id="bkMsg"></span></div>';
+}
+// when the last backup was made: red after 7 days
+function bkShow(iso){var e=document.getElementById('bkLast');if(!e)return;
+  if(!iso){e.style.color='#B23A3A';e.textContent='No backup yet.';return;}
+  var d=Math.floor((Date.now()-new Date(iso).getTime())/864e5),w=new Date(new Date(iso).getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' ');
+  e.style.color=d>7?'#B23A3A':'#1B4332';e.textContent='Last backup: '+(d<=0?'today':d===1?'1 day ago':d+' days ago')+' ('+w+')'+(d>7?'. Time for a new one.':'');}
+function bkInfo(){fetch('/api/admin/backup?info=1',{headers:H()}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j)bkShow(j.last);}).catch(function(){});}
+// ---- backup: the whole database as one .sql file ----
+function backup(){
+  var b=document.getElementById('bkBtn'),m=document.getElementById('bkMsg');b.disabled=true;m.textContent='Making the backup…';
+  fetch('/api/admin/backup',{headers:H()}).then(function(r){if(!r.ok)throw new Error('x');var fn=(/filename="([^"]+)"/.exec(r.headers.get('Content-Disposition')||'')||[])[1]||'tbt-backup.sql',rows=r.headers.get('X-Rows');return r.blob().then(function(bl){return {bl:bl,fn:fn,rows:rows};});})
+  .then(function(x){var u=URL.createObjectURL(x.bl),a=document.createElement('a');a.href=u;a.download=x.fn;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(u);a.remove();},1500);
+    b.disabled=false;bkShow(new Date().toISOString());m.textContent='Downloaded: '+x.fn+' ('+(x.bl.size>1048576?(x.bl.size/1048576).toFixed(1)+' MB':Math.max(1,Math.round(x.bl.size/1024))+' KB')+(x.rows?', '+Number(x.rows).toLocaleString('en-US')+' rows':'')+').';})
+  .catch(function(){b.disabled=false;m.textContent='Could not make the backup. Try again.';});
 }
 // ---- tables to check: links that were played but never saved as final, and links nobody used ----
 function openCheck(n){

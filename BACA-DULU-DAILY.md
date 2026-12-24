@@ -2181,3 +2181,17 @@ Alamat tetap `/scoreboard`, semua mode tetap di halaman yang sama. Saat ada peru
 
 **Berkas baru:** `assets/js/nav.js`, `assets/js/sb-rules.js`, `assets/js/sb-main.js`, `assets/js/sb-patterns.js`, `assets/js/sb-share.js`, `assets/js/sb-tiles.js`.
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `player.html`, `players.html`, `quiz.html`, `scoreboard.html`, dan catatan ini.
+
+## Update terbaru (v110): backup database, beranda lebih ringan, Pick Tiles dimuat belakangan
+
+**Backup database:** di admin (halaman Daily, paling bawah) ada kartu Backup dengan tombol Download backup. Isinya seluruh database dalam satu file `.sql` (`tbt-backup-YYYY-MM-DD.sql`). Simpan di Google Drive, misalnya seminggu sekali. Kartu ini juga menulis "Last backup: N days ago". Tulisannya merah kalau belum pernah backup atau sudah lebih dari 7 hari.
+Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --remote --file=<file backup>`.
+
+**Beranda lebih ringan:** beranda sekarang hanya mengambil data bulan ini dan bulan lalu (ditambah 5 sesi terakhir), bukan seluruh riwayat. Isi yang tampil sama. Halaman lain tetap memakai data lengkap.
+
+**Header dan footer:** gayanya (CSS) ikut pindah ke `assets/js/nav.js`. Tampilan tidak berubah.
+
+**Scoreboard:** mesin Pick Tiles (`sb-tiles.js`, sekitar 200 KB) diambil setelah halaman terbuka, jadi scoreboard bisa dipakai lebih cepat. Kalau Pick tiles atau jendela pola ditekan sebelum file selesai dimuat, muncul "Loading…" lalu jendelanya terbuka sendiri.
+
+**Berkas baru:** `functions/api/admin/backup.js`.
+**Berkas yang berubah:** `admin-daily.html`, `functions/api/overview.js`, `index.html`, `events.html`, `leaderboard.html`, `player.html`, `players.html`, `quiz.html`, `scoreboard.html`, `assets/js/nav.js`, `assets/js/sb-main.js`, dan catatan ini.

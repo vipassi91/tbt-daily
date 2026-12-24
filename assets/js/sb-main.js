@@ -2398,15 +2398,15 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       delete f.pts[pp];
       renderGame();
       if(modeConfig().picker==='hk'){
-        if(window.openHkPatternModal)window.openHkPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,full:!!modeConfig().hkFull,by:(f.kind==='zimo'?'zimo':'hu')});
+        sbTiles(function(){window.openHkPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,full:!!modeConfig().hkFull,by:(f.kind==='zimo'?'zimo':'hu')});});
         return;
       }
       if(modeConfig().picker==='p108'){
-        if(window.openP108PatternModal)window.openP108PatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,by:(f.kind==='zimo'?'zimo':'hu')});
+        sbTiles(function(){window.openP108PatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,by:(f.kind==='zimo'?'zimo':'hu')});});
         return;
       }
       if(modeConfig().picker==='mcr'){
-        if(window.openMcrPatternModal)window.openMcrPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint});
+        sbTiles(function(){window.openMcrPatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint});});
         return;
       }
       if(window.openPatternPickerModal)window.openPatternPickerModal(function(r){
@@ -2418,8 +2418,8 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     }
     else if(a==='tilepick'&&isRii()){
       var rtp=+b.dataset.p,rsv=f.patterns[rtp]&&f.patterns[rtp].tiles||null;
-      if(window.openTilePickerModal)window.openTilePickerModal({rii:true,modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(rtp),seat:curWind[rtp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),riichi:f.riichi.indexOf(rtp)>=0,akaOn:!!modeConfig().riichi.aka,saved:rsv,taken:new Array(34).fill(0),takenFlowers:[],sharedWin:null},
-        function(r){ykOpen(rtp,r);});
+      sbTiles(function(){window.openTilePickerModal({rii:true,modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(rtp),seat:curWind[rtp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),riichi:f.riichi.indexOf(rtp)>=0,akaOn:!!modeConfig().riichi.aka,saved:rsv,taken:new Array(34).fill(0),takenFlowers:[],sharedWin:null},
+        function(r){ykOpen(rtp,r);});});
       return;
     }
     else if(a==='tilepick'){
@@ -2429,14 +2429,14 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       var saved=f.tiles[tp]||null,sh=sharedTiles(tp);
       delete f.pts[tp];
       renderGame();
-      if(window.openTilePickerModal)window.openTilePickerModal({modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,p8:modeConfig().picker==='p108',mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
+      sbTiles(function(){window.openTilePickerModal({modeName:(modeConfig().rs&&(modeConfig().rs.short||modeConfig().rs.name))||'',name:gname(tp),seat:curWind[tp],prev:curRoundWind,by:(f.kind==='zimo'?'zimo':'hu'),min:modeConfig().minPoint,p8:modeConfig().picker==='p108',mcr:modeConfig().picker==='mcr',hk:modeConfig().picker==='hk',full:!!modeConfig().hkFull,saved:saved,taken:sh.taken,takenFlowers:sh.flowers,sharedWin:sh.win,
         onInvalid:function(){var ei3=editIdx,ii3=insIdx;resetForm();editIdx=ei3;insIdx=ii3;f.kind='invalid';f.who=tp;renderGame();}},function(r){
         f.pts[tp]=r.patterns.total;
         f.patterns[tp]=r.patterns;
         if(r.tiles)f.tiles[tp]=r.tiles;else delete f.tiles[tp];
         if(isP8()&&r.tiles){var kq=[0,0];(r.tiles.m||[]).forEach(function(m){if(m[0]==='k')kq[m[2]?0:1]++;});if(kq[0]||kq[1])f.quads[tp]=kq;}   // Poin 108: the winner's kongs from the tiles go straight into the kong counter
         renderGame();
-      });
+      });});
       return;
     }
     else if(a==='suggestinvalid'&&isP8()){var w8=f.winner;f.kind='';f.winner=-1;f.disc=-1;f.pts={};f.patterns={};f.tiles={};if(w8>=0)f.pen[w8]=(f.pen[w8]||0)+1;}   // Poin 108: a false win is a penalty, and the game goes on

@@ -16,14 +16,16 @@ export async function onRequestGet(context) {
   if (asked !== null) return playerPage(env, asked, isAdmin(request, env));
   let cache = null;
   try { cache = typeof caches !== 'undefined' ? caches.default : null; } catch (e) { cache = null; }
-  const key = new Request(new URL(request.url).origin + '/api/overview');
+  // /api/overview?home=1 is the home page's smaller answer: only the sessions of this month and the latest few (kept apart in the cache)
+  const home = new URL(request.url).searchParams.get('home') === '1';
+  const key = new Request(new URL(request.url).origin + '/api/overview' + (home ? '?home=1' : ''));
   if (cache) {
     try {
       const hit = await cache.match(key);
       if (hit) { const r = new Response(hit.body, hit); r.headers.set('X-Cache', 'HIT'); return r; }
     } catch (e) { /* fall through and build it */ }
   }
-  const built = await build(env);
+  const built = await build(env, home);
   if (!built.ok) return built;                      // an error is never kept
   const out = new Response(built.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, s-maxage=' + FRESH_SECONDS, 'X-Content-Type-Options': 'nosniff' } });
   if (cache) {
@@ -36,10 +38,25 @@ export async function onRequestGet(context) {
   return out;
 }
 
-async function build(env) {
+async function build(env, home) {
   try {
     const dayRes = await env.DB.prepare('SELECT id, label, date FROM days ORDER BY date DESC, created_at DESC').all();
     const tblRes = await env.DB.prepare('SELECT id, day_id, label, view_code, players, stats, updated_at FROM tables ORDER BY created_at ASC').all();
+    if (home) {
+      // the home page shows this month's leaderboard (and its numbers) and the latest sessions: the days of this month
+      // (Surabaya time, a day early and late so the month edges are safe) and the 5 latest days with a table (the latest sessions list) are enough
+      const wib = new Date(Date.now() + 7 * 3600e3), month = wib.toISOString().slice(0, 7);
+      const prev = new Date(wib.getTime() - 24 * 3600e3).toISOString().slice(0, 7);
+      const withTables = {}; tblRes.results.forEach(function (t) { withTables[t.day_id] = true; });
+      const keep = {}; let latest = 0;
+      dayRes.results.forEach(function (d) {
+        const m = String(d.date || '').slice(0, 7);
+        if (m === month || m === prev) keep[d.id] = true;
+        if (withTables[d.id] && latest < 5) { keep[d.id] = true; latest++; }
+      });
+      dayRes.results = dayRes.results.filter(function (d) { return keep[d.id]; });
+      tblRes.results = tblRes.results.filter(function (t) { return keep[t.day_id]; });
+    }
     const reg = await loadRegistry(env);   // admin decisions about who is who; empty until the registry is enabled
     const tables = [];
     const budget = { left: 12 };   // see statsFor: old statistics are renewed a dozen tables per request
