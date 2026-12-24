@@ -14,6 +14,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/9e38e04780.woff2">
 <style>
 @font-face{font-family:"TBT Hanzi";font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+3400-4DBF,U+4E00-9FFF,U+F900-FAFF;src:url(/assets/f/KaiTi_1.woff2) format("woff2");}
+@font-face{font-family:"TBT Hanzi";font-style:normal;font-weight:100 900;font-display:swap;unicode-range:U+4E00,U+4E03,U+4E07,U+4E09,U+4E0A,U+4E0D,U+4E2D,U+4E48,U+4E5D,U+4E8C,U+4E8E,U+4E94,U+4EBA,U+4F1A,U+4F53,U+5012,U+5143,U+5168,U+516B,U+516D,U+51AC,U+523B,U+524D,U+526F,U+5317,U+5341,U+5355,U+5357,U+53CB,U+53CC,U+5403,U+5408,U+540C,U+542C,U+548C,U+559C,U+55AE,U+56DB,U+56DE,U+5708,U+573A,U+574E,U+5834,U+590F,U+5927,U+5999,U+5B57,U+5B9D,U+5BB6,U+5BF6,U+5BF9,U+5C06,U+5C07,U+5C0D,U+5C0F,U+5C11,U+5C40,U+5E26,U+5E36,U+5E73,U+5E7A,U+5E84,U+5E95,U+5F00,U+5F20,U+5F35,U+5F52,U+624B,U+62A2,U+635E,U+63A8,U+6436,U+6478,U+6488,U+6570,U+6578,U+65AD,U+65B7,U+65BC,U+65E0,U+660E,U+661F,U+6625,U+6697,U+6703,U+6708,U+672C,U+6760,U+6761,U+6771,U+6885,U+689D,U+6977,U+69AE,U+69D3,U+6B65,U+6B78,U+6C42,U+6D77,U+6DF7,U+6E05,U+706F,U+7121,U+71C8,U+724C,U+7389,U+73E0,U+756A,U+767A,U+767C,U+767D,U+767E,U+76F4,U+76F8,U+78B0,U+79CB,U+79FB,U+7ACB,U+7AF9,U+7B52,U+7BAD,U+7BC0,U+7D05,U+7D22,U+7D42,U+7D44,U+7D55,U+7DA0,U+7EA2,U+7EC4,U+7EDD,U+7EFF,U+7F3A,U+7FE0,U+7FE1,U+8001,U+807D,U+80E1,U+81EA,U+822C,U+8272,U+8282,U+82B1,U+8358,U+8363,U+838A,U+83B2,U+83CA,U+842C,U+84DD,U+84EE,U+85CD,U+862D,U+897F,U+8FB9,U+8FDE,U+9022,U+9023,U+908A,U+91D1,U+91E3,U+9280,U+9493,U+94F6,U+9580,U+958B,U+95E8,U+96D9,U+9760,U+9806,U+987A,U+98A8,U+98CE,U+9905,U+9AD8,U+9CF3,U+9ED1,U+9F4A,U+9F50,U+9F8D,U+9F99;src:url(/assets/f/KaiTi_sub_1.woff2) format("woff2");}
 :root{--kai:"TBT Hanzi",KaiTi,"Kaiti SC",STKaiti,BiauKai,serif}
 @font-face{font-family:"Playfair Display";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/f/8a53e5ecdb.woff2) format("woff2");}
 @font-face{font-family:"Playfair Display";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/f/9401d0214a.woff2) format("woff2");}
@@ -183,6 +184,12 @@ table.st tr.out td{color:var(--muted)}
 .sthead.lg-l .splogos{gap:22px}.sthead.lg-xl .splogos{gap:26px}
 .spsz{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .reshuf{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+/* the title screen: the TBT logo in the middle of the header, a title that always fits the screen */
+.stbrand{display:block;margin:0 auto;height:clamp(64px,12vh,140px);aspect-ratio:468/562;background:url(/assets/i/cfad30e8e7.png) center/contain no-repeat;filter:drop-shadow(0 8px 18px rgba(0,0,0,.3))}
+body.tvmode .tvtitle h2,.screen .tvtitle h2{white-space:normal;max-width:94%;margin:0 auto;line-height:1.08;overflow-wrap:break-word;text-wrap:balance}
+/* full screen button on the TV: hides with the mouse at rest, like the Spin bar */
+.fsbtn{position:fixed;top:14px;right:14px;z-index:85;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(250,247,242,.3);background:rgba(15,42,32,.85);color:#FAF7F2;font:700 14px var(--sans);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
+.fsbtn.show{opacity:1;pointer-events:auto}
 /* Spin and Stop on the screen with controls */
 .spinbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;display:flex;gap:8px;align-items:center;padding:8px;border-radius:999px;background:rgba(15,42,32,.94);border:1px solid rgba(250,247,242,.22);box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
 .spinbar.show{opacity:1;pointer-events:auto}.spinbar[hidden]{display:none}
@@ -574,9 +581,9 @@ function spStyle(){
   var z=SPSZ[S.spSize]||SPSZ.m,l=SP.filter(function(x){return x.side!=='r';}).length,n=Math.max(l,SP.length-l),f=n<=2?1:n===3?.82:.68;
   return ' style="--lgh:clamp(36px,'+(z[0]*f).toFixed(1)+'vh,'+Math.round(z[1]*f)+'px);--lgw:min('+Math.round(z[3]*f)+'px,'+(z[2]*f/Math.max(1,n)*(n>1?1.6:1)).toFixed(1)+'vw)"';
 }
-function stHead(kicker,title,tags){
+function stHead(kicker,title,tags,logo){
   var img=function(x){return '<img src="'+esc(x.img)+'" alt="">';};
-  return '<div class="sthead lg-'+(S.spSize||'m')+'"'+spStyle()+'><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid"><div class="stk">'+esc(kicker)+'</div>'+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
+  return '<div class="sthead lg-'+(S.spSize||'m')+'"'+spStyle()+'><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid">'+(logo?'<div class="stbrand" role="img" aria-label="Tiles by Tiles"></div>':'<div class="stk">'+esc(kicker)+'</div>')+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
 }
 function spHtml(){
   return '<div class="card noprint"><h2>Sponsor logos</h2><p class="hint">On every screen page (seating, live tables, standings, title): at the top, left and right of the title. A PNG with a transparent background looks best. Up to 8 logos.</p>'
@@ -1042,6 +1049,7 @@ function tvStart(){
   document.body.classList.add('tvmode');
   var g=document.createElement('div');g.className='tvgate';g.id='tvgate';g.innerHTML='<div><h2>Tournament screen</h2><p>Tap or click once to start (full screen and sound).</p></div>';document.body.appendChild(g);
   g.addEventListener('click',function(){DS.unlock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
+  fsBtn();
   tvPoll();setInterval(tvPoll,3000);
 }
 function tvPoll(){
@@ -1071,8 +1079,8 @@ function tvRender(){
   if(sh.k==='chart'&&S.rounds&&S.rounds[sh.r]){view=sh.r;h=screenHtml();}
   else if(sh.k==='live'&&S.rounds&&S.rounds[sh.r]){h=liveHtml(sh.r,TV.live);}
   else if(sh.k==='standings'&&S.started&&S.rounds.length){h=standHtml(Number.isInteger(sh.r)?sh.r:null,TV.live);}
-  else h=stHead('Tiles by Tiles','',[])+'<div class="tvtitle"><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
-  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();if(!same)tvScroll();   // a live update keeps the place and the scrolling
+  else h=stHead('','',[],true)+'<div class="tvtitle"><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
+  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();fitTitle();if(!same)tvScroll();   // a live update keeps the place and the scrolling
 }
 // a long seating chart or standings list scrolls by itself on the TV: down slowly, a pause at the end, then back to the top
 function tvScroll(){
@@ -1150,6 +1158,22 @@ function spinBarSync(){
   var q=function(k){return b.querySelector('[data-spin="'+k+'"]');},st=document.getElementById('spinState');
   q('go').disabled=TV.spinning||TV.busy||!!TV.auto;q('stop').disabled=!TV.spinning||TV.busy||!!TV.auto;q('a3').disabled=q('a5').disabled=TV.spinning||TV.busy||!!TV.auto;
   st.textContent=TV.auto?'Shuffle '+(TV.auto.n-TV.auto.left+(TV.spinning?1:0))+' of '+TV.auto.n:(S.shuffles>1?'Shuffled '+S.shuffles+' times':'');
+}
+
+// the title of the title screen: as big as fits, on up to 3 lines
+function fitTitle(){var h=document.querySelector('#screen .tvtitle h2');if(!h)return;var box=h.parentNode,max=Math.min(innerWidth*.08,innerHeight*.13,130),f=max;h.style.fontSize=f+'px';
+  for(var k=0;k<40;k++){var lines=Math.round(h.scrollHeight/(f*1.08));if(h.scrollWidth<=h.clientWidth+1&&lines<=3&&box.scrollHeight<=innerHeight*.62)break;f-=3;if(f<30)break;h.style.fontSize=f+'px';}}
+window.addEventListener('resize',function(){if(typeof TVTOKEN!=='undefined'&&TVTOKEN)fitTitle();});
+// full screen button on the TV (and the F key)
+function fsBtn(){
+  var b=document.createElement('button');b.type='button';b.className='fsbtn';b.id='fsbtn';document.body.appendChild(b);
+  var lab=function(){b.textContent=document.fullscreenElement?'Exit full screen':'Full screen';};lab();
+  var go=function(){try{if(document.fullscreenElement)document.exitFullscreen();else document.documentElement.requestFullscreen();}catch(e){}};
+  b.onclick=go;document.addEventListener('fullscreenchange',lab);
+  document.addEventListener('keydown',function(e){if((e.key==='f'||e.key==='F')&&!e.ctrlKey&&!e.metaKey&&!document.getElementById('tvgate'))go();});
+  var wake=function(){b.classList.add('show');clearTimeout(fsBtn.t);fsBtn.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
+  ['mousemove','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
+  if(!document.documentElement.requestFullscreen)b.hidden=true;
 }
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();

@@ -2150,3 +2150,19 @@ Contoh: Seven Pairs 22 33 44 dots, 66 bamboo, 55 karakter, EE, Red, zimo, 3 bung
 
 **Database:** kolom baru `control_token` di tabel `tournaments`, ditambahkan otomatis. Tidak perlu migrasi manual.
 **Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/api/screen/[token].js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini.
+
+## Update terbaru (v107): font Hanzi kecil
+
+- Karakter Hanzi sekarang diambil dari font kecil `assets/f/KaiTi_sub_1.woff2` (sekitar 30 KB, 181 karakter): semua karakter yang dipakai situs, kata-kata mahjong umum, dan nama pola MCR (sederhana dan tradisional). Homepage di HP turun dari sekitar 5,2 MB menjadi sekitar 0,7 MB.
+- Karakter lain tetap tampil: halaman yang menampilkannya baru mengambil font lengkap `assets/f/KaiTi_1.woff2`. **Jangan hapus `KaiTi_1.woff2`.**
+- Daftar karakter font kecil ada di source kit (`hanzi/hanzi-list.txt`); untuk menambah karakter, tambahkan di daftar itu lalu buat ulang dengan `build_hanzi.py` dan beri nomor file berikutnya.
+
+**Berkas baru:** `assets/f/KaiTi_sub_1.woff2`.
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `player.html`, `players.html`, `quiz.html`, `scoreboard.html`, `tournament.html`, `_headers`, dan catatan ini.
+
+## Update terbaru (v108): layar judul TV dan tombol layar penuh
+
+- Layar judul TV: logo TBT (牌) di tengah header, menggantikan tulisan "Tiles by Tiles". Judul turnamen yang panjang sekarang selalu muat: ukurannya menyesuaikan layar, maksimal 3 baris.
+- Tombol **Full screen** di kanan atas semua link layar (biasa dan dengan kontrol). Muncul saat mouse bergerak, hilang setelah 3 detik; berubah jadi "Exit full screen" saat layar penuh. Tombol F di keyboard juga bisa.
+
+**Berkas yang berubah:** `tournament.html`, dan catatan ini.
