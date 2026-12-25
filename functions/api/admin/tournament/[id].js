@@ -1,5 +1,5 @@
 import { isAdmin, json, unauthorized } from '../../../_auth.js';
-import { getTour, saveTour, makeTables, tableResults, newScreen, newControl, clearTour, saveSponsors } from '../../../_tour.js';
+import { getTour, saveTour, makeTables, tableResults, newScreen, newControl, clearTour, saveSponsors, timerFor } from '../../../_tour.js';
 
 // The tournament of one event, for the admin. GET: everything the page needs. POST { action: save | tables | results | screen | clear }
 export async function onRequestGet({ request, env, params }) {
@@ -22,5 +22,6 @@ async function act(env, actor, id, b) {
   if (a === 'control') return newControl(env, actor, id);
   if (a === 'clear') return clearTour(env, actor, id);
   if (a === 'sponsors') return saveSponsors(env, actor, id, b);
+  if (a === 'timer') return timerFor(env, actor, id, b);
   return { error: 'Unknown action', status: 400 };
 }

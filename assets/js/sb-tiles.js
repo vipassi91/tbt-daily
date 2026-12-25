@@ -1791,7 +1791,7 @@ $t('tmUseBtn').addEventListener('click', function () {
   if (M.ctx.p8) {
     var v8 = p8Verdict(); if (!v8.ok || !M.p8Pick) return; var pk8 = M.p8Pick, d8 = toData(), keep8 = M, use8 = tmUse, cancel8 = tmCancel; tmClose();
     window.openP108PatternModal(function (picked) { if (use8) use8({ patterns: picked, tiles: d8 }); }, { p108: 1, sel: pk8.sel },
-      { min: keep8.ctx.min || 0, by: keep8.ctx.by, note: 'Suggested from the tiles: ' + plural(pk8.total, 'point') + '. Check it, change anything that is wrong, then tap Use total.', onCancel: function () { M = keep8; tmUse = use8; tmCancel = cancel8; tmUpdate(); tmShow(); } });
+      { min: keep8.ctx.min || 0, by: keep8.ctx.by, same: keep8.ctx.seat != null && keep8.ctx.seat === keep8.ctx.prev, note: 'Suggested from the tiles: ' + plural(pk8.total, 'point') + '. Check it, change anything that is wrong, then tap Use total.', onCancel: function () { M = keep8; tmUse = use8; tmCancel = cancel8; tmUpdate(); tmShow(); } });
     return;
   }
   if (M.ctx.hk) {
@@ -2016,6 +2016,7 @@ function p8DrawExtra() {
 window.openP108PatternModal = function (onUse, restoreState, opts) {
   mpEnsure(); opts = opts || {};
   var by = opts.by === 'zimo' ? 'zimo' : 'hu', start = restoreState && restoreState.p108 && restoreState.sel ? restoreState.sel : (by === 'zimo' ? { SelfDrawn: 1 } : {});
+  P8R.setSame(opts.same);   // the seat wind is the round wind: one set of it counts as both
   MP = { R: P8R, p8: true, by: by, sel: P8R.sanitize(start, by), q: '', open: {}, min: opts.min || 0, onUse: onUse, onCancel: opts.onCancel || null, tt: 0 };
   $t('mpTitle').textContent = 'Pick patterns';
   var nt = $t('mpNote'); nt.textContent = opts.note || (by === 'zimo' && !(restoreState && restoreState.sel) ? 'Zi Mo: Self-Drawn is already in.' : ''); nt.hidden = !nt.textContent; $t('mpSearch').value = '';

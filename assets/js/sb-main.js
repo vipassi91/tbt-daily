@@ -2402,7 +2402,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
         return;
       }
       if(modeConfig().picker==='p108'){
-        sbTiles(function(){window.openP108PatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,by:(f.kind==='zimo'?'zimo':'hu')});});
+        sbTiles(function(){window.openP108PatternModal(function(r){f.pts[pp]=r.total;f.patterns[pp]=r;renderGame();},prev,{min:modeConfig().minPoint,by:(f.kind==='zimo'?'zimo':'hu'),same:curWind[pp]===curRoundWind});});
         return;
       }
       if(modeConfig().picker==='mcr'){

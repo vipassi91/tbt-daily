@@ -190,6 +190,32 @@ body.tvmode .tvtitle h2,.screen .tvtitle h2{white-space:normal;max-width:94%;mar
 /* full screen button on the TV: hides with the mouse at rest, like the Spin bar */
 .fsbtn{position:fixed;top:14px;right:14px;z-index:85;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(250,247,242,.3);background:rgba(15,42,32,.85);color:#FAF7F2;font:700 14px var(--sans);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
 .fsbtn.show{opacity:1;pointer-events:auto}
+/* the session timer: corner of the TV, and its box on the tournament page */
+.tvtimer{position:fixed;top:14px;right:14px;z-index:84;min-width:170px;padding:10px 18px 12px;border-radius:18px;background:rgba(15,42,32,.92);border:1px solid rgba(250,247,242,.22);box-shadow:0 10px 28px rgba(0,0,0,.35);color:#FAF7F2;text-align:center;font-family:var(--sans)}
+.tvtimer[hidden]{display:none}
+.tvtimer .tl{font:700 clamp(11px,1.1vw,16px) var(--sans);letter-spacing:.08em;text-transform:uppercase;color:rgba(250,247,242,.72)}
+.tvtimer .tc{font:800 clamp(34px,4.6vw,76px)/1.02 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tvtimer .tw{margin-top:2px;font:700 clamp(12px,1.2vw,18px) var(--sans)}
+.tvtimer .tw[hidden]{display:none}
+.tvtimer.warn{background:rgba(120,24,24,.94);border-color:#F2A09A}.tvtimer.warn .tw{color:#FFD9D4}
+.tvtimer.over{background:#B72323;border-color:#FFD9D4;animation:tmPulse 1.2s ease-in-out infinite}
+.tvtimer.paused .tc{opacity:.55}
+@keyframes tmPulse{50%{box-shadow:0 0 0 10px rgba(183,35,35,.25),0 10px 28px rgba(0,0,0,.35)}}
+body.hastimer #screen .sthead{padding-right:clamp(190px,17vw,300px)}
+body.hastimer .fsbtn{top:auto;bottom:22px;right:22px}
+.tvlast{position:fixed;inset:0;z-index:88;display:flex;align-items:center;justify-content:center;background:rgba(10,18,14,.72);transition:opacity .9s}
+.tvlast.out{opacity:0}
+.tvlast div{text-align:center;padding:4vh 6vw;border-radius:28px;background:#B72323;color:#FAF7F2;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.tvlast b{display:block;font:800 clamp(56px,11vw,180px)/1 var(--display);letter-spacing:-.01em}
+.tvlast span{display:block;margin-top:1.4vh;font:600 clamp(16px,2vw,32px) var(--sans)}
+.tmbar{bottom:22px}.tmbar.up{bottom:96px}
+.tmbar .tmlab{padding:0 8px 0 12px;color:rgba(250,247,242,.72);font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.08em}
+.tmbar button[data-tm="go"]{background:#8FD0AE;color:#0F2A20;border-color:#8FD0AE}
+.tmbox{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:6px}
+.tmclock{font:800 40px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--text,#1B4332)}
+.tmclock.warn{color:#B72323}.tmclock.over{color:#fff;background:#B72323;padding:4px 10px;border-radius:10px}
+.tmsub{color:var(--muted,#587263);font-size:14px}
+
 /* Spin and Stop on the screen with controls */
 .spinbar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:80;display:flex;gap:8px;align-items:center;padding:8px;border-radius:999px;background:rgba(15,42,32,.94);border:1px solid rgba(250,247,242,.22);box-shadow:0 12px 32px rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .3s}
 .spinbar.show{opacity:1;pointer-events:auto}.spinbar[hidden]{display:none}
@@ -900,7 +926,7 @@ function svAdopt(j,first){
   SV.auth=true;SV.ev=j.event;SV.players=j.players||[];SV.tables=j.tables||{};SV.me=j.me||'';SV.role=j.role||SV.role;
   if(j.tour&&j.tour.state){adoptState(j.tour.state);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
   else if(first){S=fromBookings(blank());SV.ver=0;}
-  spCheck(j);
+  spCheck(j);tmTake(j.tour);
   S.evs=evsOf(SV.ev);
   tab=S.started?(tab==='setup'?'chart':tab):'setup';
   render();setSync('saved');
@@ -941,10 +967,10 @@ function svPoll(){
   call('GET').then(function(j){
     if(j._status!==200||SV.busy||SV.dirty)return;
     var tb=JSON.stringify(SV.tables)!==JSON.stringify(j.tables||{});SV.players=j.players||[];SV.tables=j.tables||{};
-    spCheck(j);
+    spCheck(j);var tmc=tmTake(j.tour);
     var newer=j.tour&&j.tour.version>SV.ver;
     if(newer){if(typing()||!$('dshow').hidden)return;adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
-    if((newer||tb)&&!typing()&&$('dshow').hidden)render();
+    if((newer||tb||tmc)&&!typing()&&$('dshow').hidden)render();
     if(tab==='rounds'&&S.rounds[view]&&!S.rounds[view].done&&(SV.tables[rkey(view)]||[]).length)sbPull(view,true);
   }).catch(function(){});
 }
@@ -967,7 +993,7 @@ function renderLogin(){
 function tvCtlHtml(ri){
   if(!SV.on||!SV.auth)return '';
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
-  return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p><div class="row">'
+  return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p>'+tmCtlHtml(ri)+'<div class="lab" style="margin-top:14px">What the TV shows</div><div class="row">'
     +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one']].map(function(o){return '<button class="chip" data-tv="'+o[0]+'" data-r="'+ri+'" aria-pressed="'+on(o[0])+'">'+esc(o[1])+'</button>';}).join('')
     +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div>'
     +'<div class="lab" style="margin-top:14px">Screen with controls</div><p class="hint" style="margin-top:4px">The same screen with <b>Spin</b> and <b>Stop</b> for the first draw, for the laptop or TV the host runs. The buttons hide when the mouse rests; Space or a presenter clicker works too. They work only until the first score is in. Give the plain screen link to the venue.</p><div class="row">'
@@ -1035,6 +1061,7 @@ function svClick(a,b){
   if(a==='ctllink'){copyOut(location.origin+'/tournament?screen='+SV.ctl,b);return true;}
   if(a==='ctlnew'){if(SV.ctl&&!twice(b,'Tap again: the old link with controls stops working'))return true;call('POST',{action:'control'}).then(function(j){if(j.ok){SV.ctl=j.controlToken;svNote('Link with controls made. Open it on the laptop or TV you run.');render();}else svNote(j.error||'Could not make the link.');});return true;}
   if(a==='tvnew'){if(!twice(b,'Tap again: the old screen link stops working'))return true;call('POST',{action:'screen'}).then(function(j){if(j.ok){SV.token=j.screenToken;svNote('New screen link made. Open it on the TV again.');render();}});return true;}
+  if(a.indexOf('tm')===0&&tmClick(a,b))return true;
   if(a==='sbmake'){sbMake(view,b);return true;}
   if(a==='sbpull'){sbPull(view,false);return true;}
   if(a==='sbcopy'){var made=SV.tables[rkey(view)]||[],r=S.rounds[view];
@@ -1048,7 +1075,7 @@ var TV={ver:-1,key:'',title:''};
 function tvStart(){
   document.body.classList.add('tvmode');
   var g=document.createElement('div');g.className='tvgate';g.id='tvgate';g.innerHTML='<div><h2>Tournament screen</h2><p>Tap or click once to start (full screen and sound).</p></div>';document.body.appendChild(g);
-  g.addEventListener('click',function(){DS.unlock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
+  g.addEventListener('click',function(){DS.unlock();tmUnlock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
   fsBtn();
   tvPoll();setInterval(tvPoll,3000);
 }
@@ -1056,7 +1083,8 @@ function tvPoll(){
   fetch('/api/screen/'+encodeURIComponent(TVTOKEN)).then(function(r){return r.json().then(function(j){j._status=r.status;return j;});}).then(function(j){
     if(j._status===404){$('screen').hidden=false;$('screen').innerHTML='<div class="tvtitle"><h2>This screen link is not valid</h2><p>Ask the host for the new screen link.</p></div>';return;}
     if(j._status===200&&j.logosAt!==TV.logosAt){TV.logosAt=j.logosAt;fetch('/api/screen/'+encodeURIComponent(TVTOKEN)+'?part=logos').then(function(r){return r.json();}).then(function(x){SP=Array.isArray(x.logos)?x.logos:[];TV.drawn=null;tvRender();}).catch(function(){});}
-    if(j._status===200&&j.control&&!TV.control){TV.control=true;spinBar();}
+    if(j._status===200){tmTake(j);tmPaint();}
+    if(j._status===200&&j.control&&!TV.control){TV.control=true;spinBar();tmBar();}
     if(TV.busy)return;
     var lv=JSON.stringify(j.live||null);if(j._status!==200||(j.version===TV.ver&&lv===TV.lv))return;
     TV.ver=j.version;TV.lv=lv;TV.live=j.live||null;TV.title=j.title||'';S=fixScore(j.state||blank());tvRender();
@@ -1175,6 +1203,93 @@ function fsBtn(){
   ['mousemove','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
   if(!document.documentElement.requestFullscreen)b.hidden=true;
 }
+
+// ---- the session timer: in the corner of every TV screen, run from the tournament page or the screen with controls ----
+// The server keeps when the timer reaches 0; each screen counts down by itself from that (corrected for its own clock),
+// so every TV shows the same time. The last 10 minutes are red, at 0 a bell rings and "Last hand" shows, then it counts on (+02:15).
+var TM={t:null,off:0,rang:''};
+var TM_WARN=10*60000;
+function tmTake(x){if(!x||x.timer===undefined)return false;var was=JSON.stringify(TM.t);TM.t=x.timer||null;if(x.now)TM.off=x.now-Date.now();return was!==JSON.stringify(TM.t);}
+function tmLeft(){var t=TM.t;if(!t)return 0;return t.run?t.end-(Date.now()+TM.off):(Number(t.left)||0);}
+function tmFmt(ms){var neg=ms<0,s=Math.abs(ms)/1000;s=neg?Math.floor(s):Math.ceil(s);var h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60,p=function(n){return (n<10?'0':'')+n;};return (neg?'+':'')+(h?h+':'+p(m):(neg?p(m):String(m)))+':'+p(x);}
+function tmState(){var t=TM.t;if(!t)return '';var l=tmLeft();return l<=0?'over':l<=TM_WARN?'warn':'ok';}
+function tmMins(ri){var t=TM.t||{};return (t.mins&&t.mins[ri])||t.min||90;}
+function tmFresh(t){return !t.run&&t.left===t.min*60000;}
+// on the tournament page, inside the TV screen card
+function tmCtlHtml(ri){
+  var t=TM.t,here=!!t&&t.r===ri,l=here?tmLeft():tmMins(ri)*60000,st=here?tmState():'ok';
+  var other=t&&!here&&!tmFresh(t)?'<p class="hint" style="margin:6px 0 0">The timer is on <b>'+esc(labelAt(t.r))+'</b>'+(t.run?' and running':'')+'. Start here to time '+esc(labelAt(ri))+' instead.</p>':'';
+  return '<div class="lab" style="margin-top:12px">Session timer</div><div class="tmbox"><div class="tmclock '+st+'" id="tmNow" data-r="'+ri+'">'+tmFmt(l)+'</div><div class="tmsub" id="tmSub">'+esc(labelAt(ri))+' · '+tmSubText(here)+'</div></div>'+other
+    +'<div class="row" style="margin-top:10px;align-items:center"><label class="hint" style="margin:0" for="tmMin">Minutes for this session</label><input id="tmMin" type="number" min="1" max="600" inputmode="numeric" value="'+tmMins(ri)+'" style="width:84px"><button class="btn" data-a="tmset" data-r="'+ri+'">Set</button></div>'
+    +'<div class="row" style="margin-top:8px">'+(here&&t.run?'<button class="btn primary" data-a="tmpause">Pause</button>':'<button class="btn primary" data-a="tmstart" data-r="'+ri+'">'+(here&&!tmFresh(t)?'Resume':'Start')+'</button>')
+    +'<button class="chip" data-a="tmadd" data-v="-1"'+(here?'':' disabled')+'>−1 min</button><button class="chip" data-a="tmadd" data-v="1"'+(here?'':' disabled')+'>+1 min</button><button class="chip" data-a="tmadd" data-v="5"'+(here?'':' disabled')+'>+5 min</button><button class="chip" data-a="tmreset"'+(here?'':' disabled')+'>Reset</button>'
+    +'<button class="chip" data-a="tmshow" aria-pressed="'+!!(t&&t.on)+'"'+(t?'':' disabled')+'>'+(t&&t.on?'Shown on the TV':'Hidden from the TV')+'</button></div>';
+}
+function tmSubText(here){var t=TM.t;if(!t||!here)return 'not started';var l=tmLeft();return t.run?(l<=0?'time is up, still counting':'running'):(tmFresh(t)?'ready':'paused');}
+function tmPost(body){
+  body=Object.assign({action:'timer'},body);
+  var go=TVTOKEN?fetch('/api/screen/'+encodeURIComponent(TVTOKEN),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(function(r){return r.json();}):call('POST',body);
+  return go.then(function(j){if(j&&j.ok){tmTake(j);if(TVTOKEN)tmPaint();else render();}else if(TVTOKEN)spinMsg((j&&j.error)||'Could not change the timer.');else svNote((j&&j.error)||'Could not change the timer.');return j;}).catch(function(){if(TVTOKEN)spinMsg('No connection: the timer did not change.');else svNote('No connection: the timer did not change.');});
+}
+function tmClick(a,b){
+  var ri=b&&b.dataset.r!==undefined?+b.dataset.r:view,mn=function(){var e=$('tmMin');return e?Math.max(1,Math.min(600,Math.round(+e.value)||90)):tmMins(ri);};
+  if(a==='tmset'){tmPost({op:'set',r:ri,min:mn()});return true;}
+  if(a==='tmstart'){var t=TM.t;if(!t||t.r!==ri||mn()!==t.min&&tmFresh(t))tmPost({op:'set',r:ri,min:mn()}).then(function(j){if(j&&j.ok)tmPost({op:'start'});});else tmPost({op:'start'});return true;}
+  if(a==='tmpause'){tmPost({op:'pause'});return true;}
+  if(a==='tmreset'){if(!twice(b,'Tap again to reset'))return true;tmPost({op:'reset'});return true;}
+  if(a==='tmadd'){tmPost({op:'add',min:+b.dataset.v});return true;}
+  if(a==='tmshow'){tmPost({op:'show',on:!(TM.t&&TM.t.on)});return true;}
+  return false;
+}
+// every quarter second: the clock on the page, and on the TV the corner timer
+function tmPaint(){
+  var l=tmLeft(),st=tmState(),t=TM.t;
+  var c=$('tmNow');if(c&&t&&t.r===+c.getAttribute('data-r')){c.textContent=tmFmt(l);c.className='tmclock '+st;var sb=$('tmSub');if(sb)sb.textContent=labelAt(t.r)+' · '+tmSubText(true);}
+  if(!TVTOKEN)return;
+  var el=$('tvtimer');
+  if(!t||!t.on){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}
+  if(!el){el=document.createElement('div');el.id='tvtimer';el.innerHTML='<div class="tl"></div><div class="tc"></div><div class="tw"></div>';document.body.appendChild(el);}
+  el.hidden=false;document.body.classList.add('hastimer');
+  el.className='tvtimer '+st+(t.run?'':' paused');
+  el.querySelector('.tl').textContent=(S.rounds&&(S.rounds[t.r]||S.plan&&S.plan[t.r])?labelAt(t.r):'Session')+(t.run?'':' · paused');
+  el.querySelector('.tc').textContent=tmFmt(l);
+  var w=el.querySelector('.tw');w.textContent=st==='over'?'Over time':st==='warn'?Math.ceil(l/60000)+' min left':'';w.hidden=!w.textContent;
+  // at 0: the bell, once, and "Last hand" across the screen for 20 seconds (a screen opened later does not ring)
+  var mark=t.r+'|'+t.end;
+  if(t.run&&l<=0&&l>-20000&&TM.rang!==mark){TM.rang=mark;tmBell();tmLast();}
+  tmBarSync();
+}
+function tmLast(){var o=document.createElement('div');o.className='tvlast';o.innerHTML='<div><b>Last hand</b><span>Hand terakhir: selesaikan hand yang sedang berjalan</span></div>';document.body.appendChild(o);setTimeout(function(){o.classList.add('out');setTimeout(function(){o.remove();},900);},20000);}
+// the browser lets a page make sound only after a tap: the start tap on the TV opens it
+function tmUnlock(){try{tmBell.ac=tmBell.ac||new (window.AudioContext||window.webkitAudioContext)();tmBell.ac.resume&&tmBell.ac.resume();}catch(e){}}
+// a bell made in the browser (no sound file): three strikes
+function tmBell(){
+  try{var AC=tmBell.ac=tmBell.ac||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();
+    [0,1.1,2.2].forEach(function(at){[[880,.5],[1320,.22],[2200,.1]].forEach(function(p){var o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+at;o.type='sine';o.frequency.value=p[0];
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(p[1],t0+.01);g.gain.exponentialRampToValueAtTime(.0001,t0+2.4);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+2.5);});});
+  }catch(e){}
+}
+// the timer buttons on the screen with controls (beside Spin and Stop, shown when the mouse moves)
+function tmBar(){
+  if(document.getElementById('tmbar'))return;
+  var b=document.createElement('div');b.id='tmbar';b.className='spinbar tmbar';
+  b.innerHTML='<span class="tmlab">Timer</span><button type="button" data-tm="go">Start</button><button type="button" data-tm="m1">−1</button><button type="button" data-tm="p1">+1</button><button type="button" data-tm="p5">+5</button><button type="button" data-tm="reset">Reset</button><button type="button" data-tm="show">Hide</button>';
+  document.body.appendChild(b);
+  b.addEventListener('click',function(e){var x=e.target.closest('[data-tm]');if(!x)return;var k=x.getAttribute('data-tm'),t=TM.t;
+    tmUnlock();
+    if(k==='go'){if(t&&t.run)tmPost({op:'pause'});else if(!t){var r=(S.show&&Number.isInteger(S.show.r))?S.show.r:0;tmPost({op:'set',r:r,min:tmMins(r)}).then(function(j){if(j&&j.ok)tmPost({op:'start'});});}else tmPost({op:'start'});}
+    else if(k==='reset'){if(x.dataset.sure){delete x.dataset.sure;x.textContent='Reset';tmPost({op:'reset'});}else{x.dataset.sure=1;x.textContent='Sure?';setTimeout(function(){delete x.dataset.sure;x.textContent='Reset';},3000);}}
+    else if(k==='show')tmPost({op:'show',on:!(t&&t.on)});
+    else tmPost({op:'add',min:k==='m1'?-1:k==='p1'?1:5});});
+  var wake=function(){b.classList.add('show');clearTimeout(tmBar.t);tmBar.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
+  ['mousemove','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
+  wake();tmBarSync();
+}
+function tmBarSync(){var b=document.getElementById('tmbar');if(!b)return;var t=TM.t,q=function(k){return b.querySelector('[data-tm="'+k+'"]');};
+  q('go').textContent=t&&t.run?'Pause':(t&&!tmFresh(t)?'Resume':'Start');q('show').textContent=t&&t.on?'Hide':'Show';
+  ['m1','p1','p5','reset','show'].forEach(function(k){q(k).disabled=!t;});
+  var sp=document.getElementById('spinbar');b.classList.toggle('up',!!sp&&!sp.hidden);}
+setInterval(function(){if(TM.t)tmPaint();},250);
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();
 })();

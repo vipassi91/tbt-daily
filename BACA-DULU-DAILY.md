@@ -2195,3 +2195,22 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 
 **Berkas baru:** `functions/api/admin/backup.js`.
 **Berkas yang berubah:** `admin-daily.html`, `functions/api/overview.js`, `index.html`, `events.html`, `leaderboard.html`, `player.html`, `players.html`, `quiz.html`, `scoreboard.html`, `assets/js/nav.js`, `assets/js/sb-main.js`, dan catatan ini.
+
+## Update terbaru (v111): timer sesi turnamen, leaderboard per bulan, Poin 108 dengan joker
+
+**Timer sesi di layar turnamen:** di Tournament helper, kartu TV screen sekarang punya bagian Session timer. Isi menit untuk sesi itu (tiap sesi boleh beda, diingat per sesi), lalu Start. Tersedia juga Pause/Resume, −1, +1, +5 menit, Reset, dan tampil/sembunyi di TV.
+- Di TV timer tampil di pojok kanan atas, di semua layar (Seating, Live tables, Standings, judul).
+- 10 menit terakhir kotaknya merah. Saat 0, bel berbunyi dan tulisan besar "Last hand" muncul 20 detik. Setelah itu timer menghitung naik (+02:15, "Over time").
+- Layar dengan kontrol punya tombol Timer (muncul saat mouse digerakkan). Tombol ini tetap berfungsi sepanjang turnamen.
+- Supaya bel berbunyi, TV harus diklik sekali di layar pembuka seperti biasa.
+
+**Leaderboard per bulan:** halaman Leaderboard sekarang hanya mengambil data periode yang dipilih (default bulan ini). Sepanjang waktu tetap mengambil semua data. Saat memilih bulan lain muncul "Memuat…" sebentar. Isi tampilan sama seperti sebelumnya.
+
+**Poin 108 dengan joker (satu ubin bisa sampai 8 lembar):**
+- Red Dragon set, Round Wind set dan Seat Wind set bisa dihitung 2 kali; White or Green Dragon set sampai 4 kali.
+- Di Pick patterns, ×2 baru bisa dipilih kalau jokernya cukup (2 pong naga merah butuh minimal 2 joker). Joker yang dipakai sebagai Joker Pair atau Trio tidak dihitung sebagai pengganti. Satu tangan paling banyak 4 set.
+- Pick Tiles menghitung 2 pong dari ubin yang sama dengan benar. Small Three Dragons dan Small Four Winds hanya dihitung kalau ubinnya memang berlainan.
+
+**Admin:** tulisan "Last backup" sekarang terbaca di tema gelap.
+
+**Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, `leaderboard.html`, `functions/api/overview.js`, `scoreboard.html`, `assets/js/sb-main.js`, `assets/js/sb-rules.js`, `assets/js/sb-tiles.js`, `admin-daily.html`, dan catatan ini.

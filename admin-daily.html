@@ -331,9 +331,9 @@ function viewDays(){
 }
 // when the last backup was made: red after 7 days
 function bkShow(iso){var e=document.getElementById('bkLast');if(!e)return;
-  if(!iso){e.style.color='#B23A3A';e.textContent='No backup yet.';return;}
+  if(!iso){e.style.color='var(--red)';e.textContent='No backup yet.';return;}
   var d=Math.floor((Date.now()-new Date(iso).getTime())/864e5),w=new Date(new Date(iso).getTime()+7*3600e3).toISOString().slice(0,16).replace('T',' ');
-  e.style.color=d>7?'#B23A3A':'#1B4332';e.textContent='Last backup: '+(d<=0?'today':d===1?'1 day ago':d+' days ago')+' ('+w+')'+(d>7?'. Time for a new one.':'');}
+  e.style.color=d>7?'var(--red)':'var(--text)';e.textContent='Last backup: '+(d<=0?'today':d===1?'1 day ago':d+' days ago')+' ('+w+')'+(d>7?'. Time for a new one.':'');}
 function bkInfo(){fetch('/api/admin/backup?info=1',{headers:H()}).then(function(r){return r.ok?r.json():null;}).then(function(j){if(j)bkShow(j.last);}).catch(function(){});}
 // ---- backup: the whole database as one .sql file ----
 function backup(){

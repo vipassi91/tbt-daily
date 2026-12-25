@@ -845,8 +845,8 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
   <div>For recreational use only &middot; No gambling</div>
 </footer>
 
-<script src="/assets/js/sb-rules.js?v=70805ce674"></script>
-<script src="/assets/js/sb-main.js?v=f1f13d21a5"></script>
+<script src="/assets/js/sb-rules.js?v=13955fa548"></script>
+<script src="/assets/js/sb-main.js?v=af06f58471"></script>
 <script>
 // The summary at the top of every Pick Patterns window (TBT, HK Classic, MCR): it stays in view while the patterns are picked.
 // o: {n, unit, pill:{cls:'ok'|'bad'|'', text}, pay, tags:[{label, count, p, rm}], rmAttr, note}
@@ -907,7 +907,7 @@ document.addEventListener('keydown',function(e){
 <script>
 // Pick Tiles (its engine is the biggest part of the scoreboard) is fetched right after the page has opened, so the scoreboard shows first.
 // A tap on Pick Tiles, or on the pattern window of HK Classic, MCR or Poin 108, waits for it when it is not there yet.
-(function(){var src='/assets/js/sb-tiles.js?v=40603cfe22',q=[],done=false,el=null;
+(function(){var src='/assets/js/sb-tiles.js?v=56a3f94757',q=[],done=false,el=null;
 function note(t){var n=document.getElementById('sbTilesWait');if(!t){if(n)n.remove();return;}if(!n){n=document.createElement('div');n.id='sbTilesWait';n.setAttribute('role','status');n.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:999;background:#1B4332;color:#FAF7F2;padding:10px 18px;border-radius:999px;font:600 14px Inter Tight,Arial,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';document.body.appendChild(n);}n.textContent=t;}
 function load(){if(el)return;el=document.createElement('script');el.src=src;el.onload=function(){done=true;note('');q.splice(0).forEach(function(f){try{f();}catch(e){}});};el.onerror=function(){el=null;q=[];note('Could not load Pick Tiles. Check the connection and tap again.');setTimeout(function(){note('');},4000);};document.head.appendChild(el);}
 window.sbTiles=function(f){if(done)return f();q.push(f);note('Loading…');load();};

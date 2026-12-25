@@ -16,18 +16,42 @@ export async function onRequestGet(context) {
   if (asked !== null) return playerPage(env, asked, isAdmin(request, env));
   let cache = null;
   try { cache = typeof caches !== 'undefined' ? caches.default : null; } catch (e) { cache = null; }
+  const sp = new URL(request.url).searchParams, origin = new URL(request.url).origin;
   // /api/overview?home=1 is the home page's smaller answer: only the sessions of this month and the latest few (kept apart in the cache)
-  const home = new URL(request.url).searchParams.get('home') === '1';
-  const key = new Request(new URL(request.url).origin + '/api/overview' + (home ? '?home=1' : ''));
+  const home = sp.get('home') === '1';
+  // /api/overview?from=YYYY-MM-DD&to=YYYY-MM-DD (and &day=<session id>) is the leaderboard's answer for one period:
+  // the players of the tables in that period (and that session) only. Every other played table comes without its players,
+  // so the page still knows which months and modes have games. ?from and ?to missing means everything, as before.
+  const D = /^\d{4}-\d{2}-\d{2}$/;
+  const from = sp.get('from'), to = sp.get('to'), day = (sp.get('day') || '').slice(0, 80);
+  const ranged = !home && D.test(from || '') && D.test(to || '') && from <= to;
+  const fullKey = new Request(origin + '/api/overview' + (home ? '?home=1' : ''));
+  let res;
+  if (!ranged) res = await cached(context, cache, fullKey, function () { return build(env, home); });
+  else {
+    const key = new Request(origin + '/api/overview?from=' + from + '&to=' + to + (day ? '&day=' + encodeURIComponent(day) : ''));
+    res = await cached(context, cache, key, async function () {
+      const full = await cached(context, cache, fullKey, function () { return build(env, false); });
+      if (full.status !== 200) return full;
+      const o = await full.json();
+      return json(trim(o, from, to, day));
+    });
+  }
+  return res;
+}
+
+// the answer from the cache when it is there (X-Cache: HIT), otherwise made and kept for FRESH_SECONDS (X-Cache: MISS)
+async function cached(context, cache, key, make) {
   if (cache) {
     try {
       const hit = await cache.match(key);
       if (hit) { const r = new Response(hit.body, hit); r.headers.set('X-Cache', 'HIT'); return r; }
     } catch (e) { /* fall through and build it */ }
   }
-  const built = await build(env, home);
+  const built = await make();
   if (!built.ok) return built;                      // an error is never kept
-  const out = new Response(built.body, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, s-maxage=' + FRESH_SECONDS, 'X-Content-Type-Options': 'nosniff' } });
+  const body = await built.text();
+  const out = new Response(body, { status: 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, s-maxage=' + FRESH_SECONDS, 'X-Content-Type-Options': 'nosniff' } });
   if (cache) {
     try {
       const put = cache.put(key, out.clone());
@@ -35,6 +59,21 @@ export async function onRequestGet(context) {
     } catch (e) { /* not cached this time */ }
   }
   out.headers.set('X-Cache', 'MISS');
+  return out;
+}
+
+// one period of the full answer: all days, the tables of the period (and of one session) in full,
+// and the other played tables as {id, day_id, mode, events, lite} only
+function trim(o, from, to, day) {
+  const inR = {};
+  (o.days || []).forEach(function (d) { const ds = String(d.date || '').slice(0, 10); if ((ds >= from && ds <= to) || (day && d.id === day)) inR[d.id] = true; });
+  const tables = [];
+  (o.tables || []).forEach(function (t) {
+    if (inR[t.day_id]) tables.push(t);
+    else if (t.events > 0) tables.push({ id: t.id, day_id: t.day_id, mode: t.mode, events: t.events, lite: 1 });
+  });
+  const out = { days: o.days, tables: tables, range: { from: from, to: to, day: day || null } };
+  if (o.skipped) out.skipped = o.skipped;
   return out;
 }
 

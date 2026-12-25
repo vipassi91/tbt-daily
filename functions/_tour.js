@@ -21,7 +21,7 @@ export async function ensureTourTables(env) {
   await ensureEventTables(env);
   for (const q of SQL) await env.DB.prepare(q).run();
   // sponsor logos (added later): kept beside the state, so the phones do not send them on every save
-  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT', 'ALTER TABLE tournaments ADD COLUMN control_token TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
+  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT', 'ALTER TABLE tournaments ADD COLUMN control_token TEXT', 'ALTER TABLE tournaments ADD COLUMN timer TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
   ready = true;
 }
 const NOT_YOURS = { error: 'You are not a host of this event.', status: 403 };
@@ -64,7 +64,7 @@ async function tablesOf(env, eventId) {
 function tourRow(row) {
   if (!row) return null;
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
-  return { state: state, version: row.version, screenToken: row.screen_token, controlToken: row.control_token || '', updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '' };
+  return { state: state, version: row.version, screenToken: row.screen_token, controlToken: row.control_token || '', updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '', timer: timerOf(row.timer), now: Date.now() };
 }
 
 // ---- everything the tournament page needs ----
@@ -163,6 +163,7 @@ export async function screenAct(env, token, b) {
   if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
   const row = await env.DB.prepare('SELECT event_id, state, version FROM tournaments WHERE control_token = ?').bind(String(token)).first();
   if (!row) return { error: 'This screen link has no controls.', status: 403 };
+  if (b && b.action === 'timer') return timerAct(env, row.event_id, b);   // the timer works the whole tournament long
   let cur = null; try { cur = JSON.parse(row.state); } catch (e) { cur = null; }
   if (!preGame(cur)) return { error: 'The first round has started: the draw cannot change any more.', status: 409 };
   const made = await env.DB.prepare("SELECT COUNT(*) AS n FROM tour_tables WHERE event_id = ? AND rkey = ?").bind(row.event_id, 'r' + (cur.seed || 0) + '-0').first();
@@ -189,6 +190,48 @@ export async function screenAct(env, token, b) {
   if (!res.meta || res.meta.changes !== 1) return { error: 'conflict', status: 409 };
   return { ok: true, version: row.version + 1 };
 }
+// ---- the session timer on the TV ----
+// Kept in its own column beside the state, so starting or pausing it never clashes with a save of the tournament.
+// { r: the round it runs for, min: its length in minutes, run: running or not, end: when it reaches 0 (ms, while running),
+//   left: ms left (while paused, below 0 when it went over), mins: { round: minutes } remembered per round, on: shown on the TV }
+function timerOf(text) { let t = null; try { t = text ? JSON.parse(text) : null; } catch (e) { t = null; } return t && typeof t === 'object' ? t : null; }
+function clampMin(v) { v = Math.round(Number(v)); return isFinite(v) ? Math.max(1, Math.min(600, v)) : 90; }
+export async function timerAct(env, eventId, b) {
+  await ensureTourTables(env);
+  const row = await env.DB.prepare('SELECT timer FROM tournaments WHERE event_id = ?').bind(eventId).first();
+  if (!row) return { error: 'Save the tournament first.', status: 400 };
+  const now = Date.now(), op = b && b.op;
+  const t = timerOf(row.timer) || { r: 0, min: 90, run: false, left: 90 * 60000, mins: {}, on: false };
+  t.mins = t.mins && typeof t.mins === 'object' ? t.mins : {};
+  const left = function () { return t.run ? t.end - now : Number(t.left) || 0; };
+  if (op === 'set') {   // the round and its length; a timer that runs keeps running (only its length changes)
+    const r = Math.max(0, Math.min(200, Math.round(Number(b.r)) || 0)), min = clampMin(b.min);
+    const was = left(), used = t.min * 60000 - was;
+    if (r !== t.r) { t.r = r; t.min = min; t.run = false; t.left = min * 60000; delete t.end; }
+    else { t.min = min; const l = min * 60000 - used; if (t.run) t.end = now + l; else t.left = l; }
+    t.mins[r] = min;
+  } else if (op === 'start') {   // start, or go on after a pause; a timer at its full length starts from the top
+    if (!t.run) { t.end = now + left(); t.run = true; delete t.left; }
+    t.on = true;
+  } else if (op === 'pause') {
+    if (t.run) { t.left = t.end - now; t.run = false; delete t.end; }
+  } else if (op === 'reset') {
+    t.run = false; t.left = t.min * 60000; delete t.end;
+  } else if (op === 'add') {   // plus or minus whole minutes
+    const d = Math.max(-60, Math.min(60, Math.round(Number(b.min)) || 0)) * 60000;
+    if (t.run) t.end = (Number(t.end) || now) + d; else t.left = left() + d;
+  } else if (op === 'show') {
+    t.on = !!b.on;
+  } else return { error: 'Unknown timer action', status: 400 };
+  t.at = now;
+  await env.DB.prepare('UPDATE tournaments SET timer = ? WHERE event_id = ?').bind(JSON.stringify(t), eventId).run();
+  return { ok: true, timer: t, now: now };
+}
+export async function timerFor(env, actor, eventId, b) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  return timerAct(env, g.ev.id, b);
+}
+
 // start over: the saved state goes (the scoreboard tables already made stay on the leaderboard day)
 export async function clearTour(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
@@ -216,11 +259,11 @@ function cleanPub(p) {
 export async function screenOf(env, token, part) {
   await ensureTourTables(env);
   if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
-  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, t.screen_token, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ? OR t.control_token = ?').bind(String(token), String(token)).first();
+  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, t.screen_token, t.timer, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ? OR t.control_token = ?').bind(String(token), String(token)).first();
   if (!row) return { error: 'not_found', status: 404 };
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
   if (part === 'logos') { let logos = []; try { logos = row.sponsors ? JSON.parse(row.sponsors) : []; } catch (e) { logos = []; } return { logos: logos }; }
-  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token) };
+  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token), timer: timerOf(row.timer), now: Date.now() };
   // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
   const sh = state && state.show;
   if (sh && (sh.k === 'live' || sh.k === 'standings') && Number.isInteger(sh.r)) {

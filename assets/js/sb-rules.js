@@ -113,10 +113,10 @@ var FANS=[
  {id:'SelfDrawn',name:'Self-Drawn',grp:2,pts:1,win:'zimo'},
  {id:'Closed',name:'Closed Hand',grp:2,pts:1},
  {id:'PureWall',name:'Pure Win from Wall',grp:2,pts:3,win:'zimo'},
- {id:'RedD',name:'Red Dragon set',grp:3,pts:2},
- {id:'OtherD',name:'White or Green Dragon set',grp:3,pts:1,max:2},
- {id:'RoundW',name:'Round Wind set',grp:3,pts:1},
- {id:'SeatW',name:'Seat Wind set',grp:3,pts:1},
+ {id:'RedD',name:'Red Dragon set',grp:3,pts:2,max:2},
+ {id:'OtherD',name:'White or Green Dragon set',grp:3,pts:1,max:4},
+ {id:'RoundW',name:'Round Wind set',grp:3,pts:1,max:2},
+ {id:'SeatW',name:'Seat Wind set',grp:3,pts:1,max:2},
  {id:'Pair28',name:'Pair of 2s or 8s',grp:3,pts:1},
  {id:'JokerPair',name:'Joker Pair',grp:4,pts:10,need:2},
  {id:'JokerTrio',name:'Joker Trio',grp:4,pts:20,need:3},
@@ -135,22 +135,47 @@ STRUCT.forEach(function(a){if(a!=='SevenPairs')EX.push(['SevenPairs',a]);if(a!==
 ['MixFlush','AllFlush','AllHonors','AllTerm','MixTerm','Pair28'].forEach(function(a){EX.push(['Orphans',a]);});
 function clash(a,b){for(var i=0;i<EX.length;i++)if((EX[i][0]===a&&EX[i][1]===b)||(EX[i][0]===b&&EX[i][1]===a))return true;return false;}
 function J(sel){return Math.max(0,Math.min(4,+sel._J||0));}
+// A tile has 4 copies, but a joker can stand for any tile, so with jokers one tile can be there up to 8 times:
+// two Red Dragon sets (6 red: at least 2 jokers), three or four White/Green sets, two sets of one wind.
+// SAME: the seat wind is the round wind (then a set of it is both Round Wind and Seat Wind), set by the window that opens.
+var SAME=false;
+function setSame(v){SAME=!!v;}
+function cost(n){return Math.max(0,3*n-4);}   // jokers needed for n sets of one tile
+function jokersNeeded(sel){
+  var r=sel.RedD||0,o=sel.OtherD||0,rw=sel.RoundW||0,sw=sel.SeatW||0,need=cost(r);
+  if(sel.Small3D&&r)need+=o>2?99:cost(o);   // Small Three Dragons with red sets: the other sets are all of one colour (the pair is the third dragon)
+  else need+=o<=2?0:o===3?2:o===4?4:99;     // white and green: two sets of each colour at most
+  need+=SAME?cost(Math.max(rw,sw)):cost(rw)+cost(sw);
+  if(r+o+(SAME?Math.max(rw,sw):rw+sw)>4)need=99;   // a hand has 4 sets
+  return need;
+}
+function freeJokers(sel){if(sel.FourJokers)return 0;return J(sel)-(sel.JokerPair?2:0)-(sel.JokerTrio?3:0);}   // jokers that can stand for another tile
+var MULTI=['RedD','OtherD','RoundW','SeatW'];
+// the most sets of this pattern the jokers allow, with the rest as picked
+function maxOf(sel,id){var f=BY[id],m=f.max||1;if(MULTI.indexOf(id)<0)return m;var free=freeJokers(sel);
+  for(;m>1;m--){var t=Object.assign({},sel);t[id]=m;if(jokersNeeded(t)<=free)break;}return m;}
+// fewer jokers (or a joker pair or trio picked) can leave too many sets: take sets away until it fits
+function trim(sel){var out=Object.assign({},sel),order=['OtherD','SeatW','RoundW','RedD'],k=0;
+  while(jokersNeeded(out)>freeJokers(out)&&k<20){for(var i=0;i<order.length;i++){var id=order[i];if((out[id]||0)>1){out[id]--;break;}}k++;}return out;}
 function analyze(sel,by){
   var locked={},max={};
   FANS.forEach(function(f){
-    max[f.id]=f.max||1;
+    max[f.id]=maxOf(sel,f.id);
     if(f.win==='zimo'&&by!=='zimo'){locked[f.id]='Only with Zi Mo';return;}
     if(f.need&&J(sel)<f.need){locked[f.id]='Needs '+f.need+' jokers in the hand';return;}
     if(f.id==='NoFlHon'&&((+sel._RF||0)+(+sel._BF||0))>0){locked[f.id]='Not with flowers';return;}
     Object.keys(sel).forEach(function(k){if(k.charAt(0)!=='_'&&sel[k]>0&&k!==f.id&&clash(k,f.id))locked[f.id]='Does not go with '+BY[k].name;});
+    // a joker pair or trio takes jokers that a second set of one tile needs
+    if(!locked[f.id]&&f.grp===4&&!sel[f.id]){var t=Object.assign({},sel);t[f.id]=1;if(jokersNeeded(t)>freeJokers(t))locked[f.id]='The jokers already make a second set of one tile';}
   });
   return {locked:locked,max:max};
 }
 function toggle(sel,id,by){
   var f=BY[id];if(!f)return {sel:sel};var out=Object.assign({},sel),n=out[id]||0;
-  if(n>=(f.max||1)){delete out[id];return {sel:out};}
-  var an=analyze(sel,by);if(an.locked[id])return {why:an.locked[id]};
-  out[id]=n+1;return {sel:out};
+  var an=analyze(sel,by);
+  if(n>=an.max[id]){delete out[id];return {sel:out};}
+  if(an.locked[id])return {why:an.locked[id]};
+  out[id]=n+1;return {sel:trim(out)};
 }
 // steppers and switches: jokers, flowers
 function setv(sel,k,v,by){
@@ -159,9 +184,9 @@ function setv(sel,k,v,by){
   if(!out._RF)delete out._SR;if(!out._BF)delete out._SB;
   if((out._RF||0)+(out._BF||0))delete out.NoFlHon;
   FANS.forEach(function(f){if(f.need&&J(out)<f.need)delete out[f.id];});
-  return out;
+  return trim(out);
 }
-function sanitize(sel,by){var out={};['_J','_RF','_BF','_SR','_SB'].forEach(function(k){if(sel&&sel[k])out=setv(out,k,+sel[k]);});Object.keys(sel||{}).forEach(function(id){if(BY[id]){var r=toggle(out,id,by);if(!r.why){out=r.sel;if(sel[id]>1&&BY[id].max>1)out[id]=Math.min(BY[id].max,sel[id]);}}});return out;}
+function sanitize(sel,by){var out={};['_J','_RF','_BF','_SR','_SB'].forEach(function(k){if(sel&&sel[k])out=setv(out,k,+sel[k]);});Object.keys(sel||{}).forEach(function(id){if(BY[id]){var r=toggle(out,id,by);if(!r.why){out=r.sel;if(sel[id]>1&&BY[id].max>1)out[id]=Math.min(maxOf(out,id),sel[id]);}}});return out;}
 function total(sel,min){
   var counted=[],t=0,j=J(sel),big=false;
   function add(id,label,count,p){if(!p)return;t+=p;counted.push({id:id,label:label,count:count,p:p});}
@@ -179,7 +204,7 @@ function total(sel,min){
   }
   return {counted:counted,total:t,valid:t>=(min||0)};
 }
-return {FANS:FANS,BY:BY,GROUPS:GROUPS,analyze:analyze,toggle:toggle,setv:setv,sanitize:sanitize,total:total};
+return {FANS:FANS,BY:BY,GROUPS:GROUPS,analyze:analyze,toggle:toggle,setv:setv,sanitize:sanitize,total:total,setSame:setSame,jokersNeeded:jokersNeeded};
 })();
 window.P8R=P8R;
 // Poin 108, Pick Tiles: from the tiles of a winning hand to the patterns of P8R. Jokers are wild: every copy of the joker tile in the hand
@@ -219,7 +244,9 @@ function readHand(groups,info){
   var hon=tiles.some(function(t){return t>=27;}),suits={};tiles.forEach(function(t){if(t<27)suits[suit(t)]=1;});var ns=Object.keys(suits).length;
   var trips=sets.filter(function(g){return g.t==='trip'||g.t==='quad';});
   var setOf=function(t){return trips.filter(function(g){return g.tile===t;}).length;};
-  var dragonSets=trips.filter(function(g){return g.tile>=31;}).length,windSets=trips.filter(function(g){return g.tile>=27&&g.tile<31;}).length;
+  // with jokers one tile can make two sets (up to 8 copies): each set counts, but Three Dragons and Four Winds need different tiles
+  var kinds=function(a,b){var k={};trips.forEach(function(g){if(g.tile>=a&&g.tile<b)k[g.tile]=1;});return Object.keys(k).length;};
+  var dragonSets=kinds(31,34),windSets=kinds(27,31);
   if(sets.every(function(g){return g.t==='seq';})&&!tiles.some(function(t){return t>=31||t===27+info.seat||t===27+info.round;}))sel.AllSeq=1;
   if(trips.length===4)sel.AllTrip=1;
   if(ns===1&&hon)sel.MixFlush=1;
@@ -227,11 +254,11 @@ function readHand(groups,info){
   [0,9,18].forEach(function(b){if([0,3,6].every(function(o){return sets.some(function(g){return g.t==='seq'&&g.tile===b+o;});}))sel.PureSeq=1;});
   if(tiles.length&&tiles.every(function(t){return t>=27||term(t);})&&!sets.some(function(g){return g.t==='seq';})){if(hon&&tiles.some(term))sel.MixTerm=1;if(!hon)sel.AllTerm=1;}
   if(tiles.length&&tiles.every(function(t){return t>=27;}))sel.AllHonors=1;
-  if(dragonSets===2&&pair&&pair.tile>=31)sel.Small3D=1;if(dragonSets===3)sel.Big3D=1;
-  if(windSets===3&&pair&&pair.tile>=27&&pair.tile<31)sel.Small4W=1;if(windSets===4)sel.Big4W=1;
+  if(dragonSets===2&&pair&&pair.tile>=31&&!setOf(pair.tile))sel.Small3D=1;if(dragonSets===3)sel.Big3D=1;
+  if(windSets===3&&pair&&pair.tile>=27&&pair.tile<31&&!setOf(pair.tile))sel.Small4W=1;if(windSets===4)sel.Big4W=1;
   if(sets.filter(function(g){return g.t==='quad';}).length===4)sel.AllQuads=1;
-  if(setOf(31))sel.RedD=1;var od=setOf(32)+setOf(33);if(od)sel.OtherD=od;
-  if(setOf(27+info.round))sel.RoundW=1;if(setOf(27+info.seat))sel.SeatW=1;
+  if(setOf(31))sel.RedD=setOf(31);var od=setOf(32)+setOf(33);if(od)sel.OtherD=od;
+  if(setOf(27+info.round))sel.RoundW=setOf(27+info.round);if(setOf(27+info.seat))sel.SeatW=setOf(27+info.seat);
   if(pair&&!pair.wild&&pair.tile<27&&(rank(pair.tile)===2||rank(pair.tile)===8))sel.Pair28=1;
   if(info.dc){if(pair&&info.dc[pair.tile]>=2)sel.JokerPair=1;if(sets.some(function(g){return g.t==='trip'&&info.dc[g.tile]>=3;}))sel.JokerTrio=1;}
   if(pair&&pair.wild)sel.JokerPair=1;if(sets.some(function(g){return g.wild;}))sel.JokerTrio=1;
@@ -268,6 +295,7 @@ function bestOf(cands,base,min){
 }
 // inp: {hand:[tiles], melds:[{type,tile,concealed}], joker: tile or null, fj: flower jokers, by, seat, round, rf, bf, sr, sb, min}
 function analyze(inp){
+  P8R.setSame(inp.seat!=null&&inp.seat===inp.round);   // a set of the wind that is both seat and round counts as both
   var jt=inp.joker,c=new Array(34).fill(0),j=+inp.fj||0;
   inp.hand.forEach(function(t){if(t===jt)j++;else c[t]++;});
   var info={seat:inp.seat,round:inp.round,fl:(inp.rf||0)+(inp.bf||0)},js=j,decl=inp.decl;

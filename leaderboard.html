@@ -634,6 +634,10 @@ function render(){
   var body;
   if(!S.loaded&&S.failed)body='<div class="n-head"><div class="t"><h1>Leaderboard</h1></div></div><p class="empty">Can\u2019t load the leaderboard right now.</p><div style="text-align:center"><button type="button" class="btn primary" data-refresh="1">Try again</button></div>';
   else if(!S.loaded)body='<div class="n-head"><div class="t"><h1>Leaderboard</h1></div></div><p class="empty">Loading\u2026</p>';
+  else if(!covered(need())){   // another period was picked: its numbers are on the way
+    if(S.failKey===need().key&&!S.want)body=headHtml()+'<p class="empty">Can\u2019t load this period right now.</p><div style="text-align:center"><button type="button" class="btn primary" data-refresh="1">Try again</button></div>';
+    else{body=headHtml()+'<p class="empty">Loading\u2026</p>';if(!S.want)setTimeout(load,0);}
+  }
   else if(S.tab==='sessions'&&S.day)body=viewDay(S.day);
   else body=headHtml()+viewMain();
   var sheet=(S.menu&&!isWide()&&S.loaded)?menuSheet(S.menu):'';
@@ -685,12 +689,37 @@ document.addEventListener('keydown',function(e){
   }
 });
 window.addEventListener('resize',function(){if(S.menu)render();});
+// ---- the data is asked for one period at a time (All time asks for everything) ----
+// The answer for the current month or a quick range (today, this week and the like) always covers the whole current month, so moving between this month,
+// today, this week and the like needs no new request. A session opened from a link comes with its own tables.
+function need(){
+  var p=S.period,t=todayStr(),cur=currentSeason(),f,to;
+  if(p==='all')return {all:true,key:'all'};
+  if(/^\d{4}-\d{2}$/.test(p)){f=p+'-01';to=p+'-'+pad2(daysInMonth(p));}
+  else if(p==='custom'){f=S.from;to=S.to;}
+  else{var m=mondayOf(t);f=p==='today'?t:p==='yesterday'?addDays(t,-1):p==='week'?m:addDays(m,-7);to=p==='week'?addDays(m,6):p==='lastweek'?addDays(m,-1):t;}
+  if(p!=='custom'&&(p===cur||!/^\d{4}-\d{2}$/.test(p))){var cs=cur+'-01',ce=cur+'-'+pad2(daysInMonth(cur));if(cs<f)f=cs;if(ce>to)to=ce;}
+  var day=S.tab==='sessions'&&S.day?S.day:'';
+  return {from:f,to:to,day:day,key:f+'_'+to+'_'+day};
+}
+function covered(n){
+  var h=S.have;if(!h)return false;if(h.all)return true;if(n.all)return false;
+  if(n.from<h.from||n.to>h.to)return false;
+  if(n.day&&n.day!==h.day){var d=dayOf(n.day);if(!d)return true;var ds=String(d.date||'').slice(0,10);if(ds<h.from||ds>h.to)return false;}   // an unknown session id shows "not found" as before
+  return true;
+}
+var LOADSEQ=0;
 function load(){
-  return fetch('/api/overview').then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(o){
-    DATA=o;S.loaded=true;S.failed=false;S.updated=new Date();
+  var n=need(),seq=++LOADSEQ;
+  if(S.have&&!S.have.all&&!n.all&&covered(n))n={from:S.have.from,to:S.have.to,day:S.have.day||n.day,key:n.key};   // a refresh asks for the same period it already has
+  var q=n.all?'':'?from='+n.from+'&to='+n.to+(n.day?'&day='+encodeURIComponent(n.day):'');
+  S.want=n.key;
+  return fetch('/api/overview'+q).then(function(r){if(!r.ok)throw new Error('bad');return r.json();}).then(function(o){
+    if(seq!==LOADSEQ)return;   // a newer request was made meanwhile (the period was changed again)
+    DATA=o;S.have=n.all?{all:true}:{from:n.from,to:n.to,day:n.day||''};S.want=null;S.failKey=null;S.loaded=true;S.failed=false;S.updated=new Date();
     if(!S.autoDone){S.autoDone=true;autoMode();}
     if(!S.menu)render();   // an open menu stays as it is; the new numbers show when it closes
-  }).catch(function(){S.failed=true;if(!S.loaded)render();});
+  }).catch(function(){if(seq!==LOADSEQ)return;S.want=null;S.failed=true;S.failKey=n.key;if(!S.loaded||!covered(need()))render();});
 }
 window.addEventListener('popstate',function(){readUrl();autoMode();render();window.scrollTo(0,0);});
 render();load();
