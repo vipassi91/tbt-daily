@@ -247,6 +247,21 @@ body.tvmode .tvtitle h2,.screen .tvtitle h2{white-space:normal;max-width:94%;mar
 .screen.story .tfit .wd{font-size:calc(var(--tfs)*.92)}
 .screen.story .tfit .lvr b{font-size:var(--tfs);line-height:1.2}
 body.tvmode .screen.story .x+.sthead{margin-top:0}
+.stbrand.sm{height:clamp(30px,5vh,58px);margin-bottom:6px}   /* the TBT mark above the title on every screen page */
+.lvt.fin,.story .lvt.fin{opacity:1}   /* a finished table stays as bright as the others ("Finished" says it) */
+/* the draw show: the same header as the other screen pages (sponsor logos, TBT mark, title) */
+.dshow .sthead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:20px;padding-bottom:14px;border-bottom:1px solid rgba(250,247,242,.2);margin-bottom:12px}
+.dshow .splogos{flex-wrap:nowrap}.dshow .splogos.l,.dshow .splogos.r{justify-content:space-evenly}
+.dshow .ds-board.dfit{grid-template-columns:repeat(var(--tc),minmax(0,1fr));grid-template-rows:repeat(var(--tr),minmax(0,1fr));gap:clamp(8px,1.2vw,18px);--tfs:18px}
+.dshow .dfit .ds-tbl{display:flex;flex-direction:column;justify-content:center;min-height:0;overflow:hidden;padding:calc(var(--tfs)*.5) calc(var(--tfs)*.75);border-radius:calc(var(--tfs)*.7)}
+.dshow .dfit .ds-tn{font-size:var(--tfs);margin-bottom:calc(var(--tfs)*.15);flex:none}
+.dshow .dfit .ds-row{flex:none}
+.dshow .ds-stage{margin:clamp(6px,1.6vh,24px) 0 clamp(8px,1.8vh,24px)}
+.dshow .ds-slot{font-size:clamp(28px,min(6vw,7.5vh),88px);padding:6px 28px}
+.dshow .ds-seat{margin-top:6px;font-size:clamp(16px,min(2.8vw,3.4vh),36px)}
+.dshow .dfit .ds-row{min-height:0;padding:calc(var(--tfs)*.14) calc(var(--tfs)*.3);grid-template-columns:calc(var(--tfs)*1.4) minmax(0,1fr);gap:calc(var(--tfs)*.35);border-radius:calc(var(--tfs)*.35)}
+.dshow .dfit .ds-p,.dshow .dfit .ds-w{font-size:var(--tfs)}
+.dshow .ds-top>div:first-child{display:none}.dshow .ds-top{justify-content:flex-end}
 /* TV style (Dec 2026): quiet cards. Table name, wind and player name all the same size; live adds the score on the right */
 .screen.story .tfit>.tbl,.screen.story .tfit>.lvt{background:rgba(250,247,242,.035);border:1px solid rgba(250,247,242,.09);border-radius:22px;padding:calc(var(--tfs)*.85) calc(var(--tfs)*1.1)}
 .screen.story .tfit .tbl h3,.screen.story .tfit .lvtn{font-family:var(--sans);font-size:var(--tfs);font-weight:800;letter-spacing:.02em;color:#F0CD84;margin:0 0 calc(var(--tfs)*.45)}
@@ -693,7 +708,15 @@ function tFitSize(){[].forEach.call(document.querySelectorAll('.screen.story .tf
   var f=Math.max(12,Math.min(30,ch/11.2,cw/13));/* the same size for seating and live: a little smaller, with room around */g.style.height=h+'px';
   // then a little smaller while any table does not fit its box
   var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1)return false;/* a long name is cut with … rather than making every table smaller */return true;};
-  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});}
+  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});dsFit();}
+// the draw show: its tables fill the rest of the screen the same way, so all of them are in sight at once
+function dsFit(){var d=document.getElementById('dshow');if(!d||d.hidden)return;var g=d.querySelector('.dfit');if(!g)return;
+  g.style.height='';var top=g.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop,h=Math.max(200,d.clientHeight-top-28);
+  var cs=getComputedStyle(g),c=+cs.getPropertyValue('--tc')||4,rw=+cs.getPropertyValue('--tr')||1,gap=parseFloat(cs.columnGap)||12,cw=(g.clientWidth-gap*(c-1))/c,ch=(h-gap*(rw-1))/rw;
+  var f=Math.max(11,Math.min(32,ch/6.6,cw/8.5));g.style.height=h+'px';
+  var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1)return false;return true;};
+  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=11)break;f-=1;}}
+window.addEventListener('resize',function(){clearTimeout(dsFit.t);dsFit.t=setTimeout(dsFit,60);});
 new MutationObserver(function(){clearTimeout(tFitSize.t);tFitSize.t=setTimeout(tFitSize,30);}).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('resize',function(){tFitSize();});
 // the standings on the screen: made to fit one landscape screen without scrolling, in 2 columns (3 or 4 for a big field)
@@ -726,7 +749,7 @@ function spStyle(){
 }
 function stHead(kicker,title,tags,logo){
   var img=function(x){return '<img src="'+esc(x.img)+'" alt="">';};
-  return '<div class="sthead lg-'+(S.spSize||'m')+'"'+spStyle()+'><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid">'+(logo?'<div class="stbrand" role="img" aria-label="Tiles by Tiles"></div>':'<div class="stk">'+esc(kicker)+'</div>')+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
+  return '<div class="sthead lg-'+(S.spSize||'m')+'"'+spStyle()+'><div class="splogos l">'+SP.filter(function(x){return x.side!=='r';}).map(img).join('')+'</div><div class="stmid">'+(logo?'<div class="stbrand" role="img" aria-label="Tiles by Tiles"></div>':'<div class="stbrand sm" role="img" aria-label="Tiles by Tiles"></div><div class="stk">'+esc(kicker)+'</div>')+(title?'<h2>'+esc(title)+'</h2>':'')+((tags||[]).filter(Boolean).length?'<div class="stright">'+tags.filter(Boolean).join('')+'</div>':'')+'</div><div class="splogos r">'+SP.filter(function(x){return x.side==='r';}).map(img).join('')+'</div></div>';
 }
 function spHtml(){
   return '<div class="card noprint"><h2>Sponsor logos</h2><p class="hint">On every screen page (seating, live tables, standings, title): at the top, left and right of the title. A PNG with a transparent background looks best. Up to 8 logos.</p>'
@@ -874,13 +897,13 @@ var DS=(function(){
     (r.tables||[]).forEach(function(t,ti){t.forEach(function(p,w){if(!TT.isShadow(p))seats.push({p:p,t:ti,w:w});});});
     st={ri:ri,tables:r.tables,order:TT.shuffle(seats,TT.rng(Date.now()%100000)),i:0,auto:false,busy:false,speed:st&&st.speed||'normal',sound:st?st.sound:true,done:{}};
     var box=$('dshow');box.hidden=false;
-    box.innerHTML='<div class="ds-top"><div><div class="ds-k">'+esc(S.name||'Tournament')+'</div><h2>'+esc(label0||labelAt(ri))+' · table draw</h2></div><div class="ds-ctl">'
+    box.innerHTML=stHead(S.name||'Tournament',(label0||labelAt(ri))+' · table draw',[])+'<div class="ds-top"><div><div class="ds-k">'+esc(S.name||'Tournament')+'</div><h2>'+esc(label0||labelAt(ri))+' · table draw</h2></div><div class="ds-ctl">'
       +'<span class="ds-n" id="dsN">0 / '+st.order.length+'</span>'
       +'<button data-ds="mix" class="ds-main">Shuffle all</button><button data-ds="next">Next name</button><button data-ds="auto" id="dsAuto">Auto</button><button data-ds="all">Show all</button>'
       +'<select id="dsSpeed" aria-label="Speed">'+[['fast','Fast'],['normal','Normal'],['slow','Dramatic']].map(function(o){return '<option value="'+o[0]+'"'+(st.speed===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select>'
       +'<button data-ds="sound" id="dsSound">'+(st.sound?'Sound on':'Sound off')+'</button><button data-ds="close">Close</button></div></div>'
       +'<div class="ds-stage"><div class="ds-slot" id="dsName">Ready</div><div class="ds-seat" id="dsSeat"><b>Shuffle all</b> at once, or one by one with <b>Next name</b></div></div>'
-      +'<div class="ds-board'+(st.tables.length>16?' many':'')+'">'+st.tables.map(function(t,ti){return '<div class="ds-tbl"><div class="ds-tn">Table '+(ti+1)+'</div>'+t.map(function(p,w){return '<div class="ds-row" id="ds-'+ti+'-'+w+'"><span class="ds-w">'+HZ[w]+'</span><span class="ds-p'+(TT.isShadow(p)?' sh':'')+'">'+(TT.isShadow(p)?esc(nameOf(p)):'')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
+      +'<div class="ds-board dfit'+(st.tables.length>16?' many':'')+'"'+tFit(st.tables.length)+'>'+st.tables.map(function(t,ti){return '<div class="ds-tbl"><div class="ds-tn">Table '+(ti+1)+'</div>'+t.map(function(p,w){return '<div class="ds-row" id="ds-'+ti+'-'+w+'"><span class="ds-w">'+HZ[w]+'</span><span class="ds-p'+(TT.isShadow(p)?' sh':'')+'">'+(TT.isShadow(p)?esc(nameOf(p)):'')+'</span></div>';}).join('')+'</div>';}).join('')+'</div>';
     try{box.requestFullscreen&&box.requestFullscreen();}catch(e){}
   }
   function spin(el,list,ms,done){
@@ -1368,7 +1391,7 @@ function tmPaint(){
   var c=$('tmNow');if(c&&t&&t.r===+c.getAttribute('data-r')){c.textContent=tmFmt(l);c.className='tmclock '+st;var sb=$('tmSub');if(sb)sb.textContent=labelAt(t.r)+' · '+tmSubText(true);}
   if(!TVTOKEN)return;
   var el=$('tvtimer');
-  if(!t||!t.on||(S.show&&S.show.k==='winners')){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}   // no timer on the winners screen
+  if(!t||!t.on||!(S.show&&(S.show.k==='live'||S.show.k==='standings'))){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}   // the timer shows only on Live tables and Standings
   if(!el){el=document.createElement('div');el.id='tvtimer';el.innerHTML='<div class="tl"></div><div class="tc"></div><div class="tw"></div>';document.body.appendChild(el);}
   el.hidden=false;document.body.classList.add('hastimer');
   el.className='tvtimer '+st+(t.run?'':' paused');

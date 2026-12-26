@@ -2230,3 +2230,12 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 **Winners (baru):** pilih Winners di kartu TV screen helper setelah ronde terakhir selesai, lalu tekan tombolnya berurutan: juara 4 layar penuh, podium dengan juara 4, juara 3 layar penuh, podium, juara 2, podium, juara 1 layar penuh, lalu podium lengkap untuk foto bersama. Layar penuh dibuat untuk latar foto: nama di bagian atas, piala dan daun laurel untuk juara 1, sorot lampu, confetti, dan "Biggest hand" (poin dan pola hand terbesar tiap juara dari scoreboard). Di layar dengan kontrol ada tombol Next (Spasi atau presenter clicker juga bisa).
 
 **Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, dan catatan ini.
+
+## Update terbaru (v113): layar TV turnamen dirapikan lagi
+
+- Logo TBT kecil di tengah atas, di atas nama turnamen, di semua layar: Seating, Live tables, Standings, Winners, Draw show.
+- Draw show memakai header yang sama dengan layar lain (logo sponsor kiri-kanan), dan semua meja muat dalam satu layar (ukuran huruf menyesuaikan, seperti Live tables).
+- Meja yang sudah Finished di Live tables tetap terang; cukup tulisan "Finished" di pojoknya.
+- Timer hanya tampil di Live tables dan Standings.
+
+**Berkas yang berubah:** `tournament.html` dan catatan ini.
