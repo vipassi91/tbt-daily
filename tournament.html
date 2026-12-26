@@ -190,26 +190,28 @@ body.tvmode .tvtitle h2,.screen .tvtitle h2{white-space:normal;max-width:94%;mar
 /* full screen button on the TV: hides with the mouse at rest, like the Spin bar */
 .fsbtn{position:fixed;top:14px;right:14px;z-index:85;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(250,247,242,.3);background:rgba(15,42,32,.85);color:#FAF7F2;font:700 14px var(--sans);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .3s}
 .fsbtn.show{opacity:1;pointer-events:auto}
-/* the session timer: corner of the TV, and its box on the tournament page */
-.tvtimer{position:fixed;top:14px;right:14px;z-index:84;min-width:170px;padding:10px 18px 12px;border-radius:18px;background:rgba(15,42,32,.92);border:1px solid rgba(250,247,242,.22);box-shadow:0 10px 28px rgba(0,0,0,.35);color:#FAF7F2;text-align:center;font-family:var(--sans)}
+/* the session timer: a small box in the bottom right corner of the TV, beside the footer, so the header stays centred */
+.tvtimer{position:fixed;bottom:10px;right:14px;z-index:84;display:grid;grid-template-columns:auto auto;column-gap:12px;align-items:center;padding:6px 14px;border-radius:14px;background:rgba(15,42,32,.92);border:1px solid rgba(250,247,242,.22);box-shadow:0 8px 22px rgba(0,0,0,.35);color:#FAF7F2;font-family:var(--sans)}
 .tvtimer[hidden]{display:none}
-.tvtimer .tl{font:700 clamp(11px,1.1vw,16px) var(--sans);letter-spacing:.08em;text-transform:uppercase;color:rgba(250,247,242,.72)}
-.tvtimer .tc{font:800 clamp(34px,4.6vw,76px)/1.02 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:-.01em}
-.tvtimer .tw{margin-top:2px;font:700 clamp(12px,1.2vw,18px) var(--sans)}
+.tvtimer .tl{grid-column:1;grid-row:1;align-self:end;font:700 clamp(10px,1.2vh,14px) var(--sans);letter-spacing:.08em;text-transform:uppercase;color:rgba(250,247,242,.72);white-space:nowrap}
+.tvtimer .tw{grid-column:1;grid-row:2;align-self:start;font:700 clamp(10px,1.3vh,15px) var(--sans);white-space:nowrap}
 .tvtimer .tw[hidden]{display:none}
+.tvtimer .tc{grid-column:2;grid-row:1/3;font:800 clamp(24px,4.4vh,48px)/1 var(--sans);font-variant-numeric:tabular-nums}
 .tvtimer.warn{background:rgba(120,24,24,.94);border-color:#F2A09A}.tvtimer.warn .tw{color:#FFD9D4}
 .tvtimer.over{background:#B72323;border-color:#FFD9D4;animation:tmPulse 1.2s ease-in-out infinite}
 .tvtimer.paused .tc{opacity:.55}
-@keyframes tmPulse{50%{box-shadow:0 0 0 10px rgba(183,35,35,.25),0 10px 28px rgba(0,0,0,.35)}}
-body.hastimer #screen .sthead{padding-right:clamp(190px,17vw,300px)}
-body.hastimer .fsbtn{top:auto;bottom:22px;right:22px}
+@keyframes tmPulse{50%{box-shadow:0 0 0 8px rgba(183,35,35,.25),0 8px 22px rgba(0,0,0,.35)}}
 .tvlast{position:fixed;inset:0;z-index:88;display:flex;align-items:center;justify-content:center;background:rgba(10,18,14,.72);transition:opacity .9s}
 .tvlast.out{opacity:0}
 .tvlast div{text-align:center;padding:4vh 6vw;border-radius:28px;background:#B72323;color:#FAF7F2;box-shadow:0 30px 80px rgba(0,0,0,.5)}
 .tvlast b{display:block;font:800 clamp(56px,11vw,180px)/1 var(--display);letter-spacing:-.01em}
 .tvlast span{display:block;margin-top:1.4vh;font:600 clamp(16px,2vw,32px) var(--sans)}
-.tmbar{bottom:22px}.tmbar.up{bottom:96px}
-.tmbar .tmlab{padding:0 8px 0 12px;color:rgba(250,247,242,.72);font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.08em}
+/* the controls: one row, bottom centre, shown when the mouse moves */
+.ctlrow{position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:86;display:flex;gap:10px;align-items:center;pointer-events:none;white-space:nowrap}
+.ctlrow .spinbar{position:static;transform:none;padding:5px;gap:6px}
+.ctlrow .spinbar button{min-height:38px;padding:0 14px;font-size:14px}
+.ctlrow #spinMsg:empty,.ctlrow #spinState:empty{display:none}
+.tmbar .tmlab{padding:0 6px 0 10px;color:rgba(250,247,242,.72);font:700 12px var(--sans);text-transform:uppercase;letter-spacing:.08em}
 .tmbar button[data-tm="go"]{background:#8FD0AE;color:#0F2A20;border-color:#8FD0AE}
 .tmbox{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:6px}
 .tmclock{font:800 40px/1 var(--sans);font-variant-numeric:tabular-nums;color:var(--text,#1B4332)}
@@ -236,6 +238,106 @@ body.hastimer .fsbtn{top:auto;bottom:22px;right:22px}
 .screen.story .tfit .nm,.screen.story .tfit .wd{font-size:var(--tfs)}
 .screen.story .tfit .lvr b{font-size:calc(var(--tfs)*1.08)}
 .screen.story .tfit .stmv{font-size:calc(var(--tfs)*.56)}
+/* seating and live tables: one layout, the same letters and spacing; live only adds the score on the right */
+.screen.story .tfit{gap:clamp(14px,1.5vw,26px);margin-top:clamp(14px,1.8vh,24px)}
+.screen.story .tfit>.tbl,.screen.story .tfit>.lvt{justify-content:center;padding:calc(var(--tfs)*.75) calc(var(--tfs)*1)}
+.screen.story .tfit .tbl h3,.screen.story .tfit .lvtn{font-size:var(--tfs);line-height:1.15;margin:0 0 calc(var(--tfs)*.4);display:flex;justify-content:space-between;align-items:baseline}
+.screen.story .tfit .seat,.screen.story .tfit .lvr{display:grid;grid-template-columns:calc(var(--tfs)*1.55) minmax(0,1fr) auto;gap:calc(var(--tfs)*.45);align-items:center;margin:0;padding:calc(var(--tfs)*.3) calc(var(--tfs)*.3);border-radius:0;border-top:1px solid rgba(250,247,242,.12);border-left:3px solid transparent;line-height:1.2}
+.screen.story .tfit .nm{font-size:var(--tfs);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.screen.story .tfit .wd{font-size:calc(var(--tfs)*.92)}
+.screen.story .tfit .lvr b{font-size:var(--tfs);line-height:1.2}
+body.tvmode .screen.story .x+.sthead{margin-top:0}
+/* TV style (Dec 2026): quiet cards. Table name, wind and player name all the same size; live adds the score on the right */
+.screen.story .tfit>.tbl,.screen.story .tfit>.lvt{background:rgba(250,247,242,.035);border:1px solid rgba(250,247,242,.09);border-radius:22px;padding:calc(var(--tfs)*.85) calc(var(--tfs)*1.1)}
+.screen.story .tfit .tbl h3,.screen.story .tfit .lvtn{font-family:var(--sans);font-size:var(--tfs);font-weight:800;letter-spacing:.02em;color:#F0CD84;margin:0 0 calc(var(--tfs)*.45)}
+.screen.story .tfit .lvtn small{font-size:calc(var(--tfs)*.55);font-weight:600;letter-spacing:.04em;color:rgba(250,247,242,.5)}
+.screen.story .tfit .seat,.screen.story .tfit .lvr{border-top:0;padding:calc(var(--tfs)*.26) 0;grid-template-columns:calc(var(--tfs)*1.35) minmax(0,1fr) auto;gap:calc(var(--tfs)*.5)}
+.screen.story .tfit .wd{font-size:var(--tfs)}
+.screen.story .tfit .nm{font-weight:600;letter-spacing:.005em}
+.screen.story .tfit .lvr b{font-family:var(--sans);font-weight:700;color:rgba(250,247,242,.92);font-variant-numeric:tabular-nums}
+.screen.story .tfit .lvr.lead{background:none;border-left-color:transparent}.screen.story .tfit .lvr.lead b,.screen.story .tfit .lvr.lead .nm,.screen.story .tfit .lvr.lead .wd{color:#F0CD84}
+/* standings: the colours of places 1 to 4 as on the leaderboard (a bar, a soft tint, the number in a ring, the gem), and the table of each player */
+.stand{max-width:min(1500px,94vw);margin-left:auto;margin-right:auto}
+/* a clear space between the columns, with a thin line down the middle of it */
+.screen.story .stand{--g:clamp(48px,5vw,100px);column-gap:var(--g);background-image:linear-gradient(to left,rgba(250,247,242,.18) 1px,transparent 1px);background-size:calc((100% + var(--g)) / var(--cols)) 100%;background-position:calc(var(--g) / -2) 0;background-repeat:repeat-x}
+.stand .sr{grid-template-columns:2.4em minmax(0,1fr) auto auto 4.4em;gap:.8em;border-top:0;border-bottom:1px solid rgba(250,247,242,.07)}
+.stand .sr .srn{width:1.8em;height:1.8em;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(250,247,242,.16);font-size:.72em;font-weight:700;color:rgba(250,247,242,.75)}
+.stand .sr.g1 .srn{border:2px solid #9FB8E8;color:#FAF7F2}.stand .sr.g2 .srn{border:2px solid #E04646;color:#FAF7F2}.stand .sr.g3 .srn{border:2px solid #6FAE8E;color:#FAF7F2}.stand .sr.g4 .srn{border:2px solid #E8E1D8;color:#FAF7F2}
+.stand .sr .nm{font-weight:600}.stand .sr b{font-family:var(--sans);font-weight:700}
+.stand.hasmv .sr{grid-template-columns:2.4em 2.6em minmax(0,1fr) auto auto 4.4em}
+.stand .sr .srm{font-size:.6em;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.stand .sr .srm.up{color:#6FD39A}.stand .sr .srm.dn{color:#F08080}.stand .sr .srm.eq{color:rgba(250,247,242,.38)}
+.stand .sr.newlead{animation:newlead 2.4s ease-out 2}
+@keyframes newlead{0%{background-color:rgba(240,205,132,.55)}100%{background-color:transparent}}
+.tvlead{position:fixed;left:50%;top:clamp(120px,17vh,190px);transform:translateX(-50%);z-index:83;display:flex;align-items:center;gap:27px;padding:22px 40px;border-radius:26px;background:linear-gradient(120deg,#F0CD84,#E1B45F);color:#0F2A20;box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--sans);animation:leadIn .6s cubic-bezier(.2,.9,.3,1.2);transition:opacity .8s,transform .8s;max-width:94vw}
+.tvlead.out{opacity:0;transform:translate(-50%,-14px)}
+.tvlead>div:first-child{display:flex;flex-direction:column;gap:.5vh}
+.tvlead .k{font:800 clamp(16px,1.8vh,22px)/1.3 var(--sans);letter-spacing:.16em;text-transform:uppercase;opacity:.75}
+.tvlead .n{font:800 clamp(36px,5.4vh,60px)/1.2 var(--display)}
+.tvlead .x{font:700 clamp(19px,2.5vh,28px)/1.35 var(--sans);opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvlead .pt{font:800 clamp(45px,6.9vh,78px)/1 var(--sans);padding-left:27px;border-left:3px solid rgba(15,42,32,.25)}
+@keyframes leadIn{0%{opacity:0;transform:translate(-50%,-20px) scale(.92)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+/* the winners: a podium of four steps, 4th - 2nd - 1st - 3rd, the 1st highest; a name stands on its step once it is shown */
+.wins{display:flex;align-items:flex-end;justify-content:center;gap:clamp(10px,1.2vw,22px);margin:0 auto;max-width:min(1500px,94vw);height:calc(100vh - 250px);padding-top:2vh}
+.wcol{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-end;height:100%}
+.wcol.w1{flex-grow:1.18}
+.wwho{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;padding:0 .6vw 1.6vh;min-height:0}
+.wwho .gem{width:clamp(34px,5.6vh,64px);height:clamp(34px,5.6vh,64px);margin-bottom:1vh;filter:drop-shadow(0 6px 14px rgba(0,0,0,.35))}
+.wwho .wn{font:800 clamp(24px,4.2vh,52px)/1.08 var(--display);color:#FAF7F2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wwho .ws{margin-top:.8vh;font:700 clamp(13px,1.9vh,22px) var(--sans);color:rgba(250,247,242,.78)}
+.wcol.w1 .wwho .wn{font-size:clamp(32px,6vh,74px)}
+.wins.rv .wcol.new .wwho{animation:wRev .9s cubic-bezier(.2,.9,.3,1.15)}
+.wpod.all .wins.rv .wcol.on .wwho{animation:wRev .9s cubic-bezier(.2,.9,.3,1.15)}
+.wbmid .wgem1 .gem{margin-top:.6vh}
+.wback .wbmid .trophy{width:clamp(80px,14vh,170px)}
+.wbbig{margin-top:1.6vh;padding:.8vh 1.6vw;border-radius:999px;background:rgba(15,42,32,.55);border:1px solid rgba(240,205,132,.35);font:600 clamp(15px,2.2vh,26px) var(--sans);color:rgba(250,247,242,.85);max-width:80vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wbbig span{color:#F0CD84;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:.78em}.wbbig b{color:#FAF7F2}
+.wsbig{margin-top:.5vh;font:600 clamp(11px,1.45vh,16px) var(--sans);color:rgba(250,247,242,.62);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wsbig span{color:#F0CD84;font-weight:800}.wsbig b{color:#FAF7F2}
+.wtro+.gem{margin-top:0}
+.wwho .wn{display:flex;align-items:center;justify-content:center;gap:.3em;max-width:100%}.wwho .wn span{overflow:hidden;text-overflow:ellipsis}
+.wwho .wn .laurel{flex:none;height:1.3em;width:auto}
+.laurel.r{transform:scaleX(-1)}
+.wtro .trophy{width:clamp(70px,13vh,150px);height:auto;margin-bottom:.6vh;filter:drop-shadow(0 10px 24px rgba(240,205,132,.45));animation:troGlow 3s ease-in-out infinite}
+@keyframes troGlow{50%{filter:drop-shadow(0 10px 40px rgba(240,205,132,.75))}}
+/* stage lights: soft beams from the top */
+.wbeams{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.wbeams i{position:absolute;top:-10vh;width:26vw;height:120vh;background:linear-gradient(180deg,rgba(255,240,200,.22),rgba(255,240,200,0) 75%);clip-path:polygon(45% 0,55% 0,100% 100%,0 100%);transform-origin:50% 0;animation:beam 9s ease-in-out infinite alternate;opacity:.55}
+.wbeams i:nth-child(1){left:2vw;transform:rotate(-18deg)}.wbeams i:nth-child(2){left:24vw;transform:rotate(-6deg);animation-delay:-3s}.wbeams i:nth-child(3){left:50vw;transform:rotate(6deg);animation-delay:-5s}.wbeams i:nth-child(4){left:72vw;transform:rotate(18deg);animation-delay:-7s}
+@keyframes beam{0%{opacity:.35}100%{opacity:.75}}
+.wpod,.wback{position:relative;min-height:calc(100vh - 40px)}.wpod>*:not(.wbeams),.wback>*:not(.wbeams){position:relative;z-index:1}
+.wpod:not(.all) .wbeams{opacity:.4}
+/* one winner, full screen, for the photo */
+.wback{display:flex;flex-direction:column}
+.wback.w1{--wc:#9FB8E8;--wt:rgba(159,184,232,.30)}.wback.w2{--wc:#E04646;--wt:rgba(224,70,70,.26)}.wback.w3{--wc:#6FAE8E;--wt:rgba(111,174,142,.28)}.wback.w4{--wc:#E8E1D8;--wt:rgba(232,225,216,.2)}
+.wback.w1 .wbpl{color:#F0CD84}
+.wback::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 38%,var(--wt),transparent 62%);pointer-events:none}
+.wbmid{flex:none;display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:3vh}
+.wbmid.rv{animation:wRev 1s cubic-bezier(.2,.9,.3,1.15)}
+.wbmid .gem{width:clamp(60px,11vh,130px);height:clamp(60px,11vh,130px);filter:drop-shadow(0 10px 28px rgba(0,0,0,.4))}
+.wbmid .trophy{width:clamp(90px,17vh,200px);height:auto;filter:drop-shadow(0 12px 40px rgba(240,205,132,.6));animation:troGlow 3s ease-in-out infinite}
+.wbpl{margin-top:1.6vh;font:800 clamp(18px,3vh,36px) var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--wc)}
+.wbpl span{display:block;margin-top:.4vh;font-size:.6em;letter-spacing:.18em;color:rgba(250,247,242,.65)}
+.wbname{display:flex;align-items:center;justify-content:center;gap:.25em;margin-top:1.4vh;font:800 clamp(56px,12vh,160px)/1.02 var(--display);color:#FAF7F2;max-width:94vw;text-shadow:0 8px 40px rgba(0,0,0,.35)}
+.wbname span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wbname .laurel{flex:none;height:1.15em;width:auto}
+.wbsc{margin-top:1.4vh;font:700 clamp(18px,2.8vh,32px) var(--sans);color:rgba(250,247,242,.8)}
+.wfloor{flex:1;margin:4vh -3vw 0;background:radial-gradient(ellipse 55% 90% at 50% 100%,var(--wt),transparent 72%)}
+.wbev{font:800 clamp(13px,1.9vh,22px) var(--sans);letter-spacing:.22em;text-transform:uppercase;color:#F0CD84;margin-bottom:2.4vh}
+.wstep{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:2.2vh;border-radius:14px 14px 0 0;background:linear-gradient(180deg,rgba(250,247,242,.13),rgba(250,247,242,.04));border-top:6px solid var(--wc);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 -8px 30px rgba(0,0,0,.18)}
+.wstep::before{content:"";position:absolute;left:0;right:0;top:-6px;height:22px;background:linear-gradient(180deg,rgba(255,255,255,.16),transparent);border-radius:14px 14px 0 0;pointer-events:none}
+.wcol.w1 .wstep{height:52%;--wc:#9FB8E8}.wcol.w2 .wstep{height:41%;--wc:#E04646}.wcol.w3 .wstep{height:32%;--wc:#6FAE8E}.wcol.w4 .wstep{height:24%;--wc:#E8E1D8}
+.wstep .wnum{font:900 clamp(40px,9vh,120px)/1 var(--display);color:var(--wc)}
+.wstep .wpl{margin-top:.6vh;font:800 clamp(11px,1.5vh,17px) var(--sans);letter-spacing:.2em;text-transform:uppercase;color:rgba(250,247,242,.6)}
+.wcol.w4 .wstep .wnum{font-size:clamp(32px,6vh,80px)}
+.wcol.on .wstep{background:linear-gradient(180deg,var(--wt),rgba(250,247,242,.04))}
+.wcol.w1{--wt:rgba(159,184,232,.30)}.wcol.w2{--wt:rgba(224,70,70,.26)}.wcol.w3{--wt:rgba(111,174,142,.28)}.wcol.w4{--wt:rgba(232,225,216,.2)}
+@keyframes wRev{0%{opacity:0;transform:translateY(40px) scale(.9)}100%{opacity:1;transform:none}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:87;overflow:hidden}
+.confetti i{position:absolute;top:-4vh;width:10px;height:16px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--dx),110vh,0) rotate(var(--rot))}}
+.stand .sr .srt{font-size:.62em;font-weight:600;letter-spacing:.04em;color:rgba(250,247,242,.5);white-space:nowrap}
+/* on the TV there is no Close button, so the seating starts as high as the live tables */
 .lvtables{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:16px;align-content:start}.lvtables.many{grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .stand{display:grid;grid-auto-flow:column;grid-template-columns:repeat(var(--cols),minmax(0,1fr));grid-template-rows:repeat(var(--rows),var(--rh));column-gap:36px;margin-top:14px;--rh:min(56px,calc((100vh - 310px) / var(--rows)))}
 .sr{display:grid;grid-template-columns:2.2em minmax(0,1fr) auto auto;align-items:center;gap:12px;border-top:1px solid rgba(250,247,242,.12);font-size:clamp(12px,calc(var(--rh) * .48),26px);padding-left:8px;min-height:0}
@@ -562,6 +664,18 @@ function liveData(i,live){
   var l=list.filter(function(x){return x.played;}),out=[];l.forEach(function(x,k){var pv=l[k-1];out.push(pv&&pv.rank===x.rank?out[k-1]:k+1);});l.forEach(function(x,k){x.shown=out[k];});
   return {r:r,sc:sc,st:st,list:l};
 }
+// the places after the rounds before round i (same stage): ▲ up, ▼ down, = the same; null when there is no round before to compare with
+function prevPlaces(i){
+  var r=S.rounds[i];if(!r||i<1)return null;
+  var before=S.rounds.slice(0,i).filter(function(q){return q.stage===r.stage&&q.done;}),ids,rounds;
+  if(r.stage==='qual'){ids=realIds();rounds=before;}
+  else if(r.stage==='stage2'&&S.stage2){ids=S.stage2;rounds=(S.fmt.carry?qualRounds():[]).concat(before);}
+  else return null;
+  if(!before.length)return null;
+  var l=TT.standings(ids,rounds,S.score).filter(function(x){return x.played;}),out={},pl=[];
+  l.forEach(function(x,k){var pv=l[k-1];pl.push(pv&&pv.rank===x.rank?pl[k-1]:k+1);out[x.id]=pl[k];});
+  return out;
+}
 function liveHtml(i,live){
   var d=liveData(i,live);if(!d)return '';var r=d.r,sc=d.sc,st=d.st;
   var h=stHead(S.name||'Tournament',labelAt(i),[windLabel(i)?'<span class="stw">'+esc(windLabel(i))+'</span>':'','<span class="lvdot"><i></i>Live</span>'])+'<div class="lvtables tfit"'+tFit(r.tables.length)+'>';
@@ -576,9 +690,9 @@ function tFit(n){var c=n<=4?n:n<=6?3:n<=12?4:n===16?4:n<=15?5:n<=20?5:6;return '
 function tFitSize(){[].forEach.call(document.querySelectorAll('.screen.story .tfit'),function(g){
   var top=g.getBoundingClientRect().top,foot=g.parentNode.querySelector('.stfoot'),fh=foot?foot.offsetHeight+28:40,h=Math.max(240,window.innerHeight-top-fh-14);
   var cs=getComputedStyle(g),c=+cs.getPropertyValue('--tc')||4,rw=+cs.getPropertyValue('--tr')||1,gap=16,cw=(g.clientWidth-gap*(c-1))/c,ch=(h-gap*(rw-1))/rw;
-  var f=Math.max(12,Math.min(36,ch/8.6,cw/11));g.style.height=h+'px';
+  var f=Math.max(12,Math.min(30,ch/11.2,cw/13));/* the same size for seating and live: a little smaller, with room around */g.style.height=h+'px';
   // then a little smaller while any table does not fit its box
-  var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1||cells[i].scrollWidth>cells[i].clientWidth+1)return false;return true;};
+  var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1)return false;/* a long name is cut with … rather than making every table smaller */return true;};
   for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});}
 new MutationObserver(function(){clearTimeout(tFitSize.t);tFitSize.t=setTimeout(tFitSize,30);}).observe(document.documentElement,{childList:true,subtree:true});
 window.addEventListener('resize',function(){tFitSize();});
@@ -590,11 +704,14 @@ function standHtml(i,live){
   if(!r0.done&&!any&&i>0){i--;live=null;}
   var d=liveData(i,live);if(!d)return '';
   var by=S.score.by,val=function(x){return by==='tp'?x.tp:by==='place'?x.place:x.total;},lab=by==='tp'?'TP':by==='place'?'Pts':'Total',sec=by==='total'?null:function(x){return x.total;};
+  var pp=prevPlaces(i);   // the places after the round before, for the arrows
+  var tblOf={};(d.r.tables||[]).forEach(function(t,ti){t.forEach(function(p){tblOf[p]=ti;});});   // the table each player sits at in this round
   var n=d.list.length,cols=n<=32?2:n<=72?3:4,rows=Math.max(1,Math.ceil(n/cols)),going=!d.r.done;
   var tag=going?'<span class="lvdot"><i></i>'+esc(labelAt(i,true))+' in play</span>':'<span class="stw">After '+esc(labelAt(i))+'</span>';
   return stHead(S.name||'Tournament','Standings',[tag,'<span class="stw">'+esc(lab)+(by==='tp'?' = net + uma':'')+'</span>'])
-    +'<div class="stand" style="--rows:'+rows+';--cols:'+cols+'">'+d.list.map(function(x){var g=x.shown<=4;
-      return '<div class="sr'+(g?' g'+x.shown:'')+'"><span class="srn">'+x.shown+'</span><span class="nm">'+esc(nameOf(x.id))+(g?gemSvg(x.shown):'')+'</span><b>'+fmt(val(x))+'</b>'+(sec?'<small>'+(by==='tp'?'net ':'')+fmt(sec(x))+'</small>':'')+'</div>';}).join('')+'</div>'
+    +'<div class="stand'+(pp?' hasmv':'')+'" style="--rows:'+rows+';--cols:'+cols+'">'+d.list.map(function(x){var g=x.shown<=4;
+      var was=pp?pp[x.id]:null,mv=was==null?'':was>x.shown?'<span class="srm up">\u25B2'+(was-x.shown)+'</span>':was<x.shown?'<span class="srm dn">\u25BC'+(x.shown-was)+'</span>':'<span class="srm eq">=</span>';
+      return '<div class="sr'+(g?' g'+x.shown:'')+'" data-id="'+esc(x.id)+'" data-p="'+x.shown+'"><span class="srn">'+x.shown+'</span>'+(pp?mv||'<span class="srm"></span>':'')+'<span class="nm">'+esc(nameOf(x.id))+(g?gemSvg(x.shown):'')+'</span><span class="srt">'+(tblOf[x.id]!=null?'Table '+(tblOf[x.id]+1):'')+'</span><b>'+fmt(val(x))+'</b>'+(sec?'<small>'+(by==='tp'?'net ':'')+fmt(sec(x))+'</small>':'')+'</div>';}).join('')+'</div>'
     +(going?'<p class="stnote">Provisional: the round is still being played. The scores come straight from the scoreboards.</p>':'')+stFoot();
 }
 // ---------- sponsor logos: on every screen page, left and right of the title ----------
@@ -994,12 +1111,13 @@ function tvCtlHtml(ri){
   if(!SV.on||!SV.auth)return '';
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
   return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p>'+tmCtlHtml(ri)+'<div class="lab" style="margin-top:14px">What the TV shows</div><div class="row">'
-    +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one']].map(function(o){return '<button class="chip" data-tv="'+o[0]+'" data-r="'+ri+'" aria-pressed="'+on(o[0])+'">'+esc(o[1])+'</button>';}).join('')
+    +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one'],['winners','Winners']].map(function(o){var w=o[0]==='winners';return '<button class="chip" data-tv="'+o[0]+'" data-r="'+(w?S.rounds.length-1:ri)+'" aria-pressed="'+(w?sh.k==='winners':on(o[0]))+'"'+(w&&!winReady()?' disabled title="After the last round is finished"':'')+'>'+esc(o[1])+'</button>';}).join('')
+    +(sh.k==='winners'?'</div><div class="row" style="margin-top:8px;align-items:center"><button class="btn primary" data-a="winnext"'+((+sh.step||0)>=8?' disabled':'')+'>'+['Show 4th place','4th on the podium','Show 3rd place','3rd on the podium','Show 2nd place','2nd on the podium','Show the champion','All four on the podium (group photo)','All shown'][Math.min(8,+sh.step||0)]+'</button><button class="chip" data-a="winreset">Start over</button><span class="hint" style="margin:0">'+['Podium, nobody shown yet','4th place on the screen','Podium: 4th','3rd place on the screen','Podium: 4th and 3rd','2nd place on the screen','Podium: 4th to 2nd','The champion on the screen','All four on the podium'][Math.min(8,+sh.step||0)]+'</span>':'')
     +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div>'
     +'<div class="lab" style="margin-top:14px">Screen with controls</div><p class="hint" style="margin-top:4px">The same screen with <b>Spin</b> and <b>Stop</b> for the first draw, for the laptop or TV the host runs. The buttons hide when the mouse rests; Space or a presenter clicker works too. They work only until the first score is in. Give the plain screen link to the venue.</p><div class="row">'
     +(SV.ctl?'<button class="btn" data-a="ctllink">Copy the link with controls</button><a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.ctl)+'">Open it here</a><button class="btn" data-a="ctlnew">New link with controls</button>':'<button class="btn" data-a="ctlnew"'+(SV.token?'':' disabled')+'>Make a link with controls</button>')+'</div></details>';
 }
-function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live tables, '+labelAt(sh.r);if(sh.k==='spin')return 'spinning the draw';var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
+function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='winners')return 'winners'+['',', 4th place',', podium',', 3rd place',', podium',', 2nd place',', podium',', the champion',', all four'][Math.min(8,+sh.step||0)];if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live tables, '+labelAt(sh.r);if(sh.k==='spin')return 'spinning the draw';var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
 // ---- scoreboards for a round ----
 function rkey(i){return 'r'+(S.seed||0)+'-'+i;}
 function segFor(i){var s=sesFor(i);if(!s)return null;var G=s.gw||4,w=S.fmt.winds;if(w>=4||w>=G)return null;var st=stageAt(i),j=st==='elim'||st==='final'?0:idxIn(i),from=(j*w)%G;return {from:from,n:Math.min(w,G-from)};}
@@ -1062,6 +1180,7 @@ function svClick(a,b){
   if(a==='ctlnew'){if(SV.ctl&&!twice(b,'Tap again: the old link with controls stops working'))return true;call('POST',{action:'control'}).then(function(j){if(j.ok){SV.ctl=j.controlToken;svNote('Link with controls made. Open it on the laptop or TV you run.');render();}else svNote(j.error||'Could not make the link.');});return true;}
   if(a==='tvnew'){if(!twice(b,'Tap again: the old screen link stops working'))return true;call('POST',{action:'screen'}).then(function(j){if(j.ok){SV.token=j.screenToken;svNote('New screen link made. Open it on the TV again.');render();}});return true;}
   if(a.indexOf('tm')===0&&tmClick(a,b))return true;
+  if(a==='winnext'||a==='winreset'){if(!S.show||S.show.k!=='winners')return true;S.show=Object.assign({},S.show,{step:a==='winreset'?0:Math.min(8,(+S.show.step||0)+1),id:Date.now()});save();render();return true;}
   if(a==='sbmake'){sbMake(view,b);return true;}
   if(a==='sbpull'){sbPull(view,false);return true;}
   if(a==='sbcopy'){var made=SV.tables[rkey(view)]||[],r=S.rounds[view];
@@ -1084,9 +1203,9 @@ function tvPoll(){
     if(j._status===404){$('screen').hidden=false;$('screen').innerHTML='<div class="tvtitle"><h2>This screen link is not valid</h2><p>Ask the host for the new screen link.</p></div>';return;}
     if(j._status===200&&j.logosAt!==TV.logosAt){TV.logosAt=j.logosAt;fetch('/api/screen/'+encodeURIComponent(TVTOKEN)+'?part=logos').then(function(r){return r.json();}).then(function(x){SP=Array.isArray(x.logos)?x.logos:[];TV.drawn=null;tvRender();}).catch(function(){});}
     if(j._status===200){tmTake(j);tmPaint();}
-    if(j._status===200&&j.control&&!TV.control){TV.control=true;spinBar();tmBar();}
+    if(j._status===200&&j.control&&!TV.control){TV.control=true;spinBar();tmBar();winBar();}
     if(TV.busy)return;
-    var lv=JSON.stringify(j.live||null);if(j._status!==200||(j.version===TV.ver&&lv===TV.lv))return;
+    var lv=JSON.stringify(j.live||null)+JSON.stringify(j.best||null);TV.best=j.best||null;if(j._status!==200||(j.version===TV.ver&&lv===TV.lv))return;
     TV.ver=j.version;TV.lv=lv;TV.live=j.live||null;TV.title=j.title||'';S=fixScore(j.state||blank());tvRender();
   }).catch(function(){});
 }
@@ -1107,8 +1226,9 @@ function tvRender(){
   if(sh.k==='chart'&&S.rounds&&S.rounds[sh.r]){view=sh.r;h=screenHtml();}
   else if(sh.k==='live'&&S.rounds&&S.rounds[sh.r]){h=liveHtml(sh.r,TV.live);}
   else if(sh.k==='standings'&&S.started&&S.rounds.length){h=standHtml(Number.isInteger(sh.r)?sh.r:null,TV.live);}
+  else if(sh.k==='winners'&&S.started&&S.rounds.length){h=winHtml(+sh.step||0,TV.live);}
   else h=stHead('','',[],true)+'<div class="tvtitle"><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
-  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0;TV.drawn=TV.key;sc.innerHTML=h;sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();fitTitle();if(!same)tvScroll();   // a live update keeps the place and the scrolling
+  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0,pos=same&&sh.k==='standings'?srPos(sc):null;TV.drawn=TV.key;sc.innerHTML=h;if(pos)srFlip(sc,pos);if(sh.k==='standings')leadCheck(sc,same);else TV.lead=null;if(sh.k==='winners')winAfter(+sh.step||0,same);sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();fitTitle();if(!same)tvScroll();   // a live update keeps the place and the scrolling
 }
 // a long seating chart or standings list scrolls by itself on the TV: down slowly, a pause at the end, then back to the top
 function tvScroll(){
@@ -1171,18 +1291,19 @@ function spinBar(){
   if(document.getElementById('spinbar'))return;
   var b=document.createElement('div');b.id='spinbar';b.className='spinbar';
   b.innerHTML='<button type="button" data-spin="go">Spin</button><button type="button" data-spin="stop">Stop</button><button type="button" data-spin="a3">Auto 3×</button><button type="button" data-spin="a5">Auto 5×</button><span id="spinState"></span><span id="spinMsg"></span>';
-  document.body.appendChild(b);
+  ctlRow().appendChild(b);
   b.addEventListener('click',function(e){var x=e.target.closest('[data-spin]');if(!x)return;var k=x.getAttribute('data-spin');
     if(k==='go')spinStart();else if(k==='stop'){TV.auto=null;spinStop();}else spinAuto(k==='a3'?3:5);});
   var wake=function(){b.classList.add('show');clearTimeout(spinBar.t);spinBar.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
   ['mousemove','touchstart','keydown'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
-  document.addEventListener('keydown',function(e){if(!TV.control||document.getElementById('tvgate'))return;var k=e.key;
+  document.addEventListener('keydown',function(e){if(!TV.control||document.getElementById('tvgate'))return;var sb=document.getElementById('spinbar');if(sb&&sb.hidden&&!TV.spinning)return;var k=e.key;
     if([' ','Enter','PageDown','PageUp','ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].indexOf(k)<0)return;e.preventDefault();
     if(TV.spinning){TV.auto=null;spinStop();}else if(!TV.busy)spinStart();});
   wake();spinBarSync();
 }
 function spinBarSync(){
-  var b=document.getElementById('spinbar');if(!b)return;var can=spinCan();b.hidden=!can&&!TV.busy;
+  var b=document.getElementById('spinbar');if(!b)return;var can=spinCan(),sh=S.show||{},drawing=sh.k==='spin'||sh.k==='draw'||(sh.k==='chart'&&!sh.r);   // only while the TV shows the draw (spin, draw show, or the seating of round 1)
+  b.hidden=!(can&&drawing)&&!TV.busy&&!TV.spinning;
   var q=function(k){return b.querySelector('[data-spin="'+k+'"]');},st=document.getElementById('spinState');
   q('go').disabled=TV.spinning||TV.busy||!!TV.auto;q('stop').disabled=!TV.spinning||TV.busy||!!TV.auto;q('a3').disabled=q('a5').disabled=TV.spinning||TV.busy||!!TV.auto;
   st.textContent=TV.auto?'Shuffle '+(TV.auto.n-TV.auto.left+(TV.spinning?1:0))+' of '+TV.auto.n:(S.shuffles>1?'Shuffled '+S.shuffles+' times':'');
@@ -1247,7 +1368,7 @@ function tmPaint(){
   var c=$('tmNow');if(c&&t&&t.r===+c.getAttribute('data-r')){c.textContent=tmFmt(l);c.className='tmclock '+st;var sb=$('tmSub');if(sb)sb.textContent=labelAt(t.r)+' · '+tmSubText(true);}
   if(!TVTOKEN)return;
   var el=$('tvtimer');
-  if(!t||!t.on){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}
+  if(!t||!t.on||(S.show&&S.show.k==='winners')){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}   // no timer on the winners screen
   if(!el){el=document.createElement('div');el.id='tvtimer';el.innerHTML='<div class="tl"></div><div class="tc"></div><div class="tw"></div>';document.body.appendChild(el);}
   el.hidden=false;document.body.classList.add('hastimer');
   el.className='tvtimer '+st+(t.run?'':' paused');
@@ -1274,7 +1395,7 @@ function tmBar(){
   if(document.getElementById('tmbar'))return;
   var b=document.createElement('div');b.id='tmbar';b.className='spinbar tmbar';
   b.innerHTML='<span class="tmlab">Timer</span><button type="button" data-tm="go">Start</button><button type="button" data-tm="m1">−1</button><button type="button" data-tm="p1">+1</button><button type="button" data-tm="p5">+5</button><button type="button" data-tm="reset">Reset</button><button type="button" data-tm="show">Hide</button>';
-  document.body.appendChild(b);
+  ctlRow().insertBefore(b,ctlRow().firstChild);
   b.addEventListener('click',function(e){var x=e.target.closest('[data-tm]');if(!x)return;var k=x.getAttribute('data-tm'),t=TM.t;
     tmUnlock();
     if(k==='go'){if(t&&t.run)tmPost({op:'pause'});else if(!t){var r=(S.show&&Number.isInteger(S.show.r))?S.show.r:0;tmPost({op:'set',r:r,min:tmMins(r)}).then(function(j){if(j&&j.ok)tmPost({op:'start'});});}else tmPost({op:'start'});}
@@ -1288,8 +1409,81 @@ function tmBar(){
 function tmBarSync(){var b=document.getElementById('tmbar');if(!b)return;var t=TM.t,q=function(k){return b.querySelector('[data-tm="'+k+'"]');};
   q('go').textContent=t&&t.run?'Pause':(t&&!tmFresh(t)?'Resume':'Start');q('show').textContent=t&&t.on?'Hide':'Show';
   ['m1','p1','p5','reset','show'].forEach(function(k){q(k).disabled=!t;});
-  var sp=document.getElementById('spinbar');b.classList.toggle('up',!!sp&&!sp.hidden);}
+}
 setInterval(function(){if(TM.t)tmPaint();},250);
+
+// the controls of the screen with controls: one row at the bottom (timer, then Spin and Stop while the draw shows)
+function ctlRow(){var r=document.getElementById('ctlrow');if(!r){r=document.createElement('div');r.id='ctlrow';r.className='ctlrow';document.body.appendChild(r);}return r;}
+
+// ---- standings on the TV: rows slide to their new place, and a new leader is announced ----
+function srPos(sc){var m={};[].forEach.call(sc.querySelectorAll('.stand .sr[data-id]'),function(e){m[e.getAttribute('data-id')]=e.getBoundingClientRect();});return m;}
+function srFlip(sc,pos){[].forEach.call(sc.querySelectorAll('.stand .sr[data-id]'),function(e){var o=pos[e.getAttribute('data-id')];if(!o)return;var n=e.getBoundingClientRect(),dx=o.left-n.left,dy=o.top-n.top;if(!dx&&!dy)return;
+  e.style.transition='none';e.style.transform='translate('+dx+'px,'+dy+'px)';e.style.position='relative';e.style.zIndex=2;requestAnimationFrame(function(){requestAnimationFrame(function(){e.style.transition='transform .7s cubic-bezier(.2,.8,.2,1)';e.style.transform='';setTimeout(function(){e.style.zIndex='';},800);});});});}
+// the leader: one player alone in 1st place. When it changes during a live update: the row glows and a card shows who, with the hand that did it
+function leadCheck(sc,same){
+  var ones=sc.querySelectorAll('.stand .sr[data-p="1"]'),id=ones.length===1?ones[0].getAttribute('data-id'):null;
+  var was=TV.lead;TV.lead=id;
+  if(!same||!id||!was||was===id)return;
+  ones[0].classList.add('newlead');
+  var name=(ones[0].querySelector('.nm')||{}).textContent||'',hand=null,tbl=null;
+  (TV.live||[]).forEach(function(t){(t.last&&t.last.w||[]).forEach(function(w){if(w.id===id){hand=w;tbl=t.table;}});});
+  var o=document.querySelector('.tvlead');if(o)o.remove();
+  o=document.createElement('div');o.className='tvlead';
+  o.innerHTML='<div><div class="k">New leader</div><div class="n">'+esc(name)+'</div>'+(hand?'<div class="x">'+(tbl!=null?'Table '+(tbl+1):'')+(hand.p&&hand.p.length?' · '+esc(hand.p.join(', ')):'')+'</div>':'')+'</div>'+(hand&&hand.d>0?'<div class="pt">+'+fmt(hand.d)+'</div>':'');
+  document.body.appendChild(o);setTimeout(function(){o.classList.add('out');setTimeout(function(){o.remove();},900);},7000);
+}
+// ---- the winners screen: 1st to 4th of the final standings, opened one by one (4th first) ----
+function winReady(){var r=S.rounds&&S.rounds[S.rounds.length-1];return !!(S.started&&r&&r.done);}
+// The winners, for the photos. Steps: 0 the podium, nobody shown; 1 the 4th full screen (to stand in front of for the photo), 2 the podium with the 4th;
+// 3 the 3rd full screen, 4 the podium with 4th and 3rd; 5 the 2nd, 6 the podium to 2nd; 7 the champion, 8 the podium with all four (group photo).
+// The names sit in the upper part of the screen, so the people standing in front of the TV do not cover them.
+function winHtml(step,live){
+  var i=S.rounds.length-1,d=liveData(i,live),list=d?d.list.slice(0,4):[];
+  var by=S.score.by,val=function(x){return by==='tp'?x.tp:by==='place'?x.place:x.total;},lab=by==='tp'?'TP':by==='place'?'Pts':'Total';
+  var score=function(x){return lab+' '+fmt(val(x))+(by==='tp'?' · net '+fmt(x.total):'');};
+  var big=function(x,cls){var b=TV.best&&TV.best[x.id];return b?'<div class="'+cls+'"><span>Biggest hand</span> <b>+'+fmt(b.d)+'</b>'+(b.p&&b.p.length?' · '+esc(b.p.join(', ')):'')+'</div>':'';};   // from the scoreboards
+  var PL=['','Champion','2nd place','3rd place','4th place'],PLID=['','Juara 1','Juara 2','Juara 3','Juara 4'];
+  var beams='<div class="wbeams"><i></i><i></i><i></i><i></i></div>';
+  if(step%2===1){var k=4-(step-1)/2,x=list[k-1];
+    return '<div class="wback w'+k+'">'+beams+stHead(S.name||'Tournament','',[],true)
+      +'<div class="wbmid"><div class="wbev">'+esc(S.name||TV.title||'')+'</div>'+(k===1?trophySvg()+'<div class="wgem1">'+gemSvg(1)+'</div>':gemSvg(k))+'<div class="wbpl">'+PL[k]+'<span>'+PLID[k]+'</span></div>'
+      +'<div class="wbname">'+(k===1?laurelSvg('l'):'')+'<span>'+(x?esc(nameOf(x.id)):'')+'</span>'+(k===1?laurelSvg('r'):'')+'</div>'+(x?'<div class="wbsc">'+score(x)+'</div>'+big(x,'wbbig'):'')+'</div><div class="wfloor"></div>'+stFoot()+'</div>';}
+  var shown=step/2,all=step>=8;   // places shown on the podium: the last `shown` of 4th, 3rd, 2nd, 1st
+  return '<div class="wpod'+(all?' all':'')+'">'+beams+stHead(S.name||'Tournament','Winners',['<span class="stw">Final standings</span>'])+'<div class="wins">'+[4,2,1,3].map(function(k){var x=list[k-1],on=!!x&&k>=5-shown,isNew=on&&k===5-shown&&step>0;
+    return '<div class="wcol w'+k+(on?' on':'')+(isNew?' new':'')+'" data-k="'+k+'"><div class="wwho">'+(k===1&&all?'<div class="wtro">'+trophySvg()+'</div>':'')+(on?gemSvg(k)+'<div class="wn">'+(k===1?laurelSvg('l'):'')+'<span>'+esc(nameOf(x.id))+'</span>'+(k===1?laurelSvg('r'):'')+'</div><div class="ws">'+score(x)+'</div>'+big(x,'wsbig'):'')+'</div>'
+      +'<div class="wstep"><div class="wnum">'+k+'</div><div class="wpl">'+(k===1?'Champion':PL[k].replace(' place',''))+'</div></div></div>';}).join('')+'</div>'+stFoot()+'</div>';
+}
+// a cup in gold, drawn here (no picture file)
+function trophySvg(){return '<svg class="trophy" viewBox="0 0 120 130" aria-hidden="true"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#B8862F"/><stop offset=".45" stop-color="#F6DA8E"/><stop offset=".6" stop-color="#F0CD84"/><stop offset="1" stop-color="#A8771F"/></linearGradient></defs>'
+  +'<path d="M30 14h60v30c0 20-13 34-30 34S30 64 30 44z" fill="url(#tg)"/><path d="M30 22H14c0 18 8 28 20 30l2-8c-7-2-12-8-12-14h6zM90 22h16c0 18-8 28-20 30l-2-8c7-2 12-8 12-14h-6z" fill="url(#tg)"/>'
+  +'<path d="M54 78h12v16H54z" fill="url(#tg)"/><path d="M40 94h40l4 12H36z" fill="url(#tg)"/><rect x="30" y="106" width="60" height="12" rx="3" fill="url(#tg)"/><path d="M44 22c0 14 4 24 12 30" stroke="rgba(255,255,255,.55)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';}
+// a laurel branch in gold, l or r, drawn here: leaves along a curve
+function laurelSvg(side){var h='';for(var k=0;k<7;k++){var t=k/6,y=86-t*72,x=26-Math.sin(t*Math.PI)*12+t*8,a=-60+t*40;h+='<ellipse cx="'+(x+7).toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="9" ry="4" transform="rotate('+(a+25).toFixed(0)+' '+(x+7).toFixed(1)+' '+y.toFixed(1)+')"/><ellipse cx="'+(x-6).toFixed(1)+'" cy="'+(y+3).toFixed(1)+'" rx="9" ry="4" transform="rotate('+(-a-155).toFixed(0)+' '+(x-6).toFixed(1)+' '+(y+3).toFixed(1)+')"/>';}
+  return '<svg class="laurel '+side+'" viewBox="0 0 50 100" aria-hidden="true"><path d="M34 96C18 80 14 50 30 10" stroke="#D9B36A" stroke-width="2.5" fill="none"/><g fill="#E7C47A">'+h+'</g></svg>';}
+function winAfter(step,same){
+  var prev=TV.wstep;TV.wstep=step;
+  if(prev==null||step!==prev+1)return;   // a new page or a jump: no show
+  var b=document.querySelector('.wbmid,.wins');if(b)b.classList.add('rv');
+  if(step===7){tmBell();confetti(200);}else if(step%2===1)confetti(80);else if(step===8)confetti(160);   // confetti for every place, the most for the champion
+}
+function confetti(n){n=n||140;
+  var box=document.createElement('div');box.className='confetti';var C=['#F0CD84','#9FB8E8','#E04646','#6FAE8E','#E8E1D8','#FAF7F2'];
+  for(var k=0;k<n;k++){var e=document.createElement('i');e.style.left=(Math.random()*100)+'vw';e.style.background=C[k%C.length];e.style.animationDuration=(3+Math.random()*3)+'s';e.style.animationDelay=(Math.random()*1.2)+'s';
+    e.style.setProperty('--dx',(Math.random()*30-15)+'vw');e.style.setProperty('--rot',(Math.random()*900-450)+'deg');e.style.transform='rotate('+(Math.random()*180)+'deg)';box.appendChild(e);}
+  document.body.appendChild(box);setTimeout(function(){box.remove();},8000);
+}
+// the screen with controls: Next for the winners (button, and Space or a presenter clicker)
+function winBar(){
+  var b=document.createElement('div');b.id='winbar';b.className='spinbar winbar';b.hidden=true;
+  b.innerHTML='<span class="tmlab">Winners</span><button type="button" data-w="next">Next</button><button type="button" data-w="reset">Start over</button>';
+  ctlRow().appendChild(b);
+  var go=function(reset){fetch('/api/screen/'+encodeURIComponent(TVTOKEN),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'winstep',reset:!!reset})}).then(function(r){return r.json();}).then(function(j){if(j.ok)tvPoll();else spinMsg(j.error||'Could not go on.');}).catch(function(){});};
+  b.addEventListener('click',function(e){var x=e.target.closest('[data-w]');if(!x)return;go(x.getAttribute('data-w')==='reset');});
+  document.addEventListener('keydown',function(e){if(b.hidden||document.getElementById('tvgate'))return;if([' ','Enter','PageDown','ArrowRight','ArrowDown'].indexOf(e.key)<0)return;e.preventDefault();go(false);});
+  var wake=function(){b.classList.add('show');clearTimeout(winBar.t);winBar.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
+  ['mousemove','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
+  setInterval(function(){var w=S.show&&S.show.k==='winners';b.hidden=!w;var n=b.querySelector('[data-w="next"]');if(n)n.disabled=(+((S.show||{}).step)||0)>=8;},500);
+}
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();
 })();

@@ -164,6 +164,15 @@ export async function screenAct(env, token, b) {
   const row = await env.DB.prepare('SELECT event_id, state, version FROM tournaments WHERE control_token = ?').bind(String(token)).first();
   if (!row) return { error: 'This screen link has no controls.', status: 403 };
   if (b && b.action === 'timer') return timerAct(env, row.event_id, b);   // the timer works the whole tournament long
+  if (b && b.action === 'winstep') {   // the winners screen: the next place (4th, 3rd, 2nd, 1st, then all four), or back to the start
+    let st0 = null; try { st0 = JSON.parse(row.state); } catch (e) { st0 = null; }
+    if (!st0 || !st0.show || st0.show.k !== 'winners') return { error: 'The TV is not showing the winners.', status: 409 };
+    const step = b.reset ? 0 : Math.min(8, (Number(st0.show.step) || 0) + 1);
+    st0.show = Object.assign({}, st0.show, { step: step, id: Date.now() });
+    const res0 = await env.DB.prepare('UPDATE tournaments SET state = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?').bind(JSON.stringify(st0), nowIso(), 'screen', row.event_id, row.version).run();
+    if (!res0.meta || res0.meta.changes !== 1) return { error: 'conflict', status: 409 };
+    return { ok: true, version: row.version + 1, step: step };
+  }
   let cur = null; try { cur = JSON.parse(row.state); } catch (e) { cur = null; }
   if (!preGame(cur)) return { error: 'The first round has started: the draw cannot change any more.', status: 409 };
   const made = await env.DB.prepare("SELECT COUNT(*) AS n FROM tour_tables WHERE event_id = ? AND rkey = ?").bind(row.event_id, 'r' + (cur.seed || 0) + '-0').first();
@@ -266,8 +275,9 @@ export async function screenOf(env, token, part) {
   const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token), timer: timerOf(row.timer), now: Date.now() };
   // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
   const sh = state && state.show;
-  if (sh && (sh.k === 'live' || sh.k === 'standings') && Number.isInteger(sh.r)) {
-    try { out.live = (await resultsOf(env, row.event_id, 'r' + (state.seed || 0) + '-' + sh.r)).map(function (t) { return { table: t.table, hands: t.hands, done: t.done, scores: t.scores, ls: t.ls }; }); } catch (e) { out.live = []; }
+  if (sh && (sh.k === 'live' || sh.k === 'standings' || sh.k === 'winners') && Number.isInteger(sh.r)) {
+    if (sh.k === 'winners') { try { out.best = await bestHands(env, row.event_id); } catch (e) { out.best = {}; } }
+    try { out.live = (await resultsOf(env, row.event_id, 'r' + (state.seed || 0) + '-' + sh.r)).map(function (t) { return { table: t.table, hands: t.hands, done: t.done, scores: t.scores, ls: t.ls, last: t.last }; }); } catch (e) { out.live = []; }
   }
   return out;
 }
@@ -388,6 +398,27 @@ export async function tableResults(env, actor, eventId, key) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
   return { ok: true, tables: await resultsOf(env, g.ev.id, key) };
 }
+// the biggest hand each player won in the whole tournament (all its scoreboards): the points and the patterns, for the winners screen
+async function bestHands(env, eventId) {
+  const r = await env.DB.prepare('SELECT x.seats, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ?').bind(eventId).all();
+  const best = {};
+  r.results.forEach(function (x) {
+    let ids = [], game = {}; try { ids = JSON.parse(x.seats); game = JSON.parse(x.rounds); } catch (e) { return; }
+    const cfg = modeConfig(game), rp = replay(game.events || [], cfg), rii = cfg.rs && cfg.rs.pay === 'riichi';
+    rp.hands.forEach(function (h) {
+      if (h.late) return;
+      const ev = (game.events || [])[h.i] || {}, pats = h.patterns || ev.patterns || {};
+      (h.winners || []).forEach(function (i) {
+        const id = ids[i]; if (!id) return;
+        const d = Math.round((Number(h.deltas && h.deltas[i]) || 0) / (rii ? 1000 : 1) * 100) / 100;
+        if (d <= 0 || (best[id] && best[id].d >= d)) return;
+        const pk = pats[i] || pats[String(i)] || {};
+        best[id] = { d: d, p: (Array.isArray(pk.counted) ? pk.counted : []).map(function (c) { return String(c && c.label || '').slice(0, 40); }).filter(Boolean).slice(0, 5) };
+      });
+    });
+  });
+  return best;
+}
 async function resultsOf(env, eventId, key) {
   const r = await env.DB.prepare('SELECT x.ti, x.seats, x.code, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ? AND x.rkey = ?').bind(eventId, String(key || '')).all();
   const out = [];
@@ -410,7 +441,20 @@ async function resultsOf(env, eventId, key) {
           won: played.reduce(function (s2, w) { return s2 + (w.handsWon[n] || 0); }, 0), hands: played.reduce(function (s2, w) { return s2 + w.totalHands; }, 0), wv: wv, wn: wn, di: di };
       });
     } catch (e) { }
-    out.push({ table: x.ti, code: x.code, hands: rp.hands.filter(function (h) { return !h.late; }).length, done: !!rp.done || !!game.lockedAt, scores: scores, ls: ls });
+    // the last hand played: who won it, the points it brought and its patterns (for "New leader" on the TV)
+    let last = null;
+    try {
+      const hs = rp.hands.filter(function (h) { return !h.late; }), lh = hs[hs.length - 1];
+      if (lh) {
+        const ev = (game.events || [])[lh.i] || {}, pats = lh.patterns || ev.patterns || {};
+        last = { n: hs.length, w: (lh.winners || []).filter(function (i) { return ids[i]; }).map(function (i) {
+          const pk = pats[i] || pats[String(i)] || {};
+          const rii = cfg.rs && cfg.rs.pay === 'riichi';   // Riichi: points in thousands, as its scores are shown
+          return { id: ids[i], d: Math.round((Number(lh.deltas && lh.deltas[i]) || 0) / (rii ? 1000 : 1) * 100) / 100, p: (Array.isArray(pk.counted) ? pk.counted : []).map(function (c) { return String(c && c.label || '').slice(0, 40); }).filter(Boolean).slice(0, 4) };
+        }) };
+      }
+    } catch (e) { last = null; }
+    out.push({ table: x.ti, code: x.code, hands: rp.hands.filter(function (h) { return !h.late; }).length, done: !!rp.done || !!game.lockedAt, scores: scores, ls: ls, last: last });
   });
   return out;
 }

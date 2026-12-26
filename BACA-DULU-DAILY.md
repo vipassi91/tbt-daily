@@ -2214,3 +2214,19 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 **Admin:** tulisan "Last backup" sekarang terbaca di tema gelap.
 
 **Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, `leaderboard.html`, `functions/api/overview.js`, `scoreboard.html`, `assets/js/sb-main.js`, `assets/js/sb-rules.js`, `assets/js/sb-tiles.js`, `admin-daily.html`, dan catatan ini.
+
+## Update terbaru (v112): layar TV turnamen dirapikan, Standings bergerak, layar Winners
+
+**Tata letak layar TV:**
+- Timer pindah ke pojok kanan bawah dan lebih kecil, jadi header kembali di tengah. Timer tidak tampil di layar Winners.
+- Tombol timer dan tombol acak (Spin, Stop, Auto) satu baris di bawah. Tombol acak hanya muncul saat TV menampilkan undian (Spin, Draw show, atau Seating Round 1 sebelum skor masuk).
+- Seating dan Live tables memakai tata letak, ukuran huruf dan jarak yang sama persis. Live hanya menambah skor. Gaya kartu tenang: judul meja emas, angin dan nama sama besar. Nama panjang dipotong dengan "…".
+
+**Standings:**
+- Ada keterangan meja tiap pemain, warna peringkat 1 sampai 4 seperti leaderboard, dan jarak dengan garis di tengah antar kolom.
+- Panah ▲ hijau / ▼ merah dengan jumlah naik-turun, atau = abu-abu, dibanding akhir ronde sebelumnya (mulai Round 2).
+- Baris bergeser halus saat posisi berubah. Kalau posisi 1 berganti, muncul kartu "New leader" 7 detik dengan nama, meja, poin hand terakhir dan polanya.
+
+**Winners (baru):** pilih Winners di kartu TV screen helper setelah ronde terakhir selesai, lalu tekan tombolnya berurutan: juara 4 layar penuh, podium dengan juara 4, juara 3 layar penuh, podium, juara 2, podium, juara 1 layar penuh, lalu podium lengkap untuk foto bersama. Layar penuh dibuat untuk latar foto: nama di bagian atas, piala dan daun laurel untuk juara 1, sorot lampu, confetti, dan "Biggest hand" (poin dan pola hand terbesar tiap juara dari scoreboard). Di layar dengan kontrol ada tombol Next (Spasi atau presenter clicker juga bisa).
+
+**Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, dan catatan ini.
