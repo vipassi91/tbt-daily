@@ -280,12 +280,38 @@ body.tvmode .screen.story .x+.sthead{margin-top:0}
 .stand .sr.g1 .srn{border:2px solid #9FB8E8;color:#FAF7F2}.stand .sr.g2 .srn{border:2px solid #E04646;color:#FAF7F2}.stand .sr.g3 .srn{border:2px solid #6FAE8E;color:#FAF7F2}.stand .sr.g4 .srn{border:2px solid #E8E1D8;color:#FAF7F2}
 .stand .sr .nm{font-weight:600}.stand .sr b{font-family:var(--sans);font-weight:700}
 .stand.hasmv .sr{grid-template-columns:2.4em 2.6em minmax(0,1fr) auto auto 4.4em}
+.screen.story .stand .sr{font-size:clamp(12px,calc(var(--rh) * .44),24px)}
+.stand.hashd .sr{grid-template-columns:2.4em minmax(0,1fr) auto auto 4.4em 3.4em 3.4em}
+.stand.hasmv.hashd .sr{grid-template-columns:2.4em 2.6em minmax(0,1fr) auto auto 4.4em 3.4em 3.4em}
+.stand .sr .srr{font-size:.62em;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;color:#8FD0AE;white-space:nowrap}
+.stand .sr .srr.dn{color:#F2A09A}
 .stand .sr .srm{font-size:.6em;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .stand .sr .srm.up{color:#6FD39A}.stand .sr .srm.dn{color:#F08080}.stand .sr .srm.eq{color:rgba(250,247,242,.38)}
 .stand .sr.newlead{animation:newlead 2.4s ease-out 2}
 @keyframes newlead{0%{background-color:rgba(240,205,132,.55)}100%{background-color:transparent}}
 .tvlead{position:fixed;left:50%;top:clamp(120px,17vh,190px);transform:translateX(-50%);z-index:83;display:flex;align-items:center;gap:27px;padding:22px 40px;border-radius:26px;background:linear-gradient(120deg,#F0CD84,#E1B45F);color:#0F2A20;box-shadow:0 24px 60px rgba(0,0,0,.45);font-family:var(--sans);animation:leadIn .6s cubic-bezier(.2,.9,.3,1.2);transition:opacity .8s,transform .8s;max-width:94vw}
 .tvlead.out{opacity:0;transform:translate(-50%,-14px)}
+/* a big win on Live tables: a card for a moment, the table glows */
+.tvbig{position:fixed;left:50%;bottom:clamp(70px,10vh,120px);transform:translateX(-50%);z-index:83;display:flex;align-items:center;gap:16px;padding:11px 20px;border-radius:16px;background:rgba(15,42,32,.96);border:2px solid #F0CD84;color:#FAF7F2;box-shadow:0 24px 60px rgba(0,0,0,.5);font-family:var(--sans);animation:bigIn .6s cubic-bezier(.2,.9,.3,1.2);transition:opacity .7s,transform .7s;max-width:94vw}
+.tvbig.out{opacity:0;transform:translate(-50%,14px)}
+.tvbig .m{display:flex;flex-direction:column;gap:.5vh;min-width:0}
+.tvbig .k{font:800 clamp(10px,1.15vh,13px)/1.3 var(--sans);letter-spacing:.16em;text-transform:uppercase;color:#F0CD84}
+.tvbig .n{font:800 clamp(21px,3.2vh,36px)/1.15 var(--display)}
+.tvbig .x{font:600 clamp(11px,1.45vh,17px)/1.35 var(--sans);color:rgba(250,247,242,.85);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tvbig .pt{display:flex;flex-direction:column;align-items:center;padding-left:16px;border-left:2px solid rgba(240,205,132,.35)}
+.tvbig .pt b{font:800 clamp(29px,4.5vh,52px)/1 var(--sans);color:#F0CD84}
+.tvbig .pt span{font:700 clamp(9px,1vh,12px) var(--sans);letter-spacing:.14em;text-transform:uppercase;color:rgba(250,247,242,.7)}
+.tvbig .pt i{font:700 normal clamp(11px,1.45vh,17px) var(--sans);color:#8FD0AE;margin-top:.6vh}
+@keyframes bigIn{0%{opacity:0;transform:translate(-50%,24px) scale(.92)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+.tvbig{flex-wrap:wrap;row-gap:8px;min-width:min(42vw,660px)}
+.tvbig .m{flex:1 1 0}   /* the points stay at the right edge */
+/* the tiles: one flat row under the card's content, as small as needed to stay on one line */
+.tvbig .tiles{flex:1 0 100%;display:flex;justify-content:center;flex-wrap:nowrap;gap:clamp(3px,.45vw,8px);margin:0;min-width:0}
+.tvbig .grp{display:flex;flex-wrap:nowrap;gap:1px;min-width:0}.tvbig .grp.fl{margin-left:clamp(4px,.8vw,12px)}
+.tvbig .tl{display:block;flex:none;width:clamp(15px,min(1.6vw,2.8vh),28px);aspect-ratio:3/4;background:center/contain no-repeat}
+.tvbig .tl.win{outline:2px solid #F0CD84;outline-offset:1px;border-radius:3px}
+.lvt.bigwin{animation:bigGlow 3s ease-out}
+@keyframes bigGlow{0%,40%{box-shadow:0 0 0 3px #F0CD84,0 0 40px rgba(240,205,132,.5)}100%{box-shadow:none}}
 .tvlead>div:first-child{display:flex;flex-direction:column;gap:.5vh}
 .tvlead .k{font:800 clamp(16px,1.8vh,22px)/1.3 var(--sans);letter-spacing:.16em;text-transform:uppercase;opacity:.75}
 .tvlead .n{font:800 clamp(36px,5.4vh,60px)/1.2 var(--display)}
@@ -540,7 +566,7 @@ function render(){syncUma();
   var T=[['setup','1. Setup'],['checkin','2. Check-in'],['chart','3. Seating chart'],['rounds','4. Scores'],['standings','5. Standings'],['find','Find a player']];
   $('tabs').innerHTML=T.map(function(t){return '<button class="chip" data-tab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'"'+(!S.started&&t[0]!=='setup'&&t[0]!=='checkin'?' disabled':'')+'>'+t[1]+'</button>';}).join('');
   if(SV.on)$('sub').textContent=(S.started?$('sub').textContent:(SV.ev?SV.ev.title:''))+(SV.me?' \u00b7 '+(SV.role==='admin'?'admin':'host '+SV.me):'');
-  $('main').innerHTML=(SV.on&&(tab==='chart'||tab==='rounds'||tab==='standings')&&S.started?tvCtlHtml(tab==='rounds'?(view==null||view>=S.rounds.length?S.rounds.length-1:view):S.rounds.length-1):'')+(tab==='checkin'?checkinHtml():S.sim&&S.started?'<div class="simbar"><b>Simulation:</b> these scores are examples. <button class="btn" data-a="reset">Clear and start for real</button></div>':'')+(tab==='checkin'?'':tab==='setup'?setupHtml():tab==='chart'?chartHtml():tab==='rounds'?roundsHtml():tab==='standings'?standingsHtml()+'<div class="row noprint"><button class="btn" data-a="standscreen">Standings on screen</button></div>':findHtml());
+  $('main').innerHTML=(SV.on&&(tab==='chart'||tab==='rounds'||tab==='standings')&&S.started?tvCtlHtml(tab==='rounds'?(view==null||view>=S.rounds.length?S.rounds.length-1:view):S.rounds.length-1):SV.on&&!S.started&&(tab==='checkin'||tab==='setup')?tvCtlHtml(-1):'')+(tab==='checkin'?checkinHtml():S.sim&&S.started?'<div class="simbar"><b>Simulation:</b> these scores are examples. <button class="btn" data-a="reset">Clear and start for real</button></div>':'')+(tab==='checkin'?'':tab==='setup'?setupHtml():tab==='chart'?chartHtml():tab==='rounds'?roundsHtml():tab==='standings'?standingsHtml()+'<div class="row noprint"><button class="btn" data-a="standscreen">Standings on screen</button></div>':findHtml());
 }
 function setupHtml(){
   if(S.started)return spHtml()+'<div class="card"><h2>'+esc(S.name||'Tournament')+'</h2><p class="hint">'+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]+' · each round '+windsTxt(S.fmt.winds)+' · ranked by '+(S.score.by==='place'?'placement points ('+S.score.place.join(' / ')+')':S.score.by==='tp'?'tournament points (net + uma '+umaTxt(umaNow())+')':'total score')+'.</p>'
@@ -708,7 +734,11 @@ function tFitSize(){[].forEach.call(document.querySelectorAll('.screen.story .tf
   var f=Math.max(12,Math.min(30,ch/11.2,cw/13));/* the same size for seating and live: a little smaller, with room around */g.style.height=h+'px';
   // then a little smaller while any table does not fit its box
   var cells=g.children,fits=function(){for(var i=0;i<cells.length;i++)if(cells[i].scrollHeight>cells[i].clientHeight+1)return false;/* a long name is cut with … rather than making every table smaller */return true;};
-  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});dsFit();}
+  for(var k=0;k<24;k++){g.style.setProperty('--tfs',f.toFixed(1)+'px');if(fits()||f<=12)break;f-=1;}});dsFit();standFit();}
+function standFit(){[].forEach.call(document.querySelectorAll('.screen.story .stand'),function(g){
+  var sc=g.parentNode,rows=+getComputedStyle(g).getPropertyValue('--rows')||1,top=g.getBoundingClientRect().top-sc.getBoundingClientRect().top+sc.scrollTop;
+  var foot=sc.querySelector('.stfoot'),note=sc.querySelector('.stnote'),fh=(foot?foot.offsetHeight+30:40)+(note?note.offsetHeight+14:0),h=sc.clientHeight-top-fh;
+  var rh=Math.max(26,Math.min(56,h/rows));if(Math.abs((parseFloat(g.style.getPropertyValue('--rh'))||0)-rh)>.5)g.style.setProperty('--rh',rh.toFixed(1)+'px');});}
 // the draw show: its tables fill the rest of the screen the same way, so all of them are in sight at once
 function dsFit(){var d=document.getElementById('dshow');if(!d||d.hidden)return;var g=d.querySelector('.dfit');if(!g)return;
   g.style.height='';var top=g.getBoundingClientRect().top-d.getBoundingClientRect().top+d.scrollTop,h=Math.max(200,d.clientHeight-top-28);
@@ -727,14 +757,14 @@ function standHtml(i,live){
   if(!r0.done&&!any&&i>0){i--;live=null;}
   var d=liveData(i,live);if(!d)return '';
   var by=S.score.by,val=function(x){return by==='tp'?x.tp:by==='place'?x.place:x.total;},lab=by==='tp'?'TP':by==='place'?'Pts':'Total',sec=by==='total'?null:function(x){return x.total;};
-  var pp=prevPlaces(i);   // the places after the round before, for the arrows
+  var pp=prevPlaces(i),hd=d.list.some(function(x){return x.handData;});   // win rate and deal-in rate, from the scoreboards (they break a tie in TP)   // the places after the round before, for the arrows
   var tblOf={};(d.r.tables||[]).forEach(function(t,ti){t.forEach(function(p){tblOf[p]=ti;});});   // the table each player sits at in this round
   var n=d.list.length,cols=n<=32?2:n<=72?3:4,rows=Math.max(1,Math.ceil(n/cols)),going=!d.r.done;
   var tag=going?'<span class="lvdot"><i></i>'+esc(labelAt(i,true))+' in play</span>':'<span class="stw">After '+esc(labelAt(i))+'</span>';
-  return stHead(S.name||'Tournament','Standings',[tag,'<span class="stw">'+esc(lab)+(by==='tp'?' = net + uma':'')+'</span>'])
-    +'<div class="stand'+(pp?' hasmv':'')+'" style="--rows:'+rows+';--cols:'+cols+'">'+d.list.map(function(x){var g=x.shown<=4;
+  return stHead(S.name||'Tournament','Standings',[tag,'<span class="stw">'+esc(lab)+(by==='tp'?' = net + uma':'')+'</span>',hd?'<span class="stw"><span style="color:#8FD0AE">Win %</span> · <span style="color:#F2A09A">Deal-in %</span></span>':''])
+    +'<div class="stand'+(pp?' hasmv':'')+(hd?' hashd':'')+'" style="--rows:'+rows+';--cols:'+cols+'">'+d.list.map(function(x){var g=x.shown<=4;
       var was=pp?pp[x.id]:null,mv=was==null?'':was>x.shown?'<span class="srm up">\u25B2'+(was-x.shown)+'</span>':was<x.shown?'<span class="srm dn">\u25BC'+(x.shown-was)+'</span>':'<span class="srm eq">=</span>';
-      return '<div class="sr'+(g?' g'+x.shown:'')+'" data-id="'+esc(x.id)+'" data-p="'+x.shown+'"><span class="srn">'+x.shown+'</span>'+(pp?mv||'<span class="srm"></span>':'')+'<span class="nm">'+esc(nameOf(x.id))+(g?gemSvg(x.shown):'')+'</span><span class="srt">'+(tblOf[x.id]!=null?'Table '+(tblOf[x.id]+1):'')+'</span><b>'+fmt(val(x))+'</b>'+(sec?'<small>'+(by==='tp'?'net ':'')+fmt(sec(x))+'</small>':'')+'</div>';}).join('')+'</div>'
+      return '<div class="sr'+(g?' g'+x.shown:'')+'" data-id="'+esc(x.id)+'" data-p="'+x.shown+'"><span class="srn">'+x.shown+'</span>'+(pp?mv||'<span class="srm"></span>':'')+'<span class="nm">'+esc(nameOf(x.id))+(g?gemSvg(x.shown):'')+'</span><span class="srt">'+(tblOf[x.id]!=null?'Table '+(tblOf[x.id]+1):'')+'</span><b>'+fmt(val(x))+'</b>'+(sec?'<small>'+(by==='tp'?'net ':'')+fmt(sec(x))+'</small>':(hd?'<small></small>':''))+(hd?'<span class="srr">'+(x.handData?Math.round(x.winRate)+'%':'')+'</span><span class="srr dn">'+(x.handData?Math.round(x.dealRate)+'%':'')+'</span>':'')+'</div>';}).join('')+'</div>'
     +(going?'<p class="stnote">Provisional: the round is still being played. The scores come straight from the scoreboards.</p>':'')+stFoot();
 }
 // ---------- sponsor logos: on every screen page, left and right of the title ----------
@@ -1132,13 +1162,21 @@ function renderLogin(){
 // ---- the TV screen, from a host's phone ----
 function tvCtlHtml(ri){
   if(!SV.on||!SV.auth)return '';
+  if(ri<0)return tvPreHtml();   // before the seating chart: only the title screen, so the TV is not empty during check-in
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
   return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p>'+tmCtlHtml(ri)+'<div class="lab" style="margin-top:14px">What the TV shows</div><div class="row">'
     +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one'],['winners','Winners']].map(function(o){var w=o[0]==='winners';return '<button class="chip" data-tv="'+o[0]+'" data-r="'+(w?S.rounds.length-1:ri)+'" aria-pressed="'+(w?sh.k==='winners':on(o[0]))+'"'+(w&&!winReady()?' disabled title="After the last round is finished"':'')+'>'+esc(o[1])+'</button>';}).join('')
+    +'</div><div class="row" style="margin-top:8px;align-items:center"><span class="hint" style="margin:0">Big wins on Live tables, from</span>'+[0,3,5,8,10].map(function(v){var cur=S.bigMin==null?5:S.bigMin;return '<button class="chip" data-a="bigmin" data-v="'+v+'" aria-pressed="'+(cur===v)+'">'+(v?v+' points':'Off')+'</button>';}).join('')+sfxHtml()
     +(sh.k==='winners'?'</div><div class="row" style="margin-top:8px;align-items:center"><button class="btn primary" data-a="winnext"'+((+sh.step||0)>=8?' disabled':'')+'>'+['Show 4th place','4th on the podium','Show 3rd place','3rd on the podium','Show 2nd place','2nd on the podium','Show the champion','All four on the podium (group photo)','All shown'][Math.min(8,+sh.step||0)]+'</button><button class="chip" data-a="winreset">Start over</button><span class="hint" style="margin:0">'+['Podium, nobody shown yet','4th place on the screen','Podium: 4th','3rd place on the screen','Podium: 4th and 3rd','2nd place on the screen','Podium: 4th to 2nd','The champion on the screen','All four on the podium'][Math.min(8,+sh.step||0)]+'</span>':'')
     +'</div><div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button><button class="btn" data-a="tvnew">New screen link</button></div>'
     +'<div class="lab" style="margin-top:14px">Screen with controls</div><p class="hint" style="margin-top:4px">The same screen with <b>Spin</b> and <b>Stop</b> for the first draw, for the laptop or TV the host runs. The buttons hide when the mouse rests; Space or a presenter clicker works too. They work only until the first score is in. Give the plain screen link to the venue.</p><div class="row">'
     +(SV.ctl?'<button class="btn" data-a="ctllink">Copy the link with controls</button><a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.ctl)+'">Open it here</a><button class="btn" data-a="ctlnew">New link with controls</button>':'<button class="btn" data-a="ctlnew"'+(SV.token?'':' disabled')+'>Make a link with controls</button>')+'</div></details>';
+}
+function tvPreHtml(){
+  return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: title</span></summary><p class="hint" style="margin-top:8px">Open the screen link on the TV now: during check-in it shows the title and "Meja saya". The seating, live tables, standings and timer come once the seating chart is made.</p>'
+    +'<div class="row" style="margin-top:10px"><button class="btn" data-a="tvlink"'+(SV.token?'':' disabled')+'>Copy the screen link</button>'+(SV.token?'<a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.token)+'">Open the screen here</a>':'')+'<button class="btn" data-a="mejalink">Copy the player link (Meja saya)</button></div>'
+    +'<div class="lab" style="margin-top:14px">Screen with controls</div><div class="row">'+(SV.ctl?'<button class="btn" data-a="ctllink">Copy the link with controls</button><a class="btn" target="_blank" rel="noopener" href="/tournament?screen='+encodeURIComponent(SV.ctl)+'">Open it here</a>':'<button class="btn" data-a="ctlnew"'+(SV.token?'':' disabled')+'>Make a link with controls</button>')+'</div>'
+    +(SV.token?'':'<p class="hint" style="margin-top:8px">The link is ready once the tournament is saved (a moment after you open this page).</p>')+'</details>';
 }
 function tvNow(sh){if(!sh||!sh.k||sh.k==='title')return 'title';if(sh.k==='winners')return 'winners'+['',', 4th place',', podium',', 3rd place',', podium',', 2nd place',', podium',', the champion',', all four'][Math.min(8,+sh.step||0)];if(sh.k==='standings')return 'standings';if(sh.k==='live')return 'live tables, '+labelAt(sh.r);if(sh.k==='spin')return 'spinning the draw';var l=S.rounds[sh.r]||S.plan&&S.plan[sh.r]?labelAt(sh.r):'';return (sh.k==='draw'?'draw show':'seating')+(l?', '+l:'');}
 // ---- scoreboards for a round ----
@@ -1203,6 +1241,8 @@ function svClick(a,b){
   if(a==='ctlnew'){if(SV.ctl&&!twice(b,'Tap again: the old link with controls stops working'))return true;call('POST',{action:'control'}).then(function(j){if(j.ok){SV.ctl=j.controlToken;svNote('Link with controls made. Open it on the laptop or TV you run.');render();}else svNote(j.error||'Could not make the link.');});return true;}
   if(a==='tvnew'){if(!twice(b,'Tap again: the old screen link stops working'))return true;call('POST',{action:'screen'}).then(function(j){if(j.ok){SV.token=j.screenToken;svNote('New screen link made. Open it on the TV again.');render();}});return true;}
   if(a.indexOf('tm')===0&&tmClick(a,b))return true;
+  if(a==='sfxplay'){sfxPlay(sfxOf(b.dataset.k));return true;}
+  if(a==='bigmin'){S.bigMin=+b.dataset.v;save();render();return true;}
   if(a==='winnext'||a==='winreset'){if(!S.show||S.show.k!=='winners')return true;S.show=Object.assign({},S.show,{step:a==='winreset'?0:Math.min(8,(+S.show.step||0)+1),id:Date.now()});save();render();return true;}
   if(a==='sbmake'){sbMake(view,b);return true;}
   if(a==='sbpull'){sbPull(view,false);return true;}
@@ -1217,7 +1257,7 @@ var TV={ver:-1,key:'',title:''};
 function tvStart(){
   document.body.classList.add('tvmode');
   var g=document.createElement('div');g.className='tvgate';g.id='tvgate';g.innerHTML='<div><h2>Tournament screen</h2><p>Tap or click once to start (full screen and sound).</p></div>';document.body.appendChild(g);
-  g.addEventListener('click',function(){DS.unlock();tmUnlock();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
+  g.addEventListener('click',function(){DS.unlock();tmUnlock();sfxPreload();try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();}catch(e){}g.remove();});
   fsBtn();
   tvPoll();setInterval(tvPoll,3000);
 }
@@ -1251,7 +1291,7 @@ function tvRender(){
   else if(sh.k==='standings'&&S.started&&S.rounds.length){h=standHtml(Number.isInteger(sh.r)?sh.r:null,TV.live);}
   else if(sh.k==='winners'&&S.started&&S.rounds.length){h=winHtml(+sh.step||0,TV.live);}
   else h=stHead('','',[],true)+'<div class="tvtitle"><h2>'+title+'</h2><p>Find your table and seat: <b>'+esc(location.host)+'/meja</b></p><p style="color:rgba(250,247,242,.72)">Cari meja dan kursimu di '+esc(location.host)+'/meja</p></div>'+stFoot();
-  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0,pos=same&&sh.k==='standings'?srPos(sc):null;TV.drawn=TV.key;sc.innerHTML=h;if(pos)srFlip(sc,pos);if(sh.k==='standings')leadCheck(sc,same);else TV.lead=null;if(sh.k==='winners')winAfter(+sh.step||0,same);sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();fitTitle();if(!same)tvScroll();   // a live update keeps the place and the scrolling
+  var same=TV.key===TV.drawn,keep=same?sc.scrollTop:0,ol=sc.querySelector('.lvlist'),lk=same&&ol?ol.scrollTop:0,pos=same&&sh.k==='standings'?srPos(sc):null;TV.drawn=TV.key;sc.innerHTML=h;if(pos)srFlip(sc,pos);if(sh.k==='standings')leadCheck(sc,same);else TV.lead=null;if(sh.k==='live')bigCheck(same);else TV.lastN=null;if(sh.k==='winners')winAfter(+sh.step||0,same);sc.scrollTop=keep;var nl=sc.querySelector('.lvlist');if(nl)nl.scrollTop=lk;spinBarSync();fitTitle();if(!same)tvScroll();   // a live update keeps the place and the scrolling
 }
 // a long seating chart or standings list scrolls by itself on the TV: down slowly, a pause at the end, then back to the top
 function tvScroll(){
@@ -1400,7 +1440,8 @@ function tmPaint(){
   var w=el.querySelector('.tw');w.textContent=st==='over'?'Over time':st==='warn'?Math.ceil(l/60000)+' min left':'';w.hidden=!w.textContent;
   // at 0: the bell, once, and "Last hand" across the screen for 20 seconds (a screen opened later does not ring)
   var mark=t.r+'|'+t.end;
-  if(t.run&&l<=0&&l>-20000&&TM.rang!==mark){TM.rang=mark;tmBell();tmLast();}
+  if(t.run&&l<=8000&&l>6000&&TM.ticked!==mark){TM.ticked=mark;sfxPlay(sfxOf('tick'));}   // the last 8 seconds
+  if(t.run&&l<=0&&l>-20000&&TM.rang!==mark){TM.rang=mark;sfxPlay(sfxOf('end'));tmLast();}
   tmBarSync();
 }
 function tmLast(){var o=document.createElement('div');o.className='tvlast';o.innerHTML='<div><b>Last hand</b><span>Hand terakhir: selesaikan hand yang sedang berjalan</span></div>';document.body.appendChild(o);setTimeout(function(){o.classList.add('out');setTimeout(function(){o.remove();},900);},20000);}
@@ -1487,7 +1528,7 @@ function winAfter(step,same){
   var prev=TV.wstep;TV.wstep=step;
   if(prev==null||step!==prev+1)return;   // a new page or a jump: no show
   var b=document.querySelector('.wbmid,.wins');if(b)b.classList.add('rv');
-  if(step===7){tmBell();confetti(200);}else if(step%2===1)confetti(80);else if(step===8)confetti(160);   // confetti for every place, the most for the champion
+  if(step===7){sfxPlay(sfxOf('champ'));confetti(200);}else if(step%2===1){sfxPlay(sfxOf('reveal'));confetti(80);}else if(step===8){sfxPlay(sfxOf('group'));confetti(160);}   // confetti for every place, the most for the champion
 }
 function confetti(n){n=n||140;
   var box=document.createElement('div');box.className='confetti';var C=['#F0CD84','#9FB8E8','#E04646','#6FAE8E','#E8E1D8','#FAF7F2'];
@@ -1506,6 +1547,90 @@ function winBar(){
   var wake=function(){b.classList.add('show');clearTimeout(winBar.t);winBar.t=setTimeout(function(){if(!b.matches(':hover'))b.classList.remove('show');},3000);};
   ['mousemove','touchstart'].forEach(function(ev){document.addEventListener(ev,wake,{passive:true});});
   setInterval(function(){var w=S.show&&S.show.k==='winners';b.hidden=!w;var n=b.querySelector('[data-w="next"]');if(n)n.disabled=(+((S.show||{}).step)||0)>=8;},500);
+}
+
+// ---- Live tables: a hand worth the set points or more (S.bigMin, 5 unless changed; 0 = off) shows for a moment: who, the table, the patterns, the points ----
+function bigCheck(same){
+  var min=S.bigMin==null?5:+S.bigMin,was=TV.lastN,now={},news=[];
+  (TV.live||[]).forEach(function(t){var n=t.last?t.last.n:0;now[t.table]=n;
+    if(same&&was&&n>(was[t.table]||0)&&min>0&&t.last)(t.last.w||[]).forEach(function(w){var pt=w.pt!=null?w.pt:null;if(pt!=null?pt>=min:w.d>=min*4)news.push({t:t.table,w:w});});});
+  TV.lastN=now;
+  if(!news.length)return;
+  TV.bigQ=(TV.bigQ||[]).concat(news);if(!TV.bigOn)bigNext();
+}
+function bigNext(){
+  var x=(TV.bigQ||[]).shift();if(!x){TV.bigOn=false;return;}TV.bigOn=true;
+  var tc=document.querySelectorAll('#screen .lvt')[x.t];if(tc){tc.classList.remove('bigwin');void tc.offsetWidth;tc.classList.add('bigwin');}
+  var o=document.createElement('div');o.className='tvbig';
+  o.innerHTML='<div class="m"><div class="k">Big win · Table '+(x.t+1)+'</div><div class="n">'+esc(nameOf(x.w.id))+'</div>'+(x.w.p&&x.w.p.length?'<div class="x">'+esc(x.w.p.join(', '))+'</div>':'')+'</div>'
+    +'<div class="pt">'+(x.w.pt!=null?'<b>'+fmt(x.w.pt)+'</b><span>points</span>':'')+(x.w.d>0?'<i>+'+fmt(x.w.d)+'</i>':'')+'</div>'+bigTiles(x.w.t);
+  document.body.appendChild(o);sfxPlay(sfxOf('big'));
+  setTimeout(function(){o.classList.add('out');setTimeout(function(){o.remove();bigNext();},700);},6000);
+}
+
+// the winning hand's tiles, when they were picked with Pick Tiles: the sets laid down first, then the hand, the winning tile marked in gold
+var TILE_IMG={0:'/assets/i/d5ff4c2ae4.png',1:'/assets/i/c5c451c5e6.png',2:'/assets/i/b6925115c2.png',3:'/assets/i/f4a31adfcc.png',4:'/assets/i/e741b05bc4.png',5:'/assets/i/da8966bdbc.png',6:'/assets/i/146a1c4697.png',7:'/assets/i/7d164f4ffe.png',8:'/assets/i/826c8659c5.png',9:'/assets/i/339108bfa7.png',10:'/assets/i/3e751031aa.png',11:'/assets/i/cd869cdf07.png',12:'/assets/i/c0c974e457.png',13:'/assets/i/4c00c50924.png',14:'/assets/i/6a8a2ad8de.png',15:'/assets/i/2986734118.png',16:'/assets/i/711f7cc98c.png',17:'/assets/i/827c40841c.png',18:'/assets/i/1919dd2bc6.png',19:'/assets/i/f428b7ccb2.png',20:'/assets/i/ac48bf596b.png',21:'/assets/i/1005240f12.png',22:'/assets/i/7eceb03e69.png',23:'/assets/i/3592a37d6e.png',24:'/assets/i/09a8086fff.png',25:'/assets/i/d626cd9407.png',26:'/assets/i/78cefdd76b.png',27:'/assets/i/dc49a937ef.png',28:'/assets/i/80702ff9df.png',29:'/assets/i/ffdc5d928f.png',30:'/assets/i/c873f47570.png',31:'/assets/i/90689ac1d3.png',32:'/assets/i/8a55ed28c4.png',33:'/assets/i/13c698e532.png',34:'/assets/i/eaed1421c7.png',35:'/assets/i/e5adcad0fc.png',36:'/assets/i/d865851a25.png',37:'/assets/i/aeab9d374e.png',38:'/assets/i/4dbaaf11c1.png',39:'/assets/i/034428eee4.png',40:'/assets/i/0f89bc99fb.png',41:'/assets/i/010b4a32c3.png'};
+function bigTiles(t){
+  if(!t||!t.h||!t.h.length)return '';
+  var img=function(k,cls){var u=TILE_IMG[k];return u?'<i class="tl'+(cls?' '+cls:'')+'" style="background-image:url(\''+u+'\')"></i>':'';},h='',won=false;
+  (t.m||[]).forEach(function(m){var k=m[1],a=m[0]==='c'?[k,k+1,k+2]:m[0]==='k'?[k,k,k,k]:[k,k,k];h+='<span class="grp">'+a.map(function(q){return img(q);}).join('')+'</span>';});
+  h+='<span class="grp">'+t.h.map(function(q){var w=!won&&q===t.w;if(w)won=true;return img(q,w?'win':'');}).join('')+'</span>';
+  if(t.f&&t.f.length)h+='<span class="grp fl">'+t.f.map(function(q){return img(q);}).join('')+'</span>';
+  return '<div class="tiles">'+h+'</div>';
+}
+// a short rising chime for a big win (the TV was tapped once at the start, so the browser lets it play)
+function bigChime(){
+  try{var AC=tmBell.ac=tmBell.ac||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();
+    [[1046.5,0],[1318.5,.12],[1568,.24],[2093,.38]].forEach(function(n){var o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+n[1];o.type='triangle';o.frequency.value=n[0];
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.22,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+.9);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+1);});
+  }catch(e){}
+}
+
+// ---- sounds, made in the browser (no sound files): a choice for each moment, heard on the phone when picked ----
+// recorded sounds (assets/sfx, free sound effects) first, then the ones made here
+var SFX_FILES={drumroll:'/assets/sfx/drumroll.mp3',applause:'/assets/sfx/applause.mp3',fanfare:'/assets/sfx/fanfare.mp3',jackpot:'/assets/sfx/jackpot.mp3',clock:'/assets/sfx/clock.mp3'};
+var SFX_LIST=[['drumroll','Drumroll'],['fanfare','Fanfare (trumpets)'],['applause','Applause'],['jackpot','Jackpot bells'],['clock','Clock ticking'],['chime','Chime'],['bell','Bell'],['gong','Gong'],['brass','Fanfare (simple)'],['tada','Ta-da'],['jingle','Win jingle'],['coin','Coin'],['sparkle','Sparkle'],['harp','Harp'],['pentatonic','Guzheng'],['clack','Tiles'],['woodblock','Woodblock'],['firecracker','Firecrackers'],['off','Off']];
+var SFX_NAMES={};SFX_LIST.forEach(function(x){SFX_NAMES[x[0]]=x[1];});
+var SFX_MOMENTS=[['big','Big win'],['tick','Last seconds of the timer'],['end','Time is up'],['reveal','Winners: 4th, 3rd, 2nd'],['champ','Winners: the champion'],['group','Winners: all four']];
+var SFX_DEF={big:'jackpot',tick:'clock',end:'bell',reveal:'drumroll',champ:'fanfare',group:'applause'};
+function sfxOf(k){var v=S.sfx&&S.sfx[k];return SFX_NAMES[v]?v:SFX_DEF[k];}
+function sfxHtml(){
+  return '</div><div class="lab" style="margin-top:12px">Sounds on the TV <span class="hint" style="text-transform:none;letter-spacing:0;font-weight:500">(pick one to hear it here)</span>'
+    +SFX_MOMENTS.map(function(m){return '</div><div class="row" style="margin-top:6px;align-items:center"><label class="hint" style="margin:0;min-width:11em" for="sfx-'+m[0]+'">'+m[1]+'</label><select id="sfx-'+m[0]+'" data-sfx="'+m[0]+'" style="width:auto;min-width:12em">'
+      +SFX_LIST.map(function(x){return '<option value="'+x[0]+'"'+(sfxOf(m[0])===x[0]?' selected':'')+'>'+x[1]+'</option>';}).join('')+'</select><button class="chip" data-a="sfxplay" data-k="'+m[0]+'" aria-label="Play">\u25B6 Play</button>';}).join('');
+}
+document.addEventListener('change',function(e){var el=e.target;if(!el||!el.getAttribute||!el.getAttribute('data-sfx'))return;S.sfx=Object.assign({},S.sfx||{});S.sfx[el.getAttribute('data-sfx')]=el.value;sfxPlay(el.value);save();});
+function sfxCtx(){var AC=tmBell.ac=tmBell.ac||new (window.AudioContext||window.webkitAudioContext)();AC.resume&&AC.resume();return AC;}
+function sfxTone(AC,f,at,dur,vol,type){var o=AC.createOscillator(),g=AC.createGain(),t0=AC.currentTime+at;o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.012);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);o.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.05);}
+function sfxNoise(AC,at,dur,vol,type,freq,q){var len=Math.max(1,Math.floor(AC.sampleRate*dur)),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);
+  var src=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();src.buffer=buf;f.type=type;f.frequency.value=freq;f.Q.value=q||1;g.gain.value=vol;src.connect(f);f.connect(g);g.connect(AC.destination);src.start(AC.currentTime+at);}
+function sfxBrass(AC,f0,at,dur,vol){var o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+at;o.type='sawtooth';o.frequency.value=f0;f.type='lowpass';f.frequency.value=2000;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.03);g.gain.setValueAtTime(vol,t0+dur*.7);g.gain.exponentialRampToValueAtTime(.0001,t0+dur+.2);o.connect(f);f.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+dur+.3);}
+function sfxPluck(AC,f0,at){sfxTone(AC,f0,at,.7,.2,'triangle');sfxTone(AC,f0*2,at,.25,.06,'sine');}
+// a recorded sound: an <audio> element, made once and played again from the start (it plays on phones in silent mode too,
+// and needs no fetch, so it works where the page may not fetch data)
+var SFX_EL={};
+function sfxEl(name){var u=SFX_FILES[name];if(!u)return null;if(!SFX_EL[name]){var a=new Audio();a.preload='auto';a.src=u;a.volume=.9;SFX_EL[name]=a;}return SFX_EL[name];}
+function sfxPreload(){try{['big','tick','end','reveal','champ','group'].forEach(function(k){var a=sfxEl(sfxOf(k));if(a)a.load();});}catch(e){}}
+function sfxPlay(name){
+  if(name==='off')return;
+  if(SFX_FILES[name]){try{var el=sfxEl(name);el.pause();el.currentTime=0;var pr=el.play();if(pr&&pr.catch)pr.catch(function(){});}catch(e){}return;}
+  try{var AC=sfxCtx();
+    if(name==='bell'){[0,1.1,2.2].forEach(function(at){sfxTone(AC,880,at,2.4,.5);sfxTone(AC,1320,at,2.4,.22);sfxTone(AC,2200,at,2.4,.1);});}
+    else if(name==='chime'){[[1046.5,0],[1318.5,.12],[1568,.24],[2093,.38]].forEach(function(n){sfxTone(AC,n[0],n[1],.9,.22,'triangle');});}
+    else if(name==='gong'){[[98,.55],[157,.3],[233,.22],[326,.14],[412,.08]].forEach(function(n){sfxTone(AC,n[0],0,4.2,n[1]);});}
+    else if(name==='brass'){[[392,0,.18],[523.3,.16,.18],[659.3,.32,.18],[784,.5,1.1]].forEach(function(n){var o=AC.createOscillator(),f=AC.createBiquadFilter(),g=AC.createGain(),t0=AC.currentTime+n[1];o.type='sawtooth';o.frequency.value=n[0];f.type='lowpass';f.frequency.value=1800;
+      g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.16,t0+.03);g.gain.setValueAtTime(.16,t0+n[2]*.7);g.gain.exponentialRampToValueAtTime(.0001,t0+n[2]+.25);o.connect(f);f.connect(g);g.connect(AC.destination);o.start(t0);o.stop(t0+n[2]+.3);});}
+    else if(name==='tada'){[392,493.9,587.3].forEach(function(f){sfxBrass(AC,f,0,.16,.1);});[523.3,659.3,784,1046.5].forEach(function(f){sfxBrass(AC,f,.2,1.3,.09);});}
+    else if(name==='jingle'){[523.3,659.3,784,1046.5].forEach(function(f,i){sfxTone(AC,f,i*.09,.4,.2,'triangle');});[523.3,659.3,784].forEach(function(f){sfxTone(AC,f,.4,1.2,.14,'triangle');});}
+    else if(name==='coin'){sfxTone(AC,987.8,0,.1,.12,'square');sfxTone(AC,1318.5,.08,.5,.12,'square');}
+    else if(name==='sparkle'){for(var k=0;k<12;k++)sfxTone(AC,1800+Math.random()*2600,k*.045,.3,.1);}
+    else if(name==='harp'){[293.7,329.6,392,440,493.9,587.3,659.3,784,880,987.8,1174.7,1318.5].forEach(function(f,i){sfxTone(AC,f,i*.05,.9,.13,'triangle');});}
+    else if(name==='pentatonic'){[[587.3,0],[659.3,.13],[784,.26],[880,.39],[784,.6],[987.8,.75],[1174.7,.9]].forEach(function(n){sfxPluck(AC,n[0],n[1]);});}
+    else if(name==='woodblock'){[[880,0],[660,.16]].forEach(function(n){sfxTone(AC,n[0],n[1],.12,.35);sfxNoise(AC,n[1],.03,.25,'bandpass',n[0]*2,4);});}
+    else if(name==='firecracker'){for(var q=0;q<16;q++){var t=q*.07+Math.random()*.05;sfxNoise(AC,t,.05,.7,'lowpass',2600,.7);sfxTone(AC,90+Math.random()*60,t,.12,.25);}}
+    else if(name==='clack'){[0,.09,.16,.3].forEach(function(at){var len=Math.floor(AC.sampleRate*.05),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,6);
+      var src=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();src.buffer=buf;bp.type='bandpass';bp.frequency.value=2400+Math.random()*900;bp.Q.value=3;g.gain.value=.9;src.connect(bp);bp.connect(g);g.connect(AC.destination);src.start(AC.currentTime+at);});}
+  }catch(e){}
 }
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();

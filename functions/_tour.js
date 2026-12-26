@@ -398,6 +398,13 @@ export async function tableResults(env, actor, eventId, key) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
   return { ok: true, tables: await resultsOf(env, g.ev.id, key) };
 }
+// the tiles of a winning hand when they were picked (Pick Tiles): { h: hand, m: melds, w: winning tile, f: flowers }, kept small
+function tilesOf(ev, i) {
+  const t = ev.tiles && (ev.tiles[i] || ev.tiles[String(i)]);
+  if (!t || !Array.isArray(t.h)) return null;
+  const n = function (x) { x = Number(x); return Number.isInteger(x) && x >= 0 && x < 42 ? x : null; };
+  return { h: t.h.map(n).filter(function (x) { return x !== null; }).slice(0, 18), m: (Array.isArray(t.m) ? t.m : []).slice(0, 5).map(function (m) { return [String(m && m[0] || '').slice(0, 1), n(m && m[1]), m && m[2] ? 1 : 0]; }).filter(function (m) { return m[1] !== null; }), w: n(t.w), f: (Array.isArray(t.f) ? t.f : []).map(n).filter(function (x) { return x !== null; }).slice(0, 8) };
+}
 // the biggest hand each player won in the whole tournament (all its scoreboards): the points and the patterns, for the winners screen
 async function bestHands(env, eventId) {
   const r = await env.DB.prepare('SELECT x.seats, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ?').bind(eventId).all();
@@ -450,7 +457,7 @@ async function resultsOf(env, eventId, key) {
         last = { n: hs.length, w: (lh.winners || []).filter(function (i) { return ids[i]; }).map(function (i) {
           const pk = pats[i] || pats[String(i)] || {};
           const rii = cfg.rs && cfg.rs.pay === 'riichi';   // Riichi: points in thousands, as its scores are shown
-          return { id: ids[i], d: Math.round((Number(lh.deltas && lh.deltas[i]) || 0) / (rii ? 1000 : 1) * 100) / 100, p: (Array.isArray(pk.counted) ? pk.counted : []).map(function (c) { return String(c && c.label || '').slice(0, 40); }).filter(Boolean).slice(0, 4) };
+          return { id: ids[i], d: Math.round((Number(lh.deltas && lh.deltas[i]) || 0) / (rii ? 1000 : 1) * 100) / 100, p: (Array.isArray(pk.counted) ? pk.counted : []).map(function (c) { return String(c && c.label || '').slice(0, 40); }).filter(Boolean).slice(0, 4), t: tilesOf(ev, i), pt: (ev.pts && ev.pts[i] != null) ? Number(ev.pts[i]) || 0 : (ev.pts && ev.pts[String(i)] != null ? Number(ev.pts[String(i)]) || 0 : null) };   // pt: the points of the hand itself (its patterns), d: what it brought
         }) };
       }
     } catch (e) { last = null; }

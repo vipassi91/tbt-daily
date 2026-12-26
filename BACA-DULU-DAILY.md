@@ -2239,3 +2239,13 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 - Timer hanya tampil di Live tables dan Standings.
 
 **Berkas yang berubah:** `tournament.html` dan catatan ini.
+
+## Update terbaru (v114): Big win, win rate di Standings, suara turnamen
+
+- **Link layar saat Setup dan Check-in:** kartu TV screen sudah muncul sebelum seating chart dibuat; TV menampilkan layar judul (nama turnamen dan "Meja saya") supaya tidak kosong.
+- **Big win di Live tables:** hand dengan nilai minimal 5 poin (bisa diatur Off, 3, 5, 8, 10 di kartu TV screen) tampil sebentar: meja, nama, pola, poin, perolehan, dan satu baris ubin kalau hand dicatat dengan Pick Tiles. Mejanya menyala emas sebentar.
+- **Standings:** kolom Win % (hijau) dan Deal-in % (merah) dari scoreboard; keduanya juga dipakai sebagai pemecah seri kalau TP sama. Tinggi baris menyesuaikan sisa layar.
+- **Suara di TV:** pilihan suara untuk 6 momen (Big win, detik-detik terakhir timer, waktu habis, Winners juara 4-2, juara 1, foto bersama). Suara rekaman baru di `assets/sfx/` (drumroll, fanfare, applause, jackpot bells, clock ticking) plus suara buatan sebagai cadangan. Pilih di kartu TV screen; suara langsung diputar di HP untuk dicoba.
+
+**Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, dan catatan ini.
+**Berkas baru:** `assets/sfx/drumroll.mp3`, `assets/sfx/fanfare.mp3`, `assets/sfx/applause.mp3`, `assets/sfx/jackpot.mp3`, `assets/sfx/clock.mp3`.
