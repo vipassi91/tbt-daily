@@ -685,7 +685,7 @@ function rcKind(key){if(/^top\d+$/.test(key))return 'top';if(isNaN(+key))return 
 function rcTheme(key){return V.rc.theme[key]||RC_DEF[rcKind(key)]||'forest';}
 function recapHtml(e){
   var r=e.recap,keys=rcKeys();
-  setTimeout(rcThumbs,0);
+  setTimeout(function(){rcThumbs();if(!V.rc.went&&/[?&]recap\b/.test(location.search)){V.rc.went=1;var el=document.querySelector('.rc');if(el)el.scrollIntoView({block:'start'});}},0);
   return '<section class="e-card rc" style="margin-top:16px"><h3>Tournament recap</h3>'
     +'<p class="e-small e-muted" style="margin:2px 0 12px"><span>'+r.players+' players</span> · <span>'+r.rounds+' rounds</span> · <span>Tap a card to share it</span></p>'
     +'<div class="rc-row">'+keys.map(function(k){var c=isNaN(+k)?null:r.cards[+k];

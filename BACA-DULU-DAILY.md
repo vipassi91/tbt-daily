@@ -2273,3 +2273,11 @@ Bunga dan musim di baris ubin kartu Big win sekarang tampil sebagai gambar bunga
 
 **Berkas yang berubah:** `events.html`, `tournament.html`, `scoreboard.html`, `admin-ruleset.html`, `assets/js/rules.js`, `assets/js/sb-main.js`, `functions/_rules.js`, `functions/api/events/[id].js`, dan catatan ini.
 **Berkas baru:** `functions/_recap.js`, `functions/_tourlib.js`.
+
+## Update terbaru (v118): perbaikan link recap
+
+- Link "Open the recap" di helper sekarang langsung menggulir ke bagian recap di halaman event.
+- Recap lebih tahan terhadap database lama (kolom cache dibaca dengan aman).
+- Untuk mengecek kenapa sebuah turnamen belum punya recap: buka `/api/events/<id event>?why=1`; kolom `recapWhy` menjelaskan alasannya (misalnya turnamen belum ditandai selesai).
+
+**Berkas yang berubah:** `events.html`, `tournament.html`, `functions/_recap.js`, `functions/api/events/[id].js`, dan catatan ini.
