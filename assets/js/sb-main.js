@@ -2486,14 +2486,18 @@ function patName(l) { return PAT_ALIAS[l] || l; }
   });
 
   /* setup card */
+  // A tournament table that starts later in the game (game.seg, e.g. the West round) with seat rotation on: the players sit by the
+  // winds of THAT round, so the fields are shown in its order and named by its winds (East first). Each field still fills its own seat.
+  function segFrom(){var rs0=modeConfig().rs||{};return game.seg&&rs0.seat==='host'&&game.seatRotation&&game.seg.from>0&&game.seg.from<4?game.seg.from:0;}
   function buildGameSetup(){
-    var box=$('gnames');box.textContent='';
-    for(var i=0;i<4;i++){
-      (function(i){
+    var box=$('gnames');box.textContent='';var sf=segFrom();
+    for(var w=0;w<4;w++){
+      (function(w){
+        var i=sf?SEAT_ORDER[sf][w]:w;   // the seat that has wind w when the table starts
         var fld=document.createElement('div');fld.className='field';
         var l=document.createElement('label');l.htmlFor='gname'+i;
-        var h=document.createElement('span');h.className='han';h.textContent=ROUNDS[i].h;
-        l.appendChild(h);l.appendChild(document.createTextNode(ROUNDS[i].en+' seat'));
+        var h=document.createElement('span');h.className='han';h.textContent=ROUNDS[w].h;
+        l.appendChild(h);l.appendChild(document.createTextNode(ROUNDS[w].en+' seat'));
         var inp=document.createElement('input');inp.id='gname'+i;inp.maxLength=30;inp.autocomplete='off';inp.setAttribute('autocorrect','off');inp.setAttribute('autocapitalize','off');inp.spellcheck=false;inp.placeholder='Player '+(i+1);
         inp.value=game.names[i];
         inp.addEventListener('input',function(){game.names[i]=inp.value;saveGame();renderGame();nameDrop(i);nameStatus(i);});
@@ -2504,7 +2508,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
         var st=document.createElement('div');st.className='nst';st.id='gnst'+i;st.setAttribute('aria-live','polite');
         fld.appendChild(l);fld.appendChild(wrap);fld.appendChild(st);box.appendChild(fld);
         setTimeout(function(){nameStatus(i);},0);
-      })(i);
+      })(w);
     }
     $('gtitle').value=game.title;$('gdate').value=game.date;
     $('guse').checked=game.useStart;$('gstart').value=game.start;$('gstart').disabled=!game.useStart;
@@ -2557,6 +2561,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     $('gseatWrap').hidden=!seatable;
     var rii=rs.pay==='riichi';$('griichi').hidden=!rii;if(rii)riiSetup();
     $('seatHint').hidden=!(seatable&&game.seatRotation);
+    if(seatable&&game.seatRotation){var sf0=segFrom();$('seatHint').textContent=sf0?'This table starts at the '+ROUNDS[sf0].en+' round: the seats below are named by the winds of the '+ROUNDS[sf0].en+' round. Enter each player where they sit now, East first, then counter-clockwise (South, West, North).':'Seat rotation is on: enter the players in seating order, East first, then counter-clockwise (South, West, North).';}
     if(seatable)$('gseat').checked=!!game.seatRotation;
     $('gcustom').hidden=!isCustom;
     if(isCustom){
@@ -2626,7 +2631,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     $('gcMin').addEventListener('input',function(){game.custom.minPoint=this.value;syncGameMode();saveGame();renderGame();});
     $('gcStreak').addEventListener('input',function(){game.custom.maxStreak=this.value;syncGameMode();saveGame();renderGame();});
     $('gcWall').addEventListener('change',function(){game.custom.deadwall=this.checked;syncGameMode();saveGame();renderGame();});
-    $('gseat').addEventListener('change',function(){game.seatRotation=this.checked;syncGameMode();saveGame();renderGame();});
+    $('gseat').addEventListener('change',function(){game.seatRotation=this.checked;syncGameMode();saveGame();buildGameSetup();renderGame();});
     // MCR-Custom's base point: follows every keystroke; when the box is left it shows the value that is really used (0 to 99)
     $('gmcrBase').addEventListener('input',function(){game.mcrBase=this.value;syncGameMode();saveGame();renderGame();});
     $('gmcrBase').addEventListener('change',function(){game.mcrBase=this.value;game.mcrBase=modeConfig().basePoint;this.value=game.mcrBase;syncGameMode();saveGame();renderGame();});

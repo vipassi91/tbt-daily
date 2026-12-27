@@ -77,7 +77,7 @@
   var BUILTIN = [
     R({ id: 'casual', name: 'Casual', order: 1, min: 1, streak: 4 }),
     R({ id: 'default', name: 'Default', order: 2, min: 2, streak: 4 }),
-    R({ id: 'tournament', name: 'Tournament', order: 3, min: 2, streak: 1, seat: 'host', seatDefault: true, startDefault: '240' }),
+    R({ id: 'tournament', name: 'Tournament', order: 3, min: 2, streak: 1, seat: 'host', seatDefault: false, startDefault: '240' }),   // seat rotation off at the start: in a tournament the players change seats between sessions already
     R({ id: 'custom', name: 'Custom', order: 4, min: 2, streak: 4, hostSets: true, seat: 'host', seatDefault: true }),
     R(ext(HK, { id: 'hkc', name: 'Half Spicy', short: 'HK Half Spicy', order: 1 })),
     R(ext(HK, { id: 'hkf', name: 'Full Spicy', short: 'HK Full Spicy', order: 2, pay: 'double' })),

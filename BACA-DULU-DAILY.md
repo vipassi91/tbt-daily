@@ -2281,3 +2281,14 @@ Bunga dan musim di baris ubin kartu Big win sekarang tampil sebagai gambar bunga
 - Untuk mengecek kenapa sebuah turnamen belum punya recap: buka `/api/events/<id event>?why=1`; kolom `recapWhy` menjelaskan alasannya (misalnya turnamen belum ditandai selesai).
 
 **Berkas yang berubah:** `events.html`, `tournament.html`, `functions/_recap.js`, `functions/api/events/[id].js`, dan catatan ini.
+
+## Update terbaru (v119): paket gabungan v115 sampai v118
+
+Satu paket berisi semua perubahan v115, v116, v117 dan v118 (lihat catatan masing-masing di atas). Deploy sebelumnya gagal karena `functions/_tourlib.js` tidak ikut terupload. Paket ini berisi semua berkasnya.
+
+- v115: skor turnamen ikut nama yang tertulis di scoreboard.
+- v116: bunga di kartu Big win tampil sebagai gambar bunga (bukan ubin bulat). Setelah deploy, reload layar TV dan HP helper.
+- v117: recap turnamen, rotasi kursi Tournament mati secara default, label kursi scoreboard untuk game segmen.
+- v118: link recap langsung ke bagian recap, pengecekan `?why=1`.
+
+**Berkas:** `events.html`, `tournament.html`, `scoreboard.html`, `admin-ruleset.html`, `assets/js/rules.js`, `assets/js/sb-main.js`, `functions/_tour.js`, `functions/_rules.js`, `functions/_recap.js`, `functions/_tourlib.js`, `functions/api/events/[id].js`, dan catatan ini.
