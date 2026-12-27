@@ -2306,3 +2306,11 @@ Satu paket berisi semua perubahan v115, v116, v117 dan v118 (lihat catatan masin
 - **Big hand (pola 8 poin ke atas, tanpa bunga dan bonus):** kartu "Big hand paling sering" (pola, berapa kali, dan siapa saja), "Klub big hand" (semua pemain yang membuat big hand beserta polanya, 8 per kartu), dan "Big hand hari ini" (setiap big hand dan jumlah kemunculannya).
 
 **Berkas yang berubah:** `events.html`, `functions/_recap.js`, dan catatan ini.
+
+## Update terbaru (v122): tab Stats di helper, big hand termasuk tumpukan pola
+
+- **Big hand:** hand yang jumlah polanya 8 poin atau lebih, satu pola maupun beberapa pola ditumpuk (bunga dan bonus menang tidak dihitung, maksimal 13). Dicatat per kombinasi pola.
+- **Kartu recap big hand:** "Klub big hand" (jumlah big hand per pemain dan big hand terbaiknya), "Big hand hari ini" (kombinasi yang paling sering, plus "dan N lainnya"), "Big hand paling sering" (hanya kalau ada kombinasi yang dibuat 2 kali atau lebih).
+- **Tab Stats di tournament helper** (di antara Standings dan Find a player, hanya untuk admin dan host): ringkasan turnamen, tabel semua pemain (bisa diurutkan per kolom), daftar semua big hand dengan pembuatnya, dan semua pola dengan jumlahnya. Bisa dipakai sejak ronde pertama selesai; tombol Refresh mengambil angka terbaru dari scoreboard.
+
+**Berkas yang berubah:** `tournament.html`, `events.html`, `functions/_recap.js`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini.

@@ -72,6 +72,10 @@ textarea{min-height:160px;resize:vertical;line-height:1.5}
 .sc{text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
 .mv{font-size:12px;color:var(--muted);display:block;font-weight:500}
 table.st{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.stgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;margin-top:12px}.stbox{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}.stbox b{display:block;font:700 24px var(--sans);font-variant-numeric:tabular-nums}.stbox small{font-size:13px;color:var(--muted);font-weight:500}.stbox span{font-size:12px;color:var(--muted)}
+.stwrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px}.stt{min-width:1100px}.stt th,.stt td{white-space:nowrap}.stt td:nth-child(2),.stt th:nth-child(2){position:sticky;left:0;background:var(--surface);z-index:1}
+.sth{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:4px 2px;cursor:pointer;min-height:32px}.sth.on{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.stl th,.stl td{text-align:left!important;vertical-align:top}.stl td:nth-child(2),.stl td:nth-child(3){white-space:nowrap}
 table.st th{text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:8px 6px;border-bottom:1px solid var(--line)}
 table.st td{text-align:right;padding:9px 6px;border-bottom:1px solid var(--line)}
 table.st th:nth-child(2),table.st td:nth-child(2){text-align:left}
@@ -563,10 +567,10 @@ function render(){syncUma();
   if(SV.on&&!SV.auth){renderLogin();return;}
 
   $('sub').textContent=S.started?(S.name||'Tournament')+' · '+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]:'Tables, seats and standings';
-  var T=[['setup','1. Setup'],['checkin','2. Check-in'],['chart','3. Seating chart'],['rounds','4. Scores'],['standings','5. Standings'],['find','Find a player']];
+  var T=[['setup','1. Setup'],['checkin','2. Check-in'],['chart','3. Seating chart'],['rounds','4. Scores'],['standings','5. Standings']].concat(SV.on?[['stats','Stats']]:[]).concat([['find','Find a player']]);
   $('tabs').innerHTML=T.map(function(t){return '<button class="chip" data-tab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'"'+(!S.started&&t[0]!=='setup'&&t[0]!=='checkin'?' disabled':'')+'>'+t[1]+'</button>';}).join('');
   if(SV.on)$('sub').textContent=(S.started?$('sub').textContent:(SV.ev?SV.ev.title:''))+(SV.me?' \u00b7 '+(SV.role==='admin'?'admin':'host '+SV.me):'');
-  $('main').innerHTML=(SV.on&&(tab==='chart'||tab==='rounds'||tab==='standings')&&S.started?tvCtlHtml(tab==='rounds'?(view==null||view>=S.rounds.length?S.rounds.length-1:view):S.rounds.length-1):SV.on&&!S.started&&(tab==='checkin'||tab==='setup')?tvCtlHtml(-1):'')+(tab==='checkin'?checkinHtml():S.sim&&S.started?'<div class="simbar"><b>Simulation:</b> these scores are examples. <button class="btn" data-a="reset">Clear and start for real</button></div>':'')+(tab==='checkin'?'':tab==='setup'?setupHtml():tab==='chart'?chartHtml():tab==='rounds'?roundsHtml():tab==='standings'?standingsHtml()+'<div class="row noprint"><button class="btn" data-a="standscreen">Standings on screen</button></div>':findHtml());
+  $('main').innerHTML=(SV.on&&(tab==='chart'||tab==='rounds'||tab==='standings')&&S.started?tvCtlHtml(tab==='rounds'?(view==null||view>=S.rounds.length?S.rounds.length-1:view):S.rounds.length-1):SV.on&&!S.started&&(tab==='checkin'||tab==='setup')?tvCtlHtml(-1):'')+(tab==='checkin'?checkinHtml():S.sim&&S.started?'<div class="simbar"><b>Simulation:</b> these scores are examples. <button class="btn" data-a="reset">Clear and start for real</button></div>':'')+(tab==='checkin'?'':tab==='setup'?setupHtml():tab==='chart'?chartHtml():tab==='rounds'?roundsHtml():tab==='standings'?standingsHtml()+'<div class="row noprint"><button class="btn" data-a="standscreen">Standings on screen</button></div>':tab==='stats'&&SV.on?statsHtml():findHtml());
 }
 function setupHtml(){
   if(S.started)return spHtml()+'<div class="card"><h2>'+esc(S.name||'Tournament')+'</h2><p class="hint">'+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]+' · each round '+windsTxt(S.fmt.winds)+' · ranked by '+(S.score.by==='place'?'placement points ('+S.score.place.join(' / ')+')':S.score.by==='tp'?'tournament points (net + uma '+umaTxt(umaNow())+')':'total score')+'.</p>'
@@ -1237,6 +1241,9 @@ function svSponsors(){
 }
 function svClick(a,b){
   if(!a)return false;
+  if(a==='stload'){stLoad();return true;}
+  if(a==='stsort'){SV.stSort=b.dataset.v;render();return true;}
+  if(a==='stallpat'){SV.stAllPat=true;render();return true;}
   if(a==='svpw'){var v=($('svPw').value||'').trim();if(!v)return true;try{sessionStorage.setItem('tbt-admin-pw',v);}catch(e){}SV.err='';svStart();return true;}
   if(a==='svadd'){var have={};names().forEach(function(n){have[n]=1;});var add=bookedNames().filter(function(p){return !have[p.name];});S.fl=S.fl||{};
     add.forEach(function(p){S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+p.name;var k=SV.ev.sessions.map(function(x){return x.id;}).indexOf(p.session);S.fl[p.name]=Math.max(0,Math.min(3,k));});save();render();return true;}
@@ -1638,6 +1645,35 @@ function sfxPlay(name){
     else if(name==='clack'){[0,.09,.16,.3].forEach(function(at){var len=Math.floor(AC.sampleRate*.05),buf=AC.createBuffer(1,len,AC.sampleRate),d=buf.getChannelData(0);for(var i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,6);
       var src=AC.createBufferSource(),bp=AC.createBiquadFilter(),g=AC.createGain();src.buffer=buf;bp.type='bandpass';bp.frequency.value=2400+Math.random()*900;bp.Q.value=3;g.gain.value=.9;src.connect(bp);bp.connect(g);g.connect(AC.destination);src.start(AC.currentTime+at);});}
   }catch(e){}
+}
+
+// ---------- the Stats tab: the tournament's numbers from the scoreboards (the recap shows only the highlights) ----------
+SV.st=null;SV.stAt=0;SV.stBusy=false;SV.stSort='place';SV.stErr='';SV.stAllPat=false;
+function stLoad(){if(SV.stBusy)return;SV.stBusy=true;SV.stErr='';render();
+  call('POST',{action:'stats'}).then(function(j){SV.stBusy=false;if(j.ok){SV.st=j;SV.stAt=Date.now();}else SV.stErr=j.error||'The stats could not be loaded.';render();}).catch(function(){SV.stBusy=false;SV.stErr='No connection. Try again.';render();});}
+function statsHtml(){
+  if(!SV.st&&!SV.stBusy&&!SV.stErr)setTimeout(stLoad,0);
+  var head='<div class="card"><div class="row" style="justify-content:space-between;align-items:center"><h2 style="margin:0">Tournament stats</h2><button class="btn" data-a="stload"'+(SV.stBusy?' disabled':'')+'>'+(SV.stBusy?'Loading…':'Refresh')+'</button></div>'
+    +'<p class="hint" style="margin-top:6px">From the scoreboards of every round played'+(SV.stAt?' · updated '+new Date(SV.stAt).toTimeString().slice(0,5):'')+'. Hands typed by hand (without a scoreboard) count only in the scores.</p>'+(SV.stErr?'<p class="hint" style="color:var(--red)">'+esc(SV.stErr)+'</p>':'');
+  var j=SV.st;if(!j)return head+'</div>';
+  if(j.empty)return head+'<p class="hint">No round has finished yet.</p></div>';
+  var d=j.stats,s=d.stats||{},f=function(v){return v==null?'–':fmt(v);};
+  var box=function(v,l){return '<div class="stbox"><b>'+v+'</b><span>'+l+'</span></div>';};
+  var h=head+'<div class="stgrid">'+box(s.hands||0,'hands')+box(s.tables||0,'tables')+box(s.hu||0,'Hu')+box((s.zimo||0)+(s.hands?' <small>('+Math.round(s.zimo/s.hands*100)+'%)</small>':''),'Zi Mo')+box(s.draws||0,'draws')+box(f(s.moved),'points moved')+box(s.avg==null?'–':s.avg,'points per win')+'</div>'
+    +(j.finished?'<div class="row" style="margin-top:12px"><a class="btn" target="_blank" rel="noopener" href="/events/'+encodeURIComponent(EVID)+'?recap">Open the recap</a></div>':'')+'</div>';
+  // every player: click a column to sort by it
+  var C=[['place','#'],['name','Player'],['value',d.unit],['hands','Hands'],['won','Won'],['wr','Win %'],['hu','Hu'],['zimo','Zi Mo'],['dealt','Deal-in'],['dr','Deal-in %'],['bestD','Best hand'],['bestPt','Most pts'],['bestS','Best session'],['worstS','Worst session'],['ws','Win streak'],['ds','Deal-in streak'],['big','Big hands'],['fl','Flowers']];
+  var k=SV.stSort,rows=d.table.slice().sort(function(a,b){if(k==='name')return a.name.localeCompare(b.name);if(k==='place')return a.place-b.place;var x=a[k],y=b[k];if(x==null&&y==null)return a.place-b.place;if(x==null)return 1;if(y==null)return -1;return (k==='dr'||k==='dealt'||k==='ds'||k==='worstS'?x-y:y-x)||a.place-b.place;});
+  h+='<div class="card"><h2>Players</h2><p class="hint">Tap a column to sort by it. Deal-in, its rate and streak and the worst session sort lowest first.</p><div class="stwrap"><table class="st stt"><thead><tr>'+C.map(function(c){return '<th><button class="sth'+(k===c[0]?' on':'')+'" data-a="stsort" data-v="'+c[0]+'">'+esc(c[1])+'</button></th>';}).join('')+'</tr></thead><tbody>'
+    +rows.map(function(r){return '<tr><td>'+r.place+'</td><td>'+esc(r.name)+'</td><td><b>'+f(r.value)+'</b></td><td>'+r.hands+'</td><td>'+r.won+'</td><td>'+(r.wr==null?'–':r.wr+'%')+'</td><td>'+r.hu+'</td><td>'+r.zimo+'</td><td>'+r.dealt+'</td><td>'+(r.dr==null?'–':r.dr+'%')+'</td><td>'+(r.bestD==null?'–':(r.bestD>0?'+':'')+fmt(r.bestD))+'</td><td>'+f(r.bestPt)+'</td><td>'+(r.bestS==null?'–':(r.bestS>0?'+':'')+fmt(r.bestS))+'</td><td>'+(r.worstS==null?'–':(r.worstS>0?'+':'')+fmt(r.worstS))+'</td><td>'+r.ws+'</td><td>'+r.ds+'</td><td>'+r.big+'</td><td>'+f(r.fl)+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  // the big hands (patterns adding up to 8 points or more, flowers and bonuses left out)
+  h+='<div class="card"><h2>Big hands</h2><p class="hint">Hands whose patterns add up to 8 points or more, one pattern or several stacked. Flowers and win bonuses are left out.</p>'
+    +(d.bigHands&&d.bigHands.length?'<div class="stwrap"><table class="st stl"><thead><tr><th>Hand</th><th>Pts</th><th>Times</th><th>Made by</th></tr></thead><tbody>'+d.bigHands.map(function(b){return '<tr><td>'+esc(b.l)+'</td><td>'+b.p+'</td><td>'+b.n+'</td><td>'+b.who.map(function(w){return esc(w[0])+(w[1]>1?' ×'+w[1]:'');}).join(', ')+'</td></tr>';}).join('')+'</tbody></table></div>':'<p class="hint">No big hand yet.</p>')+'</div>';
+  // every pattern made (flowers and bonuses left out)
+  var P=d.patterns||[],more=P.length>15&&!SV.stAllPat;
+  h+='<div class="card"><h2>Patterns</h2><p class="hint">How often each pattern was made in a winning hand. Flowers and win bonuses are left out.</p>'
+    +(P.length?'<div class="stwrap"><table class="st stl"><thead><tr><th>Pattern</th><th>Times</th></tr></thead><tbody>'+(more?P.slice(0,15):P).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+p[1]+'</td></tr>';}).join('')+'</tbody></table></div>'+(more?'<div class="row" style="margin-top:10px"><button class="btn" data-a="stallpat">Show all '+P.length+'</button></div>':''):'<p class="hint">No pattern recorded yet.</p>')+'</div>';
+  return h;
 }
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();

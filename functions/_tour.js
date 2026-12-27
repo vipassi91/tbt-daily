@@ -3,6 +3,7 @@ import { nameKey, ensureRegistryTables } from './_players.js';
 import { createTableRow } from './_tables.js';
 import { ensureEventTables, loadEvents, randomId, randomToken, nowIso } from './_events.js';
 import { mayManage } from './_eventsadmin.js';
+import { statsFor } from './_recap.js';
 
 // Tournaments, kept on the server and tied to an event. Only the admin and the hosts of that event may run one.
 // The tournament page keeps the whole tournament as one state object (the same one it keeps on the device) and saves it here
@@ -391,6 +392,12 @@ export async function makeTables(env, actor, eventId, b) {
   }
   const all = await tablesOf(env, ev.id);
   return { ok: true, tables: all[key] || [], dayId: day.id };
+}
+
+// ---- the tournament's statistics, for the helper's Stats tab ----
+export async function tourStats(env, actor, eventId) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  return statsFor(env, g.ev.id);
 }
 
 // ---- the scores of a round's scoreboard tables, per player id (the scorer's totals; a finished table says so) ----

@@ -18,6 +18,14 @@ function tilesOf(ev, i) {
   return { h: t.h.map(n).filter(function (x) { return x !== null; }).slice(0, 18), m: (Array.isArray(t.m) ? t.m : []).slice(0, 5).map(function (m) { return [String(m && m[0] || '').slice(0, 1), n(m && m[1]), m && m[2] ? 1 : 0]; }).filter(function (m) { return m[1] !== null; }), w: n(t.w), f: (Array.isArray(t.f) ? t.f : []).map(n).filter(function (x) { return x !== null; }).slice(0, 8) };
 }
 
+// the helper's Stats tab: the same numbers at any time once the tournament started (not cached)
+export async function statsFor(env, eventId) {
+  const row = await env.DB.prepare('SELECT state FROM tournaments WHERE event_id = ?').bind(String(eventId)).first();
+  if (!row) return { error: 'There is no tournament yet.', status: 404 };
+  let st = null; try { st = JSON.parse(row.state); } catch (e) { st = null; }
+  if (!st || !st.started || !Array.isArray(st.rounds) || !st.rounds.some(function (r) { return r.done; })) return { ok: true, empty: true };
+  return { ok: true, stats: await build(env, eventId, st, true), finished: !!st.finished };
+}
 // why (optional): an object that gets the reason when there is no recap (for /api/events/:id?why=1)
 export async function recapFor(env, eventId, why) {
   const no = function (r) { if (why) why.reason = r; return null; };
@@ -35,7 +43,7 @@ export async function recapFor(env, eventId, why) {
   return data;
 }
 
-async function build(env, eventId, st) {
+async function build(env, eventId, st, full) {
   const players = (st.players || []).filter(function (p) { return p && p.id != null; });
   const NAME = {}; players.forEach(function (p) { NAME[p.id] = String(p.name || ''); });
   const byKey = {}; players.forEach(function (p) { const k = nkey(p.name); if (k) (byKey[k] = byKey[k] || []).push(String(p.id)); });
@@ -65,7 +73,7 @@ async function build(env, eventId, st) {
 
   // ---- the hands, from the scoreboards of this draw ----
   const H = {};   // per player: hands won (hu from a discard, zi mo), deal-ins, hands played
-  const get = function (id) { return H[id] = H[id] || { won: 0, hu: 0, zimo: 0, dealt: 0, hands: 0, fl: 0, flw: 0 }; };
+  const get = function (id) { return H[id] = H[id] || { won: 0, hu: 0, zimo: 0, dealt: 0, hands: 0, fl: 0, flw: 0, big: 0, bestD: null, bestPt: null }; };
   const seq = {};   // per player, every hand they played: [round, hand, won, dealt], for the streaks
   const pat = {};   // pattern → how often it was made
   // the best of each kind, all of them when tied: [item, ...] (best keeps those with the highest v)
@@ -109,12 +117,15 @@ async function build(env, eventId, st) {
           const id = real(i); if (!id) return;
           const s = get(id); s.won++; if (zm) s.zimo++; else s.hu++;
           const labels = labelsOf(pats, i);
-          labels.forEach(function (c) { if (isBonus(c.l)) return; const o = pat[c.l] = pat[c.l] || { n: 0, who: id, ri: ri, ti: x.ti }; o.n++;
-            if (c.p >= 8) { const b = bigP[c.l] = bigP[c.l] || { n: 0, p: c.p, who: {} }; b.n++; b.who[id] = (b.who[id] || 0) + 1; } });   // the pattern counts leave out flowers and win bonuses
+          labels.forEach(function (c) { if (isBonus(c.l)) return; const o = pat[c.l] = pat[c.l] || { n: 0, who: id, ri: ri, ti: x.ti }; o.n++; });   // the pattern counts leave out flowers and win bonuses
+          // a big hand: its patterns (flowers and bonuses left out) add up to 8 points or more, one pattern or several stacked
+          const nb = labels.filter(function (c) { return !isBonus(c.l); }).sort(function (a, b) { return b.p - a.p; }), nbSum = nb.reduce(function (t, c) { return t + c.p; }, 0);
+          if (nbSum >= 8) { const bk = nb.map(function (c) { return c.l; }).join(' + '), b = bigP[bk] = bigP[bk] || { n: 0, p: Math.min(nbSum, 13), who: {} }; b.n++; b.who[id] = (b.who[id] || 0) + 1; s.big++; }
           const pv = ev.pts ? (ev.pts[i] != null ? +ev.pts[i] : ev.pts[String(i)] != null ? +ev.pts[String(i)] : null) : null;
           if (pv != null && isFinite(pv)) { T.ptSum += pv; T.ptN++; }
           const tl = tilesOf(ev, i); if (tl) { s.flw++; s.fl += tl.f.length; }   // flowers: only from a hand entered with Pick Tiles
           const hand = { id: id, pt: pv, d: D[i], ri: ri, ti: x.ti, p: labels.map(function (c) { return c.l; }).slice(0, 5), t: tilesOf(ev, i), zm: zm };
+          if (s.bestD == null || D[i] > s.bestD) s.bestD = D[i]; if (pv != null && (s.bestPt == null || pv > s.bestPt)) s.bestPt = pv;
           if (D[i] > 0) best(bigL, hand, D[i]);                  // the most won with one hand
           if (pv != null && pv > 0) best(ptsL, hand, pv);        // the most points (before the score)
         });
@@ -181,6 +192,7 @@ async function build(env, eventId, st) {
     const a = seq[id].sort(function (p, q) { return p[0] - q[0] || p[1] - q[1]; });
     let w = 0, d = 0, n = 0, bw = 0, bd = 0, bn = 0;
     a.forEach(function (h) { w = h[2] ? w + 1 : 0; d = h[3] ? d + 1 : 0; n = h[2] ? 0 : n + 1; bw = Math.max(bw, w); bd = Math.max(bd, d); bn = Math.max(bn, n); });
+    get(id).ws = bw; get(id).ds = bd;
     if (bw) best(wsL, { id: id, v: bw }, bw); if (bd) best(dsL, { id: id, v: bd }, bd); if (bn) best(dryL, { id: id, v: bn }, bn);
   });
   if (wsL.length && wsL[0].v >= 2) each(wsL, function (o) { return { k: 'streak', title: 'Longest win streak', nick: 'Unstoppable', line: 'Hu, hu, and hu again.', name: name(o.id), big: String(o.v), unit: 'hands won in a row' }; });
@@ -211,21 +223,30 @@ async function build(env, eventId, st) {
   // the big hands (a pattern of 8 points or more): the one made most often, who made one, and how often each was made
   const BP = Object.keys(bigP).map(function (l) { return { l: l, n: bigP[l].n, p: bigP[l].p, who: bigP[l].who }; }).sort(function (a, b) { return b.n - a.n || b.p - a.p; });
   if (BP.length) {
-    each(BP.filter(function (b) { return b.n === BP[0].n; }), function (b) { const w = Object.keys(b.who); return { k: 'bigpat', title: 'Big hand made most often', nick: 'Crowd Favourite', line: 'Everyone wanted a piece of it.', name: b.l, big: String(b.n), unit: b.n === 1 ? 'time' : 'times', detail: 'By ' + w.map(function (id) { return name(id) + (b.who[id] > 1 ? ' ×' + b.who[id] : ''); }).join(', ') }; });
+    const bpTop = BP.filter(function (b) { return b.n === BP[0].n; });   // only when one big hand (or up to 3 tied) was made more than once
+    if (BP[0].n >= 2 && bpTop.length <= 3) each(bpTop, function (b) { const w = Object.keys(b.who); return { k: 'bigpat', title: 'Big hand made most often', nick: 'Crowd Favourite', line: 'Everyone wanted a piece of it.', name: b.l, big: String(b.n), unit: b.n === 1 ? 'time' : 'times', detail: 'By ' + w.map(function (id) { return name(id) + (b.who[id] > 1 ? ' ×' + b.who[id] : ''); }).join(', ') }; });
     // the big hand club: everyone who made one, with what (8 a card)
-    const club = {}; BP.forEach(function (b) { Object.keys(b.who).forEach(function (id) { (club[id] = club[id] || []).push(b.l + (b.who[id] > 1 ? ' ×' + b.who[id] : '')); }); });
-    const rows = Object.keys(club).sort(function (a, b) { return club[b].length - club[a].length || (finalPlace[a] || 999) - (finalPlace[b] || 999); }).map(function (id) { return [name(id), club[id].join(', ')]; });
+    // per member: how many big hands, and their best one (the most points)
+    const club = {}; BP.forEach(function (b) { Object.keys(b.who).forEach(function (id) { const m = club[id] = club[id] || { n: 0, best: null }; m.n += b.who[id]; if (!m.best || b.p > m.best.p) m.best = b; }); });
+    const rows = Object.keys(club).sort(function (a, b) { return club[b].n - club[a].n || club[b].best.p - club[a].best.p || (finalPlace[a] || 999) - (finalPlace[b] || 999); }).map(function (id) { return [name(id), club[id].n + '×', club[id].best.l + ' · ' + club[id].best.p + ' pts']; });
     for (let q = 0; q < rows.length; q += 8) add({ k: 'bigclub', title: 'The big hand club', nick: 'Members Only', rows: rows.slice(q, q + 8), page: rows.length > 8 ? [q / 8 + 1, Math.ceil(rows.length / 8)] : null });
     // every big hand and how often it was made
     const rows2 = BP.map(function (b) { return [b.l, b.n + '×', b.p + ' pts']; });
-    for (let q = 0; q < rows2.length; q += 8) add({ k: 'biglist', title: 'Big hands of the day', nick: 'The Hall of Fame', rows: rows2.slice(q, q + 8), page: rows2.length > 8 ? [q / 8 + 1, Math.ceil(rows2.length / 8)] : null });
+    add({ k: 'biglist', title: 'Big hands of the day', nick: 'The Hall of Fame', rows: rows2.slice(0, rows2.length > 8 ? 7 : 8), more: rows2.length > 8 ? rows2.length - 7 : 0 });   // the 8 made most often (the helper's Stats tab lists them all)
   }
   // the tournament in numbers
   const PK = Object.keys(pat).map(function (k) { return { l: k, n: pat[k].n }; }).sort(function (a, b) { return b.n - a.n; });
   const stats = T.hands ? { hands: T.hands, tables: T.tables, hu: T.hu, zimo: T.zimo, draws: T.draws, moved: r2(T.moved), avg: T.ptN ? Math.round(T.ptSum / T.ptN * 10) / 10 : null, fav: PK[0] ? PK[0].l : null, favN: PK[0] ? PK[0].n : 0, rare: PK.length > 2 && PK[PK.length - 1].n <= 2 ? PK[PK.length - 1].l : null } : null;
   // the bottom of the standings, as a podium the wrong way up (only with enough players)
   const bottom = list.length >= 8 ? list.slice(-3).reverse().map(function (x) { return { place: x.shown, name: name(x.id), value: r2(val(x)) }; }) : [];
-  return { players: real.length, rounds: rounds.length, hands: T.hands, unit: unit, top: top, bottom: bottom, stats: stats, cards: cards };
+  const out = { players: real.length, rounds: rounds.length, hands: T.hands, unit: unit, top: top, bottom: bottom, stats: stats, cards: cards };
+  if (full) {
+    // for the helper's Stats tab: every player's numbers, every pattern and every big hand
+    out.table = list.map(function (x) { const h = H[x.id] || get(x.id), sv = per[x.id] || []; return { place: x.shown, name: name(x.id), value: r2(val(x)), net: r2(x.total), uma: r2(x.uma), sessions: x.played, hands: h.hands, won: h.won, hu: h.hu, zimo: h.zimo, dealt: h.dealt, wr: h.hands ? Math.round(h.won / h.hands * 1000) / 10 : null, dr: h.hands ? Math.round(h.dealt / h.hands * 1000) / 10 : null, bestD: h.bestD, bestPt: h.bestPt, bestS: sv.length ? r2(Math.max.apply(null, sv)) : null, worstS: sv.length ? r2(Math.min.apply(null, sv)) : null, ws: h.ws || 0, ds: h.ds || 0, big: h.big, fl: h.flw ? h.fl : null, places: places[x.id] || [] }; });
+    out.patterns = PK.map(function (p) { return [p.l, p.n]; });
+    out.bigHands = BP.map(function (b) { return { l: b.l, n: b.n, p: b.p, who: Object.keys(b.who).map(function (id) { return [name(id), b.who[id]]; }) }; });
+  }
+  return out;
 }
 // flowers, seasons and the win bonuses (last tile, replacement tile, robbing a kong, self-pick): not patterns of the hand itself
 const BONUS = new Set(["all flowers or all seasons", "double kong replacement", "double replacement tile", "eight flowers", "flower in season", "imperial garden", "last tile", "no flower / season", "no flowers or seasons", "replacement tile", "robbing a kong", "robbing the kong", "royal garden", "seat flower or season", "self-pick", "set of flowers / seasons", "seven flowers", "win by imperial garden", "win by royal garden", "win by kong replacement"]);
