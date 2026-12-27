@@ -2292,3 +2292,17 @@ Satu paket berisi semua perubahan v115, v116, v117 dan v118 (lihat catatan masin
 - v118: link recap langsung ke bagian recap, pengecekan `?why=1`.
 
 **Berkas:** `events.html`, `tournament.html`, `scoreboard.html`, `admin-ruleset.html`, `assets/js/rules.js`, `assets/js/sb-main.js`, `functions/_tour.js`, `functions/_rules.js`, `functions/_recap.js`, `functions/_tourlib.js`, `functions/api/events/[id].js`, dan catatan ini.
+
+## Update terbaru (v120): pola di recap tanpa bunga dan bonus
+
+"Pola paling sering" dan "Pola paling langka" di kartu Turnamen dalam angka sekarang hanya menghitung pola hand. Bunga, musim, garden dan bonus menang (Last Tile, Replacement Tile, Robbing A Kong, Self-Pick) tidak ikut dihitung. Recap yang sudah tersimpan diperbarui sendiri paling lama 10 menit setelah deploy.
+
+**Berkas yang berubah:** `functions/_recap.js` dan catatan ini.
+
+## Update terbaru (v121): download semua kartu, kartu untuk yang seri, kartu big hand
+
+- **Unduh semua:** tombol di judul bagian recap. Pilih Post 4:5 atau Story 9:16, lalu semua kartu diunduh sebagai PNG dalam satu file ZIP (bernomor urut, warna sesuai pilihan tiap kartu).
+- **Seri:** kalau beberapa pemain atau meja sama-sama terbaik, masing-masing dapat kartu sendiri dengan tanda "Seri 1/2". Lebih dari 6 yang seri digabung jadi satu kartu berisi semua nama. "Selalu plus" dan "Selalu juara 1 atau 2" menampilkan semua pemain yang memenuhi syarat.
+- **Big hand (pola 8 poin ke atas, tanpa bunga dan bonus):** kartu "Big hand paling sering" (pola, berapa kali, dan siapa saja), "Klub big hand" (semua pemain yang membuat big hand beserta polanya, 8 per kartu), dan "Big hand hari ini" (setiap big hand dan jumlah kemunculannya).
+
+**Berkas yang berubah:** `events.html`, `functions/_recap.js`, dan catatan ini.
