@@ -405,12 +405,36 @@ function tilesOf(ev, i) {
   const n = function (x) { x = Number(x); return Number.isInteger(x) && x >= 0 && x < 42 ? x : null; };
   return { h: t.h.map(n).filter(function (x) { return x !== null; }).slice(0, 18), m: (Array.isArray(t.m) ? t.m : []).slice(0, 5).map(function (m) { return [String(m && m[0] || '').slice(0, 1), n(m && m[1]), m && m[2] ? 1 : 0]; }).filter(function (m) { return m[1] !== null; }), w: n(t.w), f: (Array.isArray(t.f) ? t.f : []).map(n).filter(function (x) { return x !== null; }).slice(0, 8) };
 }
+// Who sits in each seat of a scoreboard: the seats were filled with the tournament's players when the table was made.
+// When someone corrects a name on the scoreboard (two players were in each other's seats), the score must follow the name:
+// a scoreboard name that is exactly one tournament player's name (case and spaces aside) gives that seat to that player.
+function nkey(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase(); }
+async function namesOf(env, eventId) {
+  const m = {};
+  try {
+    const row = await env.DB.prepare('SELECT state FROM tournaments WHERE event_id = ?').bind(eventId).first();
+    const st = row ? JSON.parse(row.state) : null;
+    ((st && st.players) || []).forEach(function (p) { if (!p || p.id == null) return; const k = nkey(p.name); if (!k) return; (m[k] = m[k] || []).push(String(p.id)); });
+  } catch (e) { }
+  return m;
+}
+function byName(ids, game, names) {
+  const sn = Array.isArray(game && game.names) ? game.names : [];
+  const out = (ids || []).slice(0, 4); while (out.length < 4) out.push('');
+  const pick = [0, 1, 2, 3].map(function (i) { const hit = names[nkey(sn[i])]; return hit && hit.length === 1 ? hit[0] : null; });
+  // use the names only when they name four different players (or leave a seat to its first player): no player may end up twice
+  const seen = {}; let ok = true;
+  pick.forEach(function (id, i) { const v = id || out[i]; if (!v) return; if (seen[v]) ok = false; seen[v] = 1; });
+  return ok ? pick.map(function (id, i) { return id || out[i]; }) : out;
+}
 // the biggest hand each player won in the whole tournament (all its scoreboards): the points and the patterns, for the winners screen
 async function bestHands(env, eventId) {
+  const names = await namesOf(env, eventId);
   const r = await env.DB.prepare('SELECT x.seats, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ?').bind(eventId).all();
   const best = {};
   r.results.forEach(function (x) {
     let ids = [], game = {}; try { ids = JSON.parse(x.seats); game = JSON.parse(x.rounds); } catch (e) { return; }
+    ids = byName(ids, game, names);
     const cfg = modeConfig(game), rp = replay(game.events || [], cfg), rii = cfg.rs && cfg.rs.pay === 'riichi';
     rp.hands.forEach(function (h) {
       if (h.late) return;
@@ -427,10 +451,12 @@ async function bestHands(env, eventId) {
   return best;
 }
 async function resultsOf(env, eventId, key) {
+  const names = await namesOf(env, eventId);
   const r = await env.DB.prepare('SELECT x.ti, x.seats, x.code, t.rounds FROM tour_tables x JOIN tables t ON t.id = x.table_id WHERE x.event_id = ? AND x.rkey = ?').bind(eventId, String(key || '')).all();
   const out = [];
   r.results.forEach(function (x) {
     let ids = [], game = {}; try { ids = JSON.parse(x.seats); game = JSON.parse(x.rounds); } catch (e) { return; }
+    ids = byName(ids, game, names);
     const cfg = modeConfig(game), rp = replay(game.events || [], cfg), tot = [0, 0, 0, 0];
     rp.hands.forEach(function (h) { if (!h.late) h.deltas.forEach(function (v, i) { tot[i] += v; }); });
     let shown = tot;

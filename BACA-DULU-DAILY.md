@@ -2249,3 +2249,9 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 
 **Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, dan catatan ini.
 **Berkas baru:** `assets/sfx/drumroll.mp3`, `assets/sfx/fanfare.mp3`, `assets/sfx/applause.mp3`, `assets/sfx/jackpot.mp3`, `assets/sfx/clock.mp3`.
+
+## Update terbaru (v115): perbaikan skor turnamen ikut nama di scoreboard
+
+Kalau nama di scoreboard meja turnamen dibetulkan (misalnya dua pemain duduk tertukar), skornya sekarang masuk ke pemain sesuai nama yang tertulis di scoreboard, bukan ke pemain yang tercatat saat meja dibuat. Berlaku untuk Live tables, Standings, Big win, klasemen di helper, dan Biggest hand. Nama di scoreboard harus sama persis dengan nama pemain di turnamen (huruf besar-kecil dan spasi tidak masalah).
+
+**Berkas yang berubah:** `functions/_tour.js` dan catatan ini.
