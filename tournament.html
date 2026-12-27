@@ -1575,7 +1575,7 @@ function bigTiles(t){
   var img=function(k,cls){var u=TILE_IMG[k];return u?'<i class="tl'+(cls?' '+cls:'')+'" style="background-image:url(\''+u+'\')"></i>':'';},h='',won=false;
   (t.m||[]).forEach(function(m){var k=m[1],a=m[0]==='c'?[k,k+1,k+2]:m[0]==='k'?[k,k,k,k]:[k,k,k];h+='<span class="grp">'+a.map(function(q){return img(q);}).join('')+'</span>';});
   h+='<span class="grp">'+t.h.map(function(q){var w=!won&&q===t.w;if(w)won=true;return img(q,w?'win':'');}).join('')+'</span>';
-  if(t.f&&t.f.length)h+='<span class="grp fl">'+t.f.map(function(q){return img(q);}).join('')+'</span>';
+  if(t.f&&t.f.length)h+='<span class="grp fl">'+t.f.map(function(q){return img(q<34?34+q:q);}).join('')+'</span>';   // flowers are kept as 0-7 (the tile pictures 34-41)
   return '<div class="tiles">'+h+'</div>';
 }
 // a short rising chime for a big win (the TV was tapped once at the start, so the browser lets it play)

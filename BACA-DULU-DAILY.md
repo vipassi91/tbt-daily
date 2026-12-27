@@ -2255,3 +2255,9 @@ Cara memulihkan ke database D1 kosong: `wrangler d1 execute <nama database> --re
 Kalau nama di scoreboard meja turnamen dibetulkan (misalnya dua pemain duduk tertukar), skornya sekarang masuk ke pemain sesuai nama yang tertulis di scoreboard, bukan ke pemain yang tercatat saat meja dibuat. Berlaku untuk Live tables, Standings, Big win, klasemen di helper, dan Biggest hand. Nama di scoreboard harus sama persis dengan nama pemain di turnamen (huruf besar-kecil dan spasi tidak masalah).
 
 **Berkas yang berubah:** `functions/_tour.js` dan catatan ini.
+
+## Update terbaru (v116): bunga di kartu Big win
+
+Bunga dan musim di baris ubin kartu Big win sekarang tampil sebagai gambar bunga yang benar (sebelumnya tampil sebagai ubin lingkaran).
+
+**Berkas yang berubah:** `tournament.html` dan catatan ini.
