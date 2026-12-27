@@ -346,6 +346,13 @@ a.e-ev[data-t] .e-dbox b{color:var(--tc)}
 a.e-ev[data-t] .e-meter:not(.full) i{background:var(--tc)}
 .e-tag[data-t]{background:color-mix(in srgb,var(--tc) 14%,transparent);color:var(--tc)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) a.e-ev[data-t] .e-dbox span{color:#F4A3A3}}
+.e-two>div{min-width:0}.rc{min-width:0;max-width:100%}
+.rc-row{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;margin:0 -2px;-webkit-overflow-scrolling:touch}
+.rc-th{flex:0 0 auto;width:min(62vw,240px);aspect-ratio:4/5;padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;scroll-snap-align:start;background:linear-gradient(160deg,#1F4B39,#0D231A);box-shadow:0 6px 18px rgba(0,0,0,.18)}
+.rc-th img{width:100%;height:100%;display:block;object-fit:cover}.rc-th img:not([src]){visibility:hidden}
+.rc-th:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.rc-sw{display:flex;gap:10px;margin:4px 0 10px}.rc-sw button{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}.rc-sw button[aria-pressed="true"]{outline:3px solid var(--accent);outline-offset:2px}
+.rc-prev{display:flex;justify-content:center;background:var(--bg);border-radius:12px;padding:8px}.rc-prev canvas{max-width:100%;max-height:52vh;width:auto;height:auto;border-radius:6px}
 </style>
 <script>
 /* If the page's own script does not start (a broken or half-uploaded file, a very old browser), the page would stay empty or dead. After 4 seconds it says so, with the first error, and offers a reload.
@@ -644,6 +651,7 @@ function vEvent(){
   return '<main class="e-wrap"><a class="e-back" href="/events">'+EI.back+'Events</a><div class="e-two"><div>'
     +'<span class="e-tag'+(e.type==='tour'?' gold':'')+'">'+TYPES[e.type]+'</span><h1 class="e-h1" style="margin-top:8px">'+esc(e.title)+'</h1>'
     +(e.place?'<p class="e-lead" style="display:flex;gap:6px;align-items:center"><span style="width:18px;height:18px;display:inline-flex">'+EI.pin+'</span>'+esc(e.place)+'</p>':'')
+    +(e.recap?recapHtml(e):'')
     +(e.about?'<div class="e-card" style="margin-top:16px"><h3>About</h3><p class="e-about">'+esc(e.about)+'</p></div>':'')
     +'<div class="e-card"'+(e.about?'':' style="margin-top:16px"')+'><h3>Good to know</h3>'
     +(e.type==='tour'?'<div class="e-kv"><span>Your table</span><span><a href="/meja?e='+encodeURIComponent(e.id)+'">Find my table and seat</a><br><span class="e-small e-muted">After the draw, see your table and seat for each round.</span></span></div>':'')
@@ -659,6 +667,212 @@ function vEvent(){
     +'<button type="button" class="e-btn pri full" style="margin-top:14px" data-x="book"'+(anyOpen?'':' disabled')+'>'+(anyOpen?'Book seats':(allClosed?'Booking closed':'Fully booked'))+'</button>'
     +'<p class="e-small e-muted" style="margin:8px 0 0;text-align:center">'+(!anyOpen&&!allClosed?'Full? Join the waiting list of a session above: we message you on WhatsApp if a seat opens.':'No account needed. Book for up to 8 people.')+'</p></div></div></div></main>';
 }
+// ---------- the recap of a finished tournament, in the style of the hand share card: one designed card per award ----------
+// a cover, the final top 4 and one card per award; the page shows them as a row of cards, a tap opens one to share (Post 4:5 or Story 9:16)
+var RC_TILE={0:'/assets/i/d5ff4c2ae4.png',1:'/assets/i/c5c451c5e6.png',2:'/assets/i/b6925115c2.png',3:'/assets/i/f4a31adfcc.png',4:'/assets/i/e741b05bc4.png',5:'/assets/i/da8966bdbc.png',6:'/assets/i/146a1c4697.png',7:'/assets/i/7d164f4ffe.png',8:'/assets/i/826c8659c5.png',9:'/assets/i/339108bfa7.png',10:'/assets/i/3e751031aa.png',11:'/assets/i/cd869cdf07.png',12:'/assets/i/c0c974e457.png',13:'/assets/i/4c00c50924.png',14:'/assets/i/6a8a2ad8de.png',15:'/assets/i/2986734118.png',16:'/assets/i/711f7cc98c.png',17:'/assets/i/827c40841c.png',18:'/assets/i/1919dd2bc6.png',19:'/assets/i/f428b7ccb2.png',20:'/assets/i/ac48bf596b.png',21:'/assets/i/1005240f12.png',22:'/assets/i/7eceb03e69.png',23:'/assets/i/3592a37d6e.png',24:'/assets/i/09a8086fff.png',25:'/assets/i/d626cd9407.png',26:'/assets/i/78cefdd76b.png',27:'/assets/i/dc49a937ef.png',28:'/assets/i/80702ff9df.png',29:'/assets/i/ffdc5d928f.png',30:'/assets/i/c873f47570.png',31:'/assets/i/90689ac1d3.png',32:'/assets/i/8a55ed28c4.png',33:'/assets/i/13c698e532.png',34:'/assets/i/eaed1421c7.png',35:'/assets/i/e5adcad0fc.png',36:'/assets/i/d865851a25.png',37:'/assets/i/aeab9d374e.png',38:'/assets/i/4dbaaf11c1.png',39:'/assets/i/034428eee4.png',40:'/assets/i/0f89bc99fb.png',41:'/assets/i/010b4a32c3.png'};
+var RC_ICON={cover:'牌',stats:'數',podium:'冠',top:'榜',big:'大',pts:'番',ouch:'痛',rate:'率',wall:'牆',gen:'炮',hu:'胡',zimo:'自',best:'高',hard:'低',comeback:'升',fall:'降',ping:'乒',streak:'連',dstreak:'放',dry:'等',plus:'正',hot:'火',bottom:'尾',top2:'前',uma:'馬',flower:'花',cactus:'荒',near:'差'};
+var RC_THEMES={
+  forest:{bg1:'#1F4B39',bg2:'#0D231A',text:'#FAF7F2',muted:'rgba(250,247,242,.72)',accent:'#F0CD84',bloom:'rgba(255,255,235,.11)',vig:'rgba(0,0,0,.32)',wm:.07,grain:.12,sw:'linear-gradient(160deg,#1F4B39,#0D231A)'},
+  midnight:{bg1:'#1C2C4E',bg2:'#0A1226',text:'#FAF7F2',muted:'rgba(250,247,242,.72)',accent:'#F0CD84',bloom:'rgba(170,190,255,.12)',vig:'rgba(0,0,12,.36)',wm:.07,grain:.12,sw:'linear-gradient(160deg,#1C2C4E,#0A1226)'},
+  red:{bg1:'#8B1A1A',bg2:'#3A0A0A',text:'#FAF7F2',muted:'rgba(250,247,242,.74)',accent:'#F0CD84',bloom:'rgba(255,190,150,.14)',vig:'rgba(20,0,0,.42)',wm:.07,grain:.12,sw:'linear-gradient(160deg,#8B1A1A,#3A0A0A)'},
+  black:{bg1:'#2A2A2A',bg2:'#080808',text:'#FAF7F2',muted:'rgba(250,247,242,.72)',accent:'#F0CD84',bloom:'rgba(255,255,255,.09)',vig:'rgba(0,0,0,.5)',wm:.07,grain:.13,sw:'linear-gradient(160deg,#2A2A2A,#080808)'},
+  cream:{bg1:'#FAF7F2',bg2:'#EBE1CE',text:'#1B4332',muted:'rgba(27,67,50,.7)',accent:'#B72323',bloom:'rgba(255,255,255,.6)',vig:'rgba(110,80,30,.16)',wm:.08,grain:.09,sw:'linear-gradient(160deg,#FAF7F2,#EBE1CE)'}
+};
+var RC_DEF={cover:'forest',stats:'red',podium:'black',top:'midnight',big:'red',pts:'midnight',ouch:'cream',rate:'forest',wall:'black',gen:'cream',hu:'red',zimo:'forest',best:'red',hard:'cream',comeback:'midnight',fall:'cream',ping:'cream',streak:'red',dstreak:'cream',dry:'cream',plus:'forest',hot:'red',bottom:'cream',top2:'midnight',uma:'black',flower:'forest',cactus:'cream',near:'midnight'};
+V.rc={fmt:'post',key:null,theme:{},th:{}};
+function rcKeys(){var r=V.ev.recap,n=r.top?r.top.length:0;var pg=[];if(n>4)for(var q=0;q*8<n;q++)pg.push('top'+q);return ['cover'].concat(r.stats?['stats']:[]).concat(n?['podium']:[]).concat(pg).concat((r.cards||[]).map(function(c,i){return String(i);})).concat(r.bottom&&r.bottom.length===3?['bottom']:[]);}
+function rcKind(key){if(/^top\d+$/.test(key))return 'top';if(isNaN(+key))return key;var c=V.ev.recap.cards[+key];return c?c.k:'';}
+function rcTheme(key){return V.rc.theme[key]||RC_DEF[rcKind(key)]||'forest';}
+function recapHtml(e){
+  var r=e.recap,keys=rcKeys();
+  setTimeout(rcThumbs,0);
+  return '<section class="e-card rc" style="margin-top:16px"><h3>Tournament recap</h3>'
+    +'<p class="e-small e-muted" style="margin:2px 0 12px"><span>'+r.players+' players</span> · <span>'+r.rounds+' rounds</span> · <span>Tap a card to share it</span></p>'
+    +'<div class="rc-row">'+keys.map(function(k){var c=isNaN(+k)?null:r.cards[+k];
+      return '<button type="button" class="rc-th" data-x="rcshare" data-v="'+k+'" aria-label="'+esc(c?c.title:{cover:'Tournament recap',stats:'Tournament in numbers',podium:'Winners',top:'Final standings',bottom:'Podium from the bottom'}[rcKind(k)])+'"><img alt="" data-rc="'+k+'"'+(V.rc.th[k+rcTheme(k)]?' src="'+V.rc.th[k+rcTheme(k)]+'"':'')+'></button>';}).join('')+'</div></section>';
+}
+var rcBusy=false;
+function rcThumbs(){
+  if(rcBusy||!V.ev||!V.ev.recap)return;rcBusy=true;
+  var keys=rcKeys(),cv=document.createElement('canvas');
+  (function next(i){
+    if(i>=keys.length){rcBusy=false;return;}
+    var k=keys[i],id=k+rcTheme(k),put=function(){document.querySelectorAll('img[data-rc="'+k+'"]').forEach(function(im){if(im.getAttribute('src')!==V.rc.th[id])im.src=V.rc.th[id];});};
+    if(V.rc.th[id]){put();next(i+1);return;}
+    rcDraw(cv,k,'post').then(function(){V.rc.th[id]=cv.toDataURL('image/jpeg',.86);put();next(i+1);});
+  })(0);
+}
+function rcTiles(t){
+  var out=[];(t.m||[]).forEach(function(m){var n=m[0]==='k'?4:3,id=m[1];if(m[0]==='c'){for(var k=0;k<3;k++)out.push(RC_TILE[id+k]);}else for(var k=0;k<n;k++)out.push(RC_TILE[id]);});
+  var h=(t.h||[]).slice(),wi=h.indexOf(t.w);if(wi>=0)h.splice(wi,1);h.sort(function(a,b){return a-b;});if(wi>=0)h.push(t.w);
+  h.forEach(function(id){out.push(RC_TILE[id]);});
+  (t.f||[]).forEach(function(q){out.push(RC_TILE[q<34?34+q:q]);});
+  return out.filter(Boolean);
+}
+function rcSheet(){
+  var k=V.rc.key,th=rcTheme(k);
+  sheet('<h3>Share</h3><div class="e-chips" style="margin:10px 0 6px">'+[['post','Post 4:5'],['story','Story 9:16']].map(function(f){return '<button type="button" class="e-chip" data-x="rcfmt" data-v="'+f[0]+'" aria-pressed="'+(V.rc.fmt===f[0])+'">'+f[1]+'</button>';}).join('')+'</div>'
+    +'<div class="rc-sw">'+Object.keys(RC_THEMES).map(function(n){return '<button type="button" data-x="rcth" data-v="'+n+'" aria-pressed="'+(th===n)+'" aria-label="'+n+'" style="background:'+RC_THEMES[n].sw+'"></button>';}).join('')+'</div>'
+    +'<div class="rc-prev"><canvas id="rcCv"></canvas></div>'
+    +'<div class="e-row" style="gap:8px;margin-top:12px"><button type="button" class="e-btn pri" style="flex:1" data-x="rcsend">Share</button><button type="button" class="e-btn" style="flex:1" data-x="rcsave">Download</button></div>'
+    +'<button type="button" class="e-btn full" style="margin-top:8px" data-x="close" data-c="1">Close</button>');
+  rcDraw(document.getElementById('rcCv'),k,V.rc.fmt);
+}
+var RC_TROPHY='data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 130"><defs><linearGradient id="tg" x1="0" x2="1"><stop offset="0" stop-color="#B8862F"/><stop offset=".45" stop-color="#F6DA8E"/><stop offset=".6" stop-color="#F0CD84"/><stop offset="1" stop-color="#A8771F"/></linearGradient></defs><path d="M30 14h60v30c0 20-13 34-30 34S30 64 30 44z" fill="url(#tg)"/><path d="M30 22H14c0 18 8 28 20 30l2-8c-7-2-12-8-12-14h6zM90 22h16c0 18-8 28-20 30l-2-8c7-2 12-8 12-14h-6z" fill="url(#tg)"/><path d="M54 78h12v16H54z" fill="url(#tg)"/><path d="M40 94h40l4 12H36z" fill="url(#tg)"/><rect x="30" y="106" width="60" height="12" rx="3" fill="url(#tg)"/><path d="M44 22c0 14 4 24 12 30" stroke="rgba(255,255,255,.55)" stroke-width="4" fill="none" stroke-linecap="round"/></svg>');
+// a laurel branch in gold (as on the Winners screen), l or r
+function rcLaurel(side){var h='';for(var k=0;k<7;k++){var t=k/6,y=86-t*72,x=26-Math.sin(t*Math.PI)*12+t*8,a=-60+t*40;h+='<ellipse cx="'+(x+7).toFixed(1)+'" cy="'+y.toFixed(1)+'" rx="9" ry="4" transform="rotate('+(a+25).toFixed(0)+' '+(x+7).toFixed(1)+' '+y.toFixed(1)+')"/><ellipse cx="'+(x-6).toFixed(1)+'" cy="'+(y+3).toFixed(1)+'" rx="9" ry="4" transform="rotate('+(-a-155).toFixed(0)+' '+(x-6).toFixed(1)+' '+(y+3).toFixed(1)+')"/>';}
+  return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 100"><g'+(side==='r'?' transform="translate(50,0) scale(-1,1)"':'')+'><path d="M34 96C18 80 14 50 30 10" stroke="#D9B36A" stroke-width="2.5" fill="none"/><g fill="#E7C47A">'+h+'</g></g></svg>');}
+function rcRgba(hex,a){var n=parseInt(hex.slice(1),16);return 'rgba('+(n>>16)+','+(n>>8&255)+','+(n&255)+','+a+')';}
+var RC_IMG={};
+function rcImg(u){return RC_IMG[u]=RC_IMG[u]||new Promise(function(ok){var i=new Image();i.onload=function(){ok(i);};i.onerror=function(){ok(null);};i.src=u;});}
+var rcNoiseC=null;
+function rcNoise(x){if(!rcNoiseC){rcNoiseC=document.createElement('canvas');rcNoiseC.width=rcNoiseC.height=160;var n=rcNoiseC.getContext('2d'),d=n.createImageData(160,160);for(var i=0;i<d.data.length;i+=4){var v=Math.random()*255|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}n.putImageData(d,0,0);}return x.createPattern(rcNoiseC,'repeat');}
+function rcWrap(x,t,w){var ws=String(t).split(' '),ls=[],l='';ws.forEach(function(s){var n=l?l+' '+s:s;if(x.measureText(n).width>w&&l){ls.push(l);l=s;}else l=n;});if(l)ls.push(l);return ls;}
+function rcFit(x,t,w,size,weight,fam,min){var s=size;for(;;){x.font=weight+' '+s+'px '+fam;if(x.measureText(t).width<=w||s<=(min||24))break;s-=4;}return s;}
+function rcDraw(cv,key,fmt){
+  var r=V.ev.recap,W=1080,H=fmt==='story'?1920:1350,x=cv.getContext('2d');cv.width=W;cv.height=H;
+  var T=function(v){return window.TBTI18N?TBTI18N.t(String(v)):String(v);};
+  var PF='"Playfair Display", Georgia, serif',IT='"Inter Tight", "Helvetica Neue", Arial, sans-serif',KAI='"TBT Hanzi", "Kaiti SC", serif';
+  var t=RC_THEMES[rcTheme(key)],ink=t.text,muted=t.muted,acc=t.accent;
+  var kind=rcKind(key),c=isNaN(+key)?null:r.cards[+key],tiles=c&&c.tiles?rcTiles(c.tiles):[];
+  var story=fmt==='story',K=story?1:.9,pad=84,TOP=story?150:72,BOT=H-(story?150:72);
+  var fonts=document.fonts?Promise.all(['900 60px "Playfair Display"','700 36px "Playfair Display"','400 28px "Inter Tight"','700 28px "Inter Tight"'].map(function(f){return document.fonts.load(f);}).concat([document.fonts.load('400 40px "TBT Hanzi"',RC_ICON[kind]||'牌')])).catch(function(){}):null;
+  return Promise.all([fonts,rcImg('/assets/i/cfad30e8e7.png'),rcImg(RC_TROPHY),rcImg(rcLaurel('l')),rcImg(rcLaurel('r'))].concat(tiles.map(rcImg))).then(function(im){
+    var logo=im[1],trophy=im[2],laurL=im[3],laurR=im[4],timg=im.slice(5),light=rcTheme(key)==='cream';
+    // ---- background: gradient, bloom, vignette, the big hanzi of the award, grain (as on the hand share card) ----
+    var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,t.bg1);g.addColorStop(1,t.bg2);x.fillStyle=g;x.fillRect(0,0,W,H);
+    var b=x.createRadialGradient(W/2,120,0,W/2,120,Math.max(W,H)*.9);b.addColorStop(0,t.bloom);b.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=b;x.fillRect(0,0,W,H);
+    var v=x.createRadialGradient(W/2,H*.46,H*.28,W/2,H*.46,H*.82);v.addColorStop(0,'rgba(0,0,0,0)');v.addColorStop(1,t.vig);x.fillStyle=v;x.fillRect(0,0,W,H);
+    /* the hanzi is drawn on its own canvas at full strength, then laid on faintly (as on the hand share card), so its outline does not show */
+    var wc=document.createElement('canvas');wc.width=W;wc.height=H;var wx=wc.getContext('2d'),hs=Math.round(H*.6);wx.font='400 '+hs+'px '+KAI;wx.fillStyle=ink;wx.strokeStyle=ink;wx.lineWidth=hs*.03;wx.lineJoin='round';wx.textAlign='center';wx.textBaseline='middle';
+    wx.strokeText(RC_ICON[kind]||'牌',W*.72,H*.64);wx.fillText(RC_ICON[kind]||'牌',W*.72,H*.64);x.save();x.globalAlpha=t.wm;x.drawImage(wc,0,0);x.restore();
+    x.save();x.globalCompositeOperation='overlay';x.globalAlpha=t.grain;x.fillStyle=rcNoise(x);x.fillRect(0,0,W,H);x.restore();
+    x.textBaseline='alphabetic';x.textAlign='left';
+    // ---- header: the event title and date on the left, the card number on the right ----
+    var keys=rcKeys(),no=(keys.indexOf(String(key))+1)+' / '+keys.length,hy=TOP+22;
+    x.font='700 '+Math.round(28*K)+'px '+IT;x.fillStyle=muted;x.textAlign='right';x.fillText(no,W-pad,hy);var nw=x.measureText(no).width;x.textAlign='left';
+    var d0=(V.ev.sessions&&V.ev.sessions[0]&&V.ev.sessions[0].start)?longDate(V.ev.sessions[0].start):'';
+    var ttl=String(V.ev.title||''),mw=W-pad*2-nw-40;
+    rcFit(x,ttl,mw-(d0?x.measureText('  ·  '+d0).width:0),Math.round(30*K),'800',IT,18);x.fillStyle=ink;x.fillText(ttl,pad,hy);var tx=pad+x.measureText(ttl).width;
+    if(d0){x.font='500 '+Math.round(28*K)+'px '+IT;x.fillStyle=muted;var dd='  ·  '+T(d0);if(tx+x.measureText(dd).width<=pad+mw)x.fillText(dd,tx,hy);}
+    // the label chip: filled with the accent, the hanzi and the title in the background colour (as the Hu / Zi Mo chip)
+    function chip(hz,label,y){
+      x.font='400 '+Math.round(36*K)+'px '+KAI;var hw=x.measureText(hz).width;x.font='800 '+Math.round(28*K)+'px '+IT;var lw=x.measureText(label).width;
+      var bh=56*K,bw=26*K+hw+12*K+lw+28*K;x.fillStyle=acc;x.beginPath();x.roundRect(pad,y,bw,bh,bh/2);x.fill();
+      x.fillStyle=t.bg2;x.font='400 '+Math.round(36*K)+'px '+KAI;x.fillText(hz,pad+26*K,y+40*K);x.font='800 '+Math.round(28*K)+'px '+IT;x.fillText(label,pad+26*K+hw+12*K,y+38*K);
+      return pad+bw;
+    }
+    // the heading of a card: the hanzi of the award in a seal of the accent colour, the title big beside it, the nickname under it
+    function head(hz,title,nick,fun,y){
+      var sz=(story?128:112)*K,tx2=pad+sz+28*K,tw2=W-pad-tx2;
+      x.fillStyle=acc;x.beginPath();x.roundRect(pad,y,sz,sz,16*K);x.fill();
+      x.fillStyle=t.bg2;x.textAlign='center';x.font='400 '+Math.round(sz*.7)+'px '+KAI;x.fillText(hz,pad+sz/2,y+sz*.76);x.textAlign='left';
+      var tl=T(title).toUpperCase();if('letterSpacing' in x)x.letterSpacing='1px';
+      var ts=rcFit(x,tl,tw2,Math.round(44*K),'800',IT,24);x.fillStyle=acc;x.fillText(tl,tx2,nick?y+sz*.42:y+sz*.5+ts*.35);if('letterSpacing' in x)x.letterSpacing='0px';
+      if(nick){rcFit(x,T(nick),tw2,Math.round(42*K),'italic 700',PF,22);x.fillStyle=ink;x.fillText(T(nick),tx2,y+sz*.86);}
+      if(fun){x.font='700 '+Math.round(20*K)+'px '+IT;var fl=T('Just for fun'),fw=x.measureText(fl).width+28*K;x.strokeStyle=acc;x.lineWidth=2;x.beginPath();x.roundRect(W-pad-fw,y-58*K,fw,36*K,18*K);x.stroke();x.fillStyle=acc;x.fillText(fl,W-pad-fw+14*K,y-33*K);}
+      return y+sz;
+    }
+    var y=TOP+(story?150:110)*K;
+    if(kind==='cover'){
+      y=head('牌','Tournament recap','',false,y)+(story?170:130)*K;
+      x.fillStyle=ink;x.font='900 '+Math.round(112*K)+'px '+PF;var tl=rcWrap(x,ttl,W-pad*2);if(tl.length>3){rcFit(x,ttl,W*3,Math.round(84*K),'900',PF,40);tl=rcWrap(x,ttl,W-pad*2);}
+      var tls=parseFloat(x.font.split(' ')[1]);tl.slice(0,4).forEach(function(l){x.fillText(l,pad,y);y+=tls*1.08;});
+      if(V.ev.place){y+=10;x.font='500 '+Math.round(32*K)+'px '+IT;x.fillStyle=muted;x.fillText(V.ev.place,pad,y,W-pad*2);}
+      var st=[[r.players,'players'],[r.rounds,'rounds']].concat(r.hands?[[r.hands,'hands']]:[]),cw=(W-pad*2)/st.length,sy=BOT-(story?330:250)*K;
+      x.strokeStyle=muted;x.globalAlpha=.5;x.lineWidth=2;x.beginPath();x.moveTo(pad,sy-110*K);x.lineTo(W-pad,sy-110*K);x.stroke();x.globalAlpha=1;
+      st.forEach(function(s,i){var sx=pad+cw*i;x.fillStyle=acc;x.font='900 '+Math.round(120*K)+'px '+PF;x.fillText(String(s[0]),sx,sy+30*K);x.fillStyle=ink;x.font='700 '+Math.round(30*K)+'px '+IT;x.fillText(T(s[1]),sx,sy+84*K);});
+    } else if(kind==='podium'){
+      // the podium of the Winners screen: 4 · 2 · 1 · 3, a block in the colour of each gem, the cup over the champion
+      head('冠','Winners','The best of the day',false,y);
+      var floor=BOT-80*K,CW={1:.31,2:.23,3:.23,4:.23},HT={1:story?740:420,2:story?560:310,3:story?450:240,4:story?360:180},PLC={1:'Champion',2:'2nd',3:'3rd',4:'4th'};
+      x.save();x.globalAlpha=light?.05:.05;x.fillStyle=light?'#B8912E':'#FFFFFF';[[.14,.26],[.36,.48],[.52,.64],[.74,.86]].forEach(function(q,i){var sh=i<2?.1:-.1;x.beginPath();x.moveTo(W*q[0],0);x.lineTo(W*q[1],0);x.lineTo(W*(q[1]+sh),floor);x.lineTo(W*(q[0]+sh),floor);x.closePath();x.fill();});x.restore();
+      var px=pad;[4,2,1,3].forEach(function(k,i){
+        var p=r.top.filter(function(z){return z.place===k;})[0]||r.top[k-1];if(!p)return;
+        var col=TBTGEM.ring(k,light),colW=(W-pad*2-36)*CW[k],x0=px,cxm=x0+colW/2,top=floor-HT[k]*K;px+=colW+12;
+        var gg=x.createLinearGradient(0,top,0,floor);gg.addColorStop(0,rcRgba(col,.30));gg.addColorStop(1,rcRgba(col,.06));
+        x.fillStyle=gg;x.beginPath();x.roundRect(x0,top,colW,floor-top,[18,18,0,0]);x.fill();
+        x.fillStyle=col;x.beginPath();x.roundRect(x0,top,colW,7,[18,18,0,0]);x.fill();
+        x.textAlign='center';x.fillStyle=k===1?acc:col;x.font='900 '+Math.round((k===1?150:110)*K)+'px '+PF;x.fillText(String(k),cxm,top+(k===1?170:130)*K);
+        x.fillStyle=muted;x.font='800 '+Math.round(22*K)+'px '+IT;x.fillText(T(PLC[k]).toUpperCase(),cxm,top+(k===1?214:170)*K);
+        // over the block: the gem, the name and the score; the champion bigger, between the laurels, under the cup
+        var ny=top-(k===1?70:56)*K;
+        rcFit(x,p.name,colW-8,Math.round((k===1?60:44)*K),'900',PF,22);x.fillStyle=ink;x.fillText(p.name,cxm,ny);
+        x.fillStyle=muted;x.font='700 '+Math.round(24*K)+'px '+IT;x.fillText(p.value+' '+r.unit,cxm,ny+40*K);
+        var gy=ny-(k===1?100:76)*K;TBTGEM.draw(x,cxm,gy,(k===1?58:44)*K,k,light);
+        if(k===1&&trophy){var th=(story?230:160)*K,tw=th*120/130,ty=gy-46*K-th;x.drawImage(trophy,cxm-tw/2,ty,tw,th);
+          /* the laurels hold the cup */ if(laurL){var lh=th*1.05,lw=lh/2;x.drawImage(laurL,cxm-tw/2-lw*.95,ty+th*.02,lw,lh);x.drawImage(laurR,cxm+tw/2-lw*.05,ty+th*.02,lw,lh);}}
+        x.textAlign='left';
+      });
+    } else if(kind==='top'){
+      // the final standings, 8 players a card, as the Top 10 card of the leaderboard: a ring with the place, the gem of places 1 to 4, a hairline between rows
+      var pgi=+String(key).slice(3),rows=r.top.slice(pgi*8,pgi*8+8),rng='No. '+rows[0].place+' – '+rows[rows.length-1].place;
+      y=head('榜','Final standings',rng,false,y)+(story?70:50)*K;
+      var x1=W-pad,zb=BOT-70*K,rowH=Math.min(story?150:118,Math.floor((zb-y)/8));
+      x.globalAlpha=.95;x.fillStyle=ink;x.fillRect(pad,y-14,x1-pad,2.5);x.globalAlpha=1;
+      rows.forEach(function(p,i){
+        var ry=y+i*rowH,cy=ry+rowH/2,top4=p.place<=4,col=top4?TBTGEM.ring(p.place,light):null,bx=pad+34,br=25;
+        if(i>0){x.globalAlpha=.14;x.fillStyle=ink;x.fillRect(pad,ry,x1-pad,2);x.globalAlpha=1;}
+        if(top4){var gt=x.createLinearGradient(pad-16,0,x1+16,0);gt.addColorStop(0,rcRgba(col,light?.17:.14));gt.addColorStop(.75,rcRgba(col,0));x.fillStyle=gt;x.fillRect(pad-16,ry+2,(x1-pad)+32,rowH-4);x.fillStyle=col;x.beginPath();x.roundRect(pad-16,ry+13,5,rowH-26,2.5);x.fill();}
+        x.beginPath();x.arc(bx,cy,br,0,Math.PI*2);x.lineWidth=top4?3:2.5;x.strokeStyle=top4?col:rcRgba(light?'#1B4332':'#FAF7F2',.25);x.stroke();
+        x.textAlign='center';x.textBaseline='middle';x.font='700 '+(p.place>=100?20:p.place>=10?24:28)+'px '+IT;x.fillStyle=top4?ink:muted;x.fillText(String(p.place),bx,cy+1);
+        var nx=bx+br+32,vt=p.value+' '+r.unit;x.textAlign='right';x.font='700 '+Math.round(38*K)+'px '+IT;var sw=x.measureText(vt).width;x.fillStyle=ink;x.fillText(vt,x1-8,cy);
+        var maxW=(x1-8-sw)-nx-36-(top4?50:0),meta=[T(p.played+' rounds')].concat(p.firsts?[T(p.firsts+(p.firsts===1?' first place':' first places'))]:[]).concat(p.wr!=null?[T('win rate')+' '+p.wr+'%']:[]).join(' · ');
+        x.textAlign='left';rcFit(x,p.name,maxW,Math.round(38*K),'700',IT,20);var nw=x.measureText(p.name).width;x.fillStyle=ink;x.fillText(p.name,nx,cy-rowH*.155);
+        if(top4)TBTGEM.draw(x,nx+nw+26,cy-rowH*.155,32,p.place,light);
+        rcFit(x,meta,maxW+(top4?50:0),Math.round(24*K),'400',IT,15);x.fillStyle=muted;x.fillText(meta,nx,cy+rowH*.225);
+        x.textBaseline='alphabetic';
+      });
+    } else if(kind==='stats'){
+      // the tournament in numbers: six big numbers, then the pattern made most often
+      var S2=r.stats;y=head('數','Tournament in numbers','The day in numbers',false,y)+(story?150:110)*K;
+      var cells=[[S2.hands,'hands played'],[S2.tables,'tables'],[S2.hu,'Hu from a discard'],[S2.zimo,'Zi Mo'+(S2.hands?' ('+Math.round(S2.zimo/S2.hands*100)+'%)':'')],[S2.moved,'points changed hands']].concat(S2.avg!=null?[[S2.avg,'points per winning hand']]:[[S2.draws,'draws']]);
+      var cw2=(W-pad*2)/2,chh=(story?250:196)*K;
+      cells.forEach(function(c2,i){var cx2=pad+(i%2)*cw2,cy2=y+Math.floor(i/2)*chh;x.fillStyle=acc;rcFit(x,String(c2[0]),cw2-30,Math.round((story?132:112)*K),'900',PF,50);x.fillText(String(c2[0]),cx2,cy2);x.fillStyle=ink;rcFit(x,T(c2[1]),cw2-30,Math.round(30*K),'700',IT,18);x.fillText(T(c2[1]),cx2,cy2+48*K);});
+      y+=Math.ceil(cells.length/2)*chh+(story?20:0);
+      if(S2.fav){x.globalAlpha=.4;x.fillStyle=ink;x.fillRect(pad,y-40*K,W-pad*2,2);x.globalAlpha=1;x.fillStyle=muted;x.font='700 '+Math.round(24*K)+'px '+IT;x.fillText(T('Pattern made most often').toUpperCase(),pad,y+10*K);x.fillStyle=ink;rcFit(x,S2.fav+'  ·  '+S2.favN+'×',W-pad*2,Math.round(50*K),'900',PF,26);x.fillText(S2.fav+'  ·  '+S2.favN+'×',pad,y+70*K);
+        if(S2.rare){x.fillStyle=muted;x.font='700 '+Math.round(24*K)+'px '+IT;x.fillText(T('Rarest pattern').toUpperCase(),pad,y+130*K);x.fillStyle=ink;rcFit(x,S2.rare,W-pad*2,Math.round(40*K),'700',PF,24);x.fillText(S2.rare,pad,y+180*K);}}
+    } else if(kind==='bottom'){
+      // the podium the wrong way up: last place on the top step, the cup upside down
+      head('尾','Podium from the bottom','The Other Podium',true,y);
+      var bt=r.bottom,floor2=BOT-150*K,CW2=[.3,.36,.3],HT2=[story?420:300,story?600:430,story?300:210],ORD=[1,0,2],LB=['Last place','2nd from last','3rd from last'],px2=pad;
+      ORD.forEach(function(j,i){var p=bt[j];if(!p){px2+=(W-pad*2-24)*CW2[i]+12;return;}var colW2=(W-pad*2-24)*CW2[i],x0=px2,cxm=x0+colW2/2,top=floor2-HT2[i]*K;px2+=colW2+12;
+        var gg=x.createLinearGradient(0,top,0,floor2);gg.addColorStop(0,rcRgba(light?'#1B4332':'#FAF7F2',.16));gg.addColorStop(1,rcRgba(light?'#1B4332':'#FAF7F2',.04));x.fillStyle=gg;x.beginPath();x.roundRect(x0,top,colW2,floor2-top,[18,18,0,0]);x.fill();
+        x.fillStyle=muted;x.fillRect(x0,top,colW2,5);x.textAlign='center';x.fillStyle=j===0?acc:ink;x.font='900 '+Math.round((j===0?140:100)*K)+'px '+PF;x.fillText(String(p.place),cxm,top+(j===0?160:120)*K);
+        x.fillStyle=muted;rcFit(x,T(LB[j]).toUpperCase(),colW2-16,Math.round(22*K),'800',IT,14);x.fillText(T(LB[j]).toUpperCase(),cxm,top+(j===0?204:160)*K);
+        var ny=top-(j===0?60:48)*K;rcFit(x,p.name,colW2-10,Math.round((j===0?56:42)*K),'900',PF,22);x.fillStyle=ink;x.fillText(p.name,cxm,ny);x.fillStyle=muted;x.font='700 '+Math.round(24*K)+'px '+IT;x.fillText(p.value+' '+r.unit,cxm,ny+38*K);
+        if(j===0&&trophy){var th=(story?200:140)*K,tw=th*120/130;x.save();x.translate(cxm,ny-80*K-th/2);x.rotate(Math.PI);x.drawImage(trophy,-tw/2,-th/2,tw,th);x.restore();}
+        x.textAlign='left';});
+      x.fillStyle=ink;x.font='italic 400 '+Math.round(34*K)+'px '+PF;x.textAlign='center';x.fillText(T('Next time, the trophy goes the right way up.'),W/2,BOT-80*K,W-pad*2);x.textAlign='left';
+    } else {
+      y=head(RC_ICON[c.k]||'牌',c.title,c.nick,c.fun,y)+(story?150:118)*K;
+      // the name (a pair or a table of four, smaller)
+      x.fillStyle=ink;var nsz=c.k==='hot'?56:c.k==='ping'?70:92;x.font='900 '+Math.round(nsz*K)+'px '+PF;var nl=rcWrap(x,c.name,W-pad*2);if(nl.length>2){x.font='900 '+Math.round(nsz*.75*K)+'px '+PF;nl=rcWrap(x,c.name,W-pad*2);}
+      var nls=parseFloat(x.font.split(' ')[1]);nl.slice(0,3).forEach(function(l){x.fillText(l,pad,y);y+=nls*1.1;});
+      // the number, huge
+      var hy2=Math.max(y+(story?290:220)*K,H*(story?.54:.56)),heroS;
+      var hero=T(c.big!=null?c.big:c.value),text=!/^[+\-−]?[\d.,]+%?$|^\d+\/\d+$/.test(hero);
+      if(text){heroS=rcFit(x,hero,W-pad*2,Math.round(120*K),'900',PF,56);x.fillStyle=acc;x.fillText(hero,pad,hy2);}
+      else{heroS=rcFit(x,hero,W-pad*2,Math.round((story?320:270)*K),'900',PF,90);x.fillStyle=acc;x.fillText(hero,pad-6,hy2);}
+      var yy=hy2+(text?70:92)*K;
+      if(c.unit){x.fillStyle=ink;x.font='700 '+Math.round(44*K)+'px '+IT;x.fillText(T(c.unit),pad,yy);yy+=62*K;}
+      if(c.line){x.fillStyle=ink;x.font='italic 400 '+Math.round(36*K)+'px '+PF;rcWrap(x,'“'+T(c.line)+'”',W-pad*2).slice(0,2).forEach(function(l){x.fillText(l,pad,yy);yy+=46*K;});yy+=8*K;}
+      x.fillStyle=muted;x.font='400 '+Math.round(29*K)+'px '+IT;
+      if(c.detail)rcWrap(x,String(c.detail).split(' · ').map(T).join(' · '),W-pad*2).slice(0,2).forEach(function(l){x.fillText(l,pad,yy);yy+=40*K;});
+      if(c.sub){x.font='600 '+Math.round(25*K)+'px '+IT;x.fillText(String(c.sub).split(' · ').map(T).join('  ·  '),pad,yy+4*K);}
+      if(tiles.length){var tw=Math.min(66,(W-pad*2)/tiles.length),th=tw*220/174,ty=BOT-74*K-th;timg.forEach(function(m,i){if(m)x.drawImage(m,pad+i*tw,ty,tw-3,th);});}
+    }
+    // ---- footer: logo and handle on the left, the tagline on the right ----
+    var fy=BOT-18;x.textBaseline='middle';x.font='600 '+Math.round(24*K)+'px '+IT;x.fillStyle=muted;var hx=pad;
+    if(logo){var lh=34*K,lw=lh*(logo.naturalWidth/logo.naturalHeight||1);x.drawImage(logo,pad,fy-lh/2,lw,lh);hx=pad+lw+12;}
+    x.fillText('@tiles.by.tiles',hx,fy);x.textAlign='right';x.fillText('Play. Learn. Connect.',W-pad,fy);x.textAlign='left';x.textBaseline='alphabetic';
+  });
+}
+function rcBlob(){var cv=document.getElementById('rcCv');return new Promise(function(ok){cv.toBlob(ok,'image/png');});}
+function rcName(){return 'tbt-recap-'+rcKind(V.rc.key)+'-'+V.rc.fmt+'.png';}
+function rcSave(){rcBlob().then(function(b){var a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=rcName();document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},1000);});}
+function rcSend(){rcBlob().then(function(b){var f=new File([b],rcName(),{type:'image/png'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:V.ev.title}).catch(function(){});else rcSave();});}
+if(window.TBTI18N)TBTI18N.add({exact:{"So close to the podium": "Nyaris masuk podium", "Almost There": "Dikit Lagi", "One step from the podium. Next time!": "Tinggal selangkah lagi ke podium. Next time!", "First in every session": "Juara meja di setiap sesi", "Unbeaten": "Tak Terkalahkan", "Top of the table, every single time.": "Selalu nomor satu di mejanya.", "sessions in 1st place": "sesi jadi juara meja", "Always first or second": "Selalu juara 1 atau 2", "Never Below Second": "Langganan Podium", "First or second, every single session.": "Kalau nggak juara 1, ya juara 2.", "sessions in 1st or 2nd": "sesi di posisi 1 atau 2", "Most uma": "Uma terbanyak", "The Racehorse": "Si Kuda Pacu", "Galloping to the top of every table.": "Ngebut ke posisi atas di setiap meja.", "uma": "uma", "Most flowers": "Bunga terbanyak", "The Florist": "Si Florist", "Every win came with a bouquet.": "Setiap menang selalu bawa buket.", "flowers in winning hands": "bunga di hand yang menang", "Fewest flowers": "Bunga paling sedikit", "Barren Land": "Si Tandus", "No flowers needed to win.": "Menang tanpa perlu bunga.", "Biggest hand": "Hand terbesar", "The Big Catch": "Tangkapan Besar", "One hand, and the whole table went quiet.": "Satu hand, satu meja langsung hening.", "in one hand": "dalam satu hand", "Highest points": "Poin tertinggi", "The Pattern Collector": "Kolektor Pola", "Stacked every pattern in the book.": "Semua pola dimasukin sekaligus.", "Biggest loss in one hand": "Minus terbesar dalam satu hand", "That One Hurt": "Aduh, Sakit", "Some hands are best forgotten.": "Ada hand yang lebih baik dilupakan.", "Highest win rate": "Win rate tertinggi", "The Hu Machine": "Mesin Hu", "Won more often than anyone at the tables.": "Paling sering menang di semua meja.", "Lowest deal-in rate": "Deal-in rate terendah", "The Iron Wall": "Tembok Besi", "Nothing got past them.": "Nggak ada yang bisa tembus.", "deal-in rate": "deal-in rate", "Highest deal-in rate": "Deal-in rate tertinggi", "The Generous One": "Si Dermawan", "Sharing is caring.": "Berbagi itu indah.", "Most Hu": "Hu terbanyak", "The Sniper": "Penembak Jitu", "Always waiting for your tile.": "Selalu nungguin tile kamu.", "Hu from a discard": "Hu dari buangan", "Most Zi Mo": "Zi Mo terbanyak", "Self-Made": "Mandiri Sejati", "Did not need anyone else’s tiles.": "Nggak butuh tile orang lain.", "Best session": "Sesi terbaik", "On Fire": "Lagi Panas", "The session where everything clicked.": "Sesi di mana semuanya jadi.", "in one session": "dalam satu sesi", "Toughest session": "Sesi terberat", "A Tough Day": "Hari yang Berat", "The tiles will be kinder next time.": "Lain kali tiles-nya pasti lebih bersahabat.", "Best comeback": "Comeback terbaik", "Never Count Them Out": "Jangan Pernah Diremehkan", "From the bottom of the list to the top half.": "Dari bawah klasemen naik ke papan atas.", "places up": "peringkat naik", "Biggest slide": "Turun paling jauh", "Gravity Wins": "Kalah sama Gravitasi", "What goes up must come down.": "Yang naik, pasti turun.", "places down": "peringkat turun", "Ping pong table": "Meja pingpong", "This Is Mahjong, Not Ping Pong": "Ini Main Mahjong, Bukan Pingpong", "The other two just watched the ball go back and forth.": "Dua pemain lainnya cuma jadi penonton.", "hands between the two": "hand di antara mereka berdua", "Longest win streak": "Menang beruntun terpanjang", "Unstoppable": "Nggak Bisa Dihentikan", "Hu, hu, and hu again.": "Hu, hu, dan hu lagi.", "hands won in a row": "hand menang berturut-turut", "Longest deal-in streak": "Deal-in beruntun terpanjang", "Could Not Stop Giving": "Nggak Bisa Berhenti Ngasih", "Every discard found a new home.": "Setiap buangan langsung dapat rumah baru.", "deal-ins in a row": "kali deal-in berturut-turut", "Longest dry spell": "Puasa Hu terpanjang", "Patience of a Saint": "Sabar Tingkat Dewa", "Still smiling at the end of it.": "Tetap senyum sampai akhir.", "hands in a row without a win": "hand berturut-turut tanpa menang", "Always in the plus": "Selalu plus", "Mr. Consistent": "Konsisten Banget", "Not one session below zero.": "Nggak ada satu sesi pun di bawah nol.", "sessions in the plus": "sesi semuanya plus", "The hottest table": "Meja terpanas", "Fireworks": "Kembang Api", "Points flew in every direction.": "Poin beterbangan ke segala arah.", "points moved": "poin berpindah", "Tournament in numbers": "Turnamen dalam angka", "The day in numbers": "Sehari dalam angka", "hands played": "hand dimainkan", "tables": "meja", "points changed hands": "poin berpindah tangan", "points per winning hand": "poin rata-rata per hand menang", "draws": "hand seri", "Pattern made most often": "Pola paling sering", "Rarest pattern": "Pola paling langka", "Podium from the bottom": "Podium dari bawah", "The Other Podium": "Podium Kebalikan", "Last place": "Juru kunci", "2nd from last": "Ke-2 dari bawah", "3rd from last": "Ke-3 dari bawah", "Next time, the trophy goes the right way up.": "Lain kali, pialanya dibalik lagi.", "Winners": "Para juara", "The best of the day": "Yang terbaik hari ini", "Final standings": "Klasemen akhir", "Top 10": "Top 10", "Winners": "Para juara", "Champion": "Juara", "2nd": "Ke-2", "3rd": "Ke-3", "4th": "Ke-4", "1 first place": "1× juara 1", "Final standings": "Klasemen akhir", "Tap a card to share it": "Ketuk kartu untuk membagikan", "players": "pemain", "rounds": "ronde", "hands": "hand", "points": "poin", "win rate": "win rate", "deal-in": "deal-in", "in one session": "dalam satu sesi", "places up": "naik peringkat", "places": "peringkat naik", "sessions in the plus": "sesi semuanya plus", "points moved": "poin berpindah", "deal-ins": "kali deal-in", "net": "net", "Play. Learn. Connect.": "Play. Learn. Connect.", "Tournament recap": "Rekap turnamen", "Share recap": "Bagikan rekap", "Share": "Bagikan", "Download": "Unduh", "Close": "Tutup", "Just for fun": "Seru-seruan", "Biggest hand": "Hand terbesar", "Rarest pattern": "Pola paling langka", "Most Zi Mo": "Zi Mo terbanyak", "Most hands won": "Paling banyak menang", "Best win rate": "Win rate terbaik", "The Iron Wall": "Tembok Besi", "Best session": "Sesi terbaik", "A tough day": "Hari yang berat", "Best comeback": "Comeback terbaik", "Always in the plus": "Selalu plus", "The hottest table": "Meja terpanas", "The most generous": "Si Dermawan", "Won with their own tile the most times": "Paling sering menang dari tile sendiri", "Won more hands than anyone": "Menang hand paling banyak", "Made only once in the whole tournament": "Cuma muncul sekali di seluruh turnamen", "The highest score in one session": "Skor tertinggi dalam satu sesi", "The lowest score in one session. The tiles will be kinder next time!": "Skor terendah dalam satu sesi. Lain kali tiles-nya pasti lebih bersahabat!", "The most points changed hands at one table": "Poin paling banyak berpindah tangan di satu meja", "Kept the other players happy all day": "Bikin pemain lain senang seharian", "1st": "Juara 1", "2nd": "Juara 2", "3rd": "Juara 3", "4th": "Juara 4"},re:[[/^(TP|Pts|Total) from the podium$/,"$1 lagi ke podium"],[/^Finished 5th, behind (.+)$/,"Finis ke-5, di belakang $1"],[/^(\d+)× first, (\d+)× second$/,"$1× juara 1, $2× juara 2"],[/^Net score ([+\-−]?[\d.]+)$/,"Skor net $1"],[/^From (\d+) winning hands$/,"Dari $1 hand yang menang"],[/^Never dealt in, in (\d+) hands$/,"Tidak pernah deal-in dalam $1 hand"],[/^Won (\d+) hands in all$/,"Total menang $1 hand"],[/^Won by (.+?)( · .*)?$/,"Kalah dari $1$2"],[/^Zi Mo by (.+?)( · .*)?$/,"Kena Zi Mo $1$2"],[/^No\. (\d+) after Round (\d+), No\. (\d+) at the end$/,"No. $1 setelah Ronde $2, No. $3 di akhir"],[/^(.+) won from (.+) (\d+)×, (.+) from (.+) (\d+)×$/,"$1 menang dari $2 $3×, $4 dari $5 $6×"],[/^([+\-−][\d.]+) in all$/,"Total $1"],[/^Zi Mo \((\d+)%\)$/,"Zi Mo ($1%)"],[/^(\d+) players$/,"$1 pemain"],[/^(\d+) rounds$/,"$1 ronde"],[/^Round (\d+)$/,"Ronde $1"],[/^Round (\d+) · Table (\d+)(.*)$/,"Ronde $1 \u00b7 Meja $2$3"],[/^(\d+) points$/,"$1 poin"],[/^(\d+) hands$/,"$1 hand"],[/^(\d+) deal-ins$/,"$1 kali deal-in"],[/^(\d+)% deal-in$/,"$1% deal-in"],[/^Made only (\d+) times in the whole tournament$/,"Cuma muncul $1 kali di seluruh turnamen"],[/^Won (\d+) of (\d+) hands$/,"Menang $1 dari $2 hand"],[/^Dealt in once in (\d+) hands$/,"Cuma sekali deal-in dalam $1 hand"],[/^Dealt in (\d+) times in (\d+) hands$/,"Deal-in $1 kali dalam $2 hand"],[/^(\d+) of (\d+) sessions$/,"$1 dari $2 sesi"],[/^Above zero in every session, (.+) in all$/,"Di atas nol di setiap sesi, total $1"],[/^Up (\d+) places from Round (\d+) to the final standings$/,"Naik $1 peringkat dari Ronde $2 sampai klasemen akhir"]]});
 // ---------- waiting list of a full session ----------
 function waitSheet(){
   var w=V.wait,s=byId(w.sid);if(!s)return;
@@ -849,6 +1063,11 @@ document.addEventListener('click',function(ev){
   if(a==='wlvl'){V.wait.level=V.wait.level===b.dataset.v?'':b.dataset.v;waitSheet();return;}
   if(a==='wseats'){V.wait.seats=+b.dataset.v;waitSheet();return;}
   if(a==='wsend'){waitSend();return;}
+  if(a==='rcshare'){V.rc.key=b.dataset.v;rcSheet();return;}
+  if(a==='rcfmt'){V.rc.fmt=b.dataset.v;rcSheet();return;}
+  if(a==='rcth'){V.rc.theme[V.rc.key]=b.dataset.v;rcSheet();rcThumbs();return;}
+  if(a==='rcsave'){rcSave();return;}
+  if(a==='rcsend'){rcSend();return;}
   if(a==='filter'){V.filter=b.dataset.v;render();}
   else if(a==='scope'){if(V.scope!==b.dataset.v){V.scope=b.dataset.v;loadList();}}
   else if(a==='book'){location.hash='book';window.scrollTo(0,0);}

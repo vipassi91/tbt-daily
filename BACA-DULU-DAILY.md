@@ -2261,3 +2261,15 @@ Kalau nama di scoreboard meja turnamen dibetulkan (misalnya dua pemain duduk ter
 Bunga dan musim di baris ubin kartu Big win sekarang tampil sebagai gambar bunga yang benar (sebelumnya tampil sebagai ubin lingkaran).
 
 **Berkas yang berubah:** `tournament.html` dan catatan ini.
+
+## Update terbaru (v117): recap turnamen, rotasi kursi Tournament mati, label kursi scoreboard
+
+- **Recap turnamen di halaman event:** setelah helper menandai turnamen selesai, halaman event menampilkan deretan kartu recap. Isinya sampul, turnamen dalam angka, podium juara, klasemen lengkap (8 pemain per kartu), dan kartu penghargaan: hand terbesar, poin tertinggi, minus terbesar dalam satu hand, nyaris masuk podium, win rate tertinggi, deal-in rate terendah dan tertinggi, Hu terbanyak, Zi Mo terbanyak, sesi terbaik dan terberat, comeback dan turun paling jauh, meja pingpong, menang beruntun, deal-in beruntun, puasa Hu, selalu plus, selalu juara 1 atau 2, uma terbanyak, Si Florist dan Si Tandus (bunga, dari Pick Tiles), meja terpanas, dan podium dari bawah. Kartu yang syaratnya tidak terpenuhi tidak muncul.
+- Ketuk kartu untuk membagikan sebagai Post 4:5 atau Story 9:16, dengan 5 pilihan warna. Teks ikut bahasa situs (ID/EN). Recap dihitung ulang tiap 10 menit, jadi koreksi scoreboard setelah acara tetap ikut masuk.
+- **Link recap di helper:** kartu "Tournament recap" (Open the recap, Copy the link) muncul di helper setelah turnamen selesai.
+- **Scoreboard submode Tournament:** rotasi kursi mati secara default, juga untuk meja yang dibuat dari helper. Pemain cukup duduk sesuai meja dan kursinya walaupun ronde mulai dari West. Kalau pernah menyimpan versi ruleset Tournament sendiri di Admin › Ruleset, matikan "On at the start" di bagian Seat rotation.
+- **Label kursi scoreboard untuk game segmen** (kalau rotasi kursi dinyalakan): kolom nama di setup memakai angin ronde awal segmen, jadi nama diisi sesuai tempat duduk sekarang.
+- **Bunga di kartu Big win** (perbaikan v116) ikut lagi. Setelah upload, reload layar TV dan HP helper.
+
+**Berkas yang berubah:** `events.html`, `tournament.html`, `scoreboard.html`, `admin-ruleset.html`, `assets/js/rules.js`, `assets/js/sb-main.js`, `functions/_rules.js`, `functions/api/events/[id].js`, dan catatan ini.
+**Berkas baru:** `functions/_recap.js`, `functions/_tourlib.js`.

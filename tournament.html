@@ -1163,6 +1163,12 @@ function renderLogin(){
 function tvCtlHtml(ri){
   if(!SV.on||!SV.auth)return '';
   if(ri<0)return tvPreHtml();   // before the seating chart: only the title screen, so the TV is not empty during check-in
+  if(S.finished)return recapHtml()+tvCtlBody(ri);
+  return tvCtlBody(ri);
+}
+/* the recap of a finished tournament: the award cards on the public event page (made by the server from the saved tournament) */
+function recapHtml(){var u='/events/'+encodeURIComponent(EVID);return '<div class="card noprint"><b>Tournament recap</b><p class="hint" style="margin-top:6px">The award cards of this tournament are on its event page: the podium, the full standings, the biggest hand and more. Each card can be shared as a Story or a Post.</p><div class="row" style="margin-top:8px"><a class="btn primary" target="_blank" rel="noopener" href="'+u+'">Open the recap</a><button class="btn" data-a="recaplink">Copy the link</button></div></div>';}
+function tvCtlBody(ri){
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
   return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p>'+tmCtlHtml(ri)+'<div class="lab" style="margin-top:14px">What the TV shows</div><div class="row">'
     +[['title','Title and "Meja saya"'],['chart','Seating: '+labelAt(ri,true)],['live','Live tables: '+labelAt(ri,true)],['standings','Standings'],['draw','Draw show: all at once'],['drawone','Draw show: one by one'],['winners','Winners']].map(function(o){var w=o[0]==='winners';return '<button class="chip" data-tv="'+o[0]+'" data-r="'+(w?S.rounds.length-1:ri)+'" aria-pressed="'+(w?sh.k==='winners':on(o[0]))+'"'+(w&&!winReady()?' disabled title="After the last round is finished"':'')+'>'+esc(o[1])+'</button>';}).join('')
@@ -1236,6 +1242,7 @@ function svClick(a,b){
     add.forEach(function(p){S.playersText=(S.playersText?S.playersText.replace(/\s+$/,'')+'\n':'')+p.name;var k=SV.ev.sessions.map(function(x){return x.id;}).indexOf(p.session);S.fl[p.name]=Math.max(0,Math.min(3,k));});save();render();return true;}
   if(a==='tvopen'){S.tvOpen=!b.closest('details').open;return true;}
   if(a==='tvlink'){copyOut(location.origin+'/tournament?screen='+SV.token,b);return true;}
+  if(a==='recaplink'){copyOut(location.origin+'/events/'+encodeURIComponent(EVID),b);return true;}
   if(a==='mejalink'){copyOut(location.origin+'/meja?e='+encodeURIComponent(EVID),b);return true;}
   if(a==='ctllink'){copyOut(location.origin+'/tournament?screen='+SV.ctl,b);return true;}
   if(a==='ctlnew'){if(SV.ctl&&!twice(b,'Tap again: the old link with controls stops working'))return true;call('POST',{action:'control'}).then(function(j){if(j.ok){SV.ctl=j.controlToken;svNote('Link with controls made. Open it on the laptop or TV you run.');render();}else svNote(j.error||'Could not make the link.');});return true;}
