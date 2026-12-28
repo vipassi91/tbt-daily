@@ -2314,3 +2314,35 @@ Satu paket berisi semua perubahan v115, v116, v117 dan v118 (lihat catatan masin
 - **Tab Stats di tournament helper** (di antara Standings dan Find a player, hanya untuk admin dan host): ringkasan turnamen, tabel semua pemain (bisa diurutkan per kolom), daftar semua big hand dengan pembuatnya, dan semua pola dengan jumlahnya. Bisa dipakai sejak ronde pertama selesai; tombol Refresh mengambil angka terbaru dari scoreboard.
 
 **Berkas yang berubah:** `tournament.html`, `events.html`, `functions/_recap.js`, `functions/_tour.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini.
+
+## Update terbaru (v123): pembacaan database D1 dihemat
+
+Peringatan Cloudflare: pemakaian D1 mendekati batas gratis harian 5 juta "rows read". Yang diperbaiki:
+
+- **Tournament helper:** HP admin/host dulu mengambil semua data turnamen tiap 6 detik (booking, pemain, semua meja scoreboard, ratusan baris per kali). Sekarang tiap 6 detik hanya cek kecil (versi turnamen, timer, logo, meja baru: 2 baris). Data lengkap diambil hanya kalau ada perubahan, dan sekali per menit untuk booking baru.
+- **Scoreboard (host dan pemain, tiap 12 detik):** nama resmi pemain dulu dibaca dari seluruh registry (semua pemain, semua ejaan, semua pilihan kursi). Sekarang hanya 4 nama di meja itu.
+- **Indeks baru:** scoreboard per sesi (`tables.day_id`) dan link layar TV dengan kontrol (`tournaments.control_token`), jadi tidak perlu membaca seluruh tabel. Indeks dibuat otomatis.
+- Recap tidak lagi mencoba menambah kolom di setiap kunjungan halaman event.
+
+Tidak ada perubahan tampilan. **Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/_players.js`, `functions/_events.js`, `functions/_recap.js`, dan catatan ini.
+
+## Update terbaru (v124): penghematan D1 tahap 2 (dari data Metrics)
+
+Dari daftar query di Cloudflare: yang paling banyak membaca baris adalah hitungan kursi booking (`booking_seats`) dan daftar pemain booking, yang ikut dijalankan setiap kali helper menyimpan, mengambil skor meja (tiap 6 detik di tab Scores), timer, dan Stats.
+
+- Aksi helper yang sering (simpan, skor meja, timer, layar, Stats) sekarang hanya membaca satu baris event untuk cek izin. Data sesi dan booking hanya dibaca saat halaman dimuat penuh dan saat membuat scoreboard.
+- Leaderboard publik (termasuk halaman sesi) tetap disimpan di cache Cloudflare 30 detik, seperti sebelumnya.
+- Indeks baru untuk booking yang masih ditahan (`bookings.status`), dipakai setiap kali kursi yang tidak dibayar dikembalikan.
+- Paket ini sudah termasuk semua isi v123.
+
+**Berkas yang berubah:** `tournament.html`, `functions/_tour.js`, `functions/_players.js`, `functions/_events.js`, `functions/_recap.js`, `functions/api/overview.js`, dan catatan ini.
+
+## Update terbaru (v125): halaman admin Ruleset stats
+
+Halaman baru **`/admin-stats`** (admin saja, belum ada di menu admin lain) untuk menganalisa sistem poin tiap rules. Setiap scoreboard pada periode yang dipilih dihitung ulang dengan aturan saat meja itu dimainkan, lalu dikelompokkan per sub-mode (dan versi ruleset).
+
+- Filter: periode (All time atau per tahun), mode, versi ruleset, dan "Compare with" untuk membandingkan dua mode.
+- Isi: ringkasan; perbandingan 20 angka kunci; catatan otomatis "What stands out"; sebaran poin hand menang (minimum dan limit ditandai); skor per hand dan biaya deal-in; cara hand berakhir dan win rate dealer; dealer streak; meja di akhir (selisih juara 1-4, peran hand terbesar, comeback); pola (frekuensi, rata-rata poin, yang belum pernah keluar, kombinasi tersering); pemain (scatter win rate vs net per hand, tabel bisa diurutkan, guest ditandai).
+- Database hanya dibaca saat halaman dibuka atau filter diganti (tidak memperbarui diri terus).
+
+**Berkas baru:** `admin-stats.html`, `functions/api/admin/stats.js`. **Berkas yang berubah:** `functions/_recap.js` dan catatan ini.

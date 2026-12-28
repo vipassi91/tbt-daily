@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F2A20" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>TBT Admin &middot; Ruleset stats</title>
+<script src="/assets/js/rules.js?v=f7e932225a"></script>
+<script src="/assets/js/patterns.js?v=0d2d5a0107"></script>
+<link rel="icon" type="image/png" href="/assets/i/0ba6198a03.png">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/0ba66220fb.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/2c20035257.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/f/9e38e04780.woff2">
+<style>
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/f/8a53e5ecdb.woff2) format("woff2");}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/f/9401d0214a.woff2) format("woff2");}
+@font-face{font-family:"Playfair Display";font-style:normal;font-weight:900;font-display:swap;src:url(/assets/f/0ba66220fb.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:400;font-display:swap;src:url(/assets/f/2c20035257.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:500;font-display:swap;src:url(/assets/f/5ab688ca8c.woff2) format("woff2");}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:700;font-display:swap;src:url(/assets/f/9e38e04780.woff2) format("woff2");}
+</style>
+<style>
+:root{
+  --bg:#FAF7F2; --surface:#FFFFFF; --text:#1B4332; --muted:#587263; --line:#E4DDCD;
+  --field:#FBF9F4; --accent:#2D6A4F; --onaccent:#FAF7F2; --focus:#2D6A4F; --red:#B72323;
+  --sans:"Inter Tight","Helvetica Neue",Arial,sans-serif;
+  --display:"Playfair Display",Georgia,"Times New Roman",serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0F2A20; --surface:#16382B; --text:#FAF7F2; --muted:#9DB8A9; --line:#26493B;
+    --field:#12302A; --accent:#8FD0AE; --onaccent:#0F2A20; --focus:#8FD0AE; --red:#EA8888;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);margin:0;color:var(--text);font-weight:700}
+h2{font-size:28px;line-height:1.15;overflow-wrap:anywhere}
+h3{font-size:18px;line-height:1.3;overflow-wrap:anywhere}
+button{font:inherit;cursor:pointer;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px}
+.topbar{border-bottom:1px solid var(--line);padding:12px 0}
+.topbar .wrap{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tb{display:flex;align-items:center;gap:12px;font-weight:700;letter-spacing:.06em;color:var(--accent)}
+.tb img{width:26px;height:auto}
+.lnk{background:none;border:0;color:var(--muted);font-size:13px;padding:4px 6px}
+.lnk:hover{color:var(--red)}
+main{padding:24px 0 72px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:13px;color:var(--muted);font-weight:500;margin-bottom:8px}
+.field input{font:inherit;font-size:16px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%}
+.field input:focus-visible,button:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.frow{display:flex;gap:12px;flex-wrap:wrap}
+.frow .field{flex:1;min-width:130px}
+.btn{display:inline-block;border-radius:16px;padding:8px 16px;line-height:20px;border:1px solid var(--line);background:transparent;font-weight:500;text-decoration:none;color:var(--text);font-size:14px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:500}
+.btn.sm{padding:6px 12px;font-size:13px}
+.dayrow{display:flex;justify-content:space-between;align-items:center;padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer;gap:10px}
+.dayrow:hover strong{color:var(--accent)}
+.meta{font-size:13px;color:var(--muted);margin-top:2px}
+.tcard{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--field)}
+.th{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:8px}
+.cr{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.cl{width:64px;font-size:13px;color:var(--muted)}
+.code{font-family:var(--display);font-weight:900;font-size:20px;letter-spacing:.06em;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:4px 12px}
+.login{max-width:300px;margin:88px auto;text-align:center}
+.login img{width:48px;margin-bottom:12px}
+.login input{font:inherit;font-size:16px;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--field);color:var(--text);margin:16px 0;text-align:center}
+.err{color:var(--red);font-size:13px;margin:6px 0}
+.mb{display:inline-block;font-size:12px;line-height:18px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--accent);border:1px solid var(--line);border-radius:999px;padding:0 8px;margin-left:8px;vertical-align:middle}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:14px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--accent);color:var(--onaccent);padding:8px 16px;line-height:24px;border-radius:999px;font-size:14px;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+
+/* navigation: the same bar on every admin page, with the current page marked */
+.tbrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.tbrow .lnk{padding:10px 6px;min-height:40px}
+.anav{display:flex;gap:8px;margin-top:12px}
+@media (max-width:360px){.anav{gap:6px}.anav a{font-size:13px;padding:0 4px}}
+.anav a{flex:1;display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:999px;border:1px solid var(--line);text-decoration:none;color:var(--text);font-size:14px;font-weight:500;white-space:nowrap}
+.anav a[aria-current="page"]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:500}
+.anav{overflow-x:auto;scrollbar-width:none}.anav::-webkit-scrollbar{display:none}.anav a{flex:1 0 auto;padding:0 12px}
+.btn.sm{padding:8px 12px;min-height:36px;display:inline-flex;align-items:center;justify-content:center}
+.back{display:inline-flex;align-items:center;min-height:38px}
+.topbar .wrap{display:block}
+main .lnk,main .back{display:inline-flex;align-items:center;min-height:38px;padding:8px}
+main .meta .lnk{padding:8px 6px!important}
+main .meta a{display:inline-flex;align-items:center;min-height:38px}
+
+/* Fix players */
+.fxo{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.5);display:flex;align-items:flex-end;justify-content:center}.fxo[hidden]{display:none}
+.fxs{background:var(--surface);color:var(--text);width:100%;max-width:520px;max-height:92vh;border-radius:18px 18px 0 0;display:flex;flex-direction:column;border:1px solid var(--line)}
+@media (min-width:700px){.fxo{align-items:center}.fxs{border-radius:18px}}
+.fxh{display:flex;justify-content:space-between;align-items:center;padding:12px 8px 12px 20px;border-bottom:1px solid var(--line)}.fxh h2{margin:0;font-family:var(--display);font-size:19px}
+.fxx{border:0;background:none;font-size:26px;line-height:1;color:var(--muted);min-width:44px;min-height:44px;cursor:pointer}
+.fxb{padding:16px 20px;overflow:auto}.fxb p{margin:0 0 12px;font-size:14px;line-height:20px;color:var(--muted)}.fxb p b{color:var(--text)}
+.fxr{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+.fxn{flex:none;width:28px;height:28px;border-radius:50%;background:var(--field);border:1px solid var(--line);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700}
+.fxc{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.fxin{width:100%;min-width:0;font:inherit;font-size:16px;font-weight:700;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}.fxin:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.fxtags{display:flex;flex-wrap:wrap;gap:4px 8px}.fxtag{font-size:12px;font-weight:500;color:var(--accent);white-space:nowrap}.fxtag.chg{color:var(--muted)}
+.fxm{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--text);font-size:18px;cursor:pointer}.fxm[disabled]{opacity:.3;cursor:default}
+.fxres{margin-top:16px;border:1px solid var(--line);border-radius:16px;padding:12px 16px;background:var(--field)}
+.fxp{display:flex;justify-content:space-between;gap:12px;padding:4px 0;font-size:14px}.fxp b{font-variant-numeric:tabular-nums;white-space:nowrap}.fxp.chg b{color:var(--accent)}
+.fxt{margin:12px 0 0;font-size:13px;line-height:20px;color:var(--muted)}.fxt.warn{color:var(--red)}
+.fxerr{margin-top:12px;color:var(--red);font-size:13px}
+.fxf{display:flex;gap:12px;padding:16px 20px;border-top:1px solid var(--line)}.fxf .btn{flex:1;text-align:center;min-height:44px;cursor:pointer}
+.btn[disabled]{opacity:.4;cursor:default}
+</style>
+<style>
+.tq-ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:90;display:flex;align-items:flex-end;justify-content:center}
+.tq-sheet{background:var(--surface,#fff);color:var(--text,#111);width:100%;max-width:460px;border-radius:20px 20px 0 0;padding:20px 18px 22px;max-height:94vh;overflow:auto;text-align:center;font-family:var(--sans,sans-serif)}
+@media(min-width:600px){.tq-ov{align-items:center}.tq-sheet{border-radius:20px}}
+.tq-sheet h3{font-family:var(--display,serif);font-size:20px;margin:0 0 4px}
+.tq-note{font-size:13.5px;color:var(--muted,#666);margin:0 0 12px;line-height:1.45}
+.tq-chip{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 10px;margin-bottom:8px;border:1px solid}
+.tq-ok{color:var(--accent,#2d6a4f);border-color:color-mix(in srgb,var(--accent,#2d6a4f) 40%,transparent);background:color-mix(in srgb,var(--accent,#2d6a4f) 12%,transparent)}
+.tq-warn{color:var(--red,#b00);border-color:color-mix(in srgb,var(--red,#b00) 40%,transparent);background:color-mix(in srgb,var(--red,#b00) 11%,transparent)}
+.tq-box{display:inline-block;background:#fff;padding:8px;border-radius:14px;border:1px solid var(--line,#ddd);line-height:0}
+.tq-box svg{width:min(210px,60vw);height:auto;display:block}
+.tq-cd{font:700 26px/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.18em;margin:12px 0 2px;padding-left:.18em}
+.tq-url{font-size:11.5px;color:var(--muted,#666);margin:4px 0 10px;line-height:1.4}.tq-url span{display:block;overflow-wrap:anywhere}
+.tq-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.tq-b{font:inherit;font-size:13px;min-height:38px;padding:8px 14px;border-radius:999px;border:1px solid var(--line,#ddd);background:transparent;color:var(--text,#111);cursor:pointer}
+.tq-b.tq-p{background:var(--accent,#2d6a4f);color:var(--onaccent,#fff);border-color:var(--accent,#2d6a4f);font-weight:700}
+.tq-b:focus-visible{outline:2px solid var(--focus,#2d6a4f);outline-offset:2px}
+.tq-printroot{display:none}
+.tq-card{width:105mm;max-width:100%;min-height:148mm;margin:0 auto;background:#fff;color:#1B4332;padding:9mm 8mm;text-align:center;font-family:var(--sans,sans-serif);display:flex;flex-direction:column;align-items:center;justify-content:space-between;box-sizing:border-box}
+.tq-card .tq-br{font:700 12px var(--sans,sans-serif);letter-spacing:.2em;text-transform:uppercase}
+.tq-card .tq-tn{font:900 34px/1.1 var(--display,serif);margin:6px 0 2px}
+.tq-card .tq-scan{font-size:14px;color:#587263;margin:0 0 10px}
+.tq-card .tq-box{border-color:#E4DDCD;padding:6px}.tq-card .tq-box svg{width:62mm}
+.tq-card .tq-cd{color:#1B4332;font-size:30px}
+.tq-card .tq-how{font-size:12px;color:#587263;line-height:1.4;margin:0}.tq-card .tq-site{font-size:11px;color:#587263;margin-top:8px}
+@media print{body.tq-printing>*:not(.tq-printroot){display:none!important}body.tq-printing .tq-printroot{display:block}@page{margin:8mm}}
+
+</style>
+<script>
+/* If the page's own script does not start (a broken or half-uploaded file, a very old browser), the page would stay empty or dead. After 4 seconds it says so, with the first error, and offers a reload.
+   It stays quiet when the script did run and is only waiting for the server (the navigation script sets window.__tbtNav), unless an error was seen and nothing is drawn. */
+(function(){var errs=[];function note(m){if(m)errs.push(String(m).slice(0,160));}
+window.addEventListener('error',function(e){note((e&&e.message)||(e&&e.error)||'error');});
+window.addEventListener('unhandledrejection',function(e){note('promise: '+((e&&e.reason&&e.reason.message)||(e&&e.reason)||'rejected'));});
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+setTimeout(function(){var a=document.getElementById('app');if(!a)return;if(window.__tbtNav&&(a.children.length||!errs.length))return;
+a.innerHTML='<div role="alert" style="max-width:420px;margin:72px auto;padding:0 20px;font:16px/24px \'Inter Tight\',system-ui,sans-serif;color:var(--text,#1B4332)"><h1 style="font:900 28px/1.15 \'Playfair Display\',Georgia,serif;margin:0 0 12px">Can\u2019t load this page</h1><p style="margin:0 0 16px;color:var(--muted,#587263)">Something stopped the page from starting. Reload it, or go back to the leaderboard.</p><p style="display:flex;gap:8px;margin:0 0 16px"><button type="button" onclick="location.reload()" style="min-height:44px;padding:0 16px;border-radius:16px;border:0;background:var(--accent,#2D6A4F);color:var(--onaccent,#fff);font:500 14px \'Inter Tight\',system-ui,sans-serif;cursor:pointer">Reload</button><a href="/leaderboard" style="display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:16px;border:1px solid var(--line,#E4DDCD);color:var(--text,#1B4332);font:500 14px \'Inter Tight\',system-ui,sans-serif;text-decoration:none">Leaderboard</a></p><p style="margin:0;font-size:12px;line-height:16px;color:var(--muted,#587263)">Code: '+esc(errs[0]||'the page script did not run')+'</p></div>';},4000);})();
+</script>
+<style>
+.field textarea{font:inherit;font-size:16px;line-height:1.45;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;width:100%;resize:vertical}
+.field textarea:focus-visible,.field input:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.field label{display:flex;justify-content:space-between;gap:8px;color:var(--text);font-weight:700;margin-bottom:4px}
+.hp-help{font-size:12px;line-height:16px;color:var(--muted);margin:0 0 8px}
+.hp-cnt{font-weight:500;font-size:12px;color:var(--muted)}.hp-cnt.over{color:var(--red);font-weight:700}
+.hp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.hp-chip{border-radius:999px;padding:6px 12px;min-height:36px;border:1px solid var(--line);background:var(--field);font-size:14px;font-weight:500}
+.hp-chip:hover{border-color:var(--muted)}
+.hp-pv{border:1.5px dashed var(--line);border-radius:18px;padding:18px;margin:0 0 12px;background:radial-gradient(600px 200px at 90% 0%,color-mix(in srgb,var(--accent) 9%,transparent),transparent 70%)}
+.hp-pvk{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.hp-kick{font-size:12px;letter-spacing:.14em;font-weight:700;color:var(--accent);text-transform:uppercase;margin-bottom:6px}
+.hp-h1{font-family:var(--display);font-weight:900;font-size:34px;line-height:1.06;overflow-wrap:anywhere}
+.hp-h1 em{font-style:italic;color:var(--red)}
+.hp-h1s{display:block;font-family:var(--sans);font-weight:500;font-size:19px;line-height:1.3;color:var(--muted);margin-top:10px}
+.hp-h1s em{font-family:var(--display);font-weight:900}
+.hp-intro{font-size:15px;line-height:1.5;color:var(--muted);margin:12px 0 0}
+.serp{margin-top:8px;padding:14px;border-radius:12px;background:#fff;border:1px solid #E4DDCD;font-family:Arial,sans-serif}
+.serp-u{font-size:12px;color:#4d5156}
+.serp-t{font-size:19px;color:#1a0dab;margin:3px 0;line-height:1.3}
+.serp-d{font-size:14px;color:#4d5156;line-height:1.5}
+.hp-acts{display:flex;flex-wrap:wrap;gap:8px}
+.hp-acts .btn{min-height:42px;display:inline-flex;align-items:center}
+.anav{overflow-x:auto;scrollbar-width:none}.anav::-webkit-scrollbar{display:none}.anav a{flex:1 0 auto;padding:0 12px}
+</style>
+<style>main.wrap{padding-top:24px;padding-bottom:72px}</style>
+<style>
+main.as .wrap,.as-wrap{max-width:1120px}
+.as-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin:14px 0 18px}
+.as-bar label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em}
+.as-bar select{font:inherit;font-size:15px;color:var(--text);background:var(--field);border:1px solid var(--line);border-radius:16px;padding:8px 12px;min-height:42px;min-width:150px}
+.as-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.as-box{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--field)}
+.as-box b{display:block;font:700 22px var(--sans);font-variant-numeric:tabular-nums}.as-box span{font-size:12px;color:var(--muted)}
+.as-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr));gap:12px}
+.card h3{font-family:var(--display);font-weight:900;font-size:20px;margin:0 0 4px}
+.as-how{font-size:13px;color:var(--muted);line-height:1.45;margin:0 0 12px}
+.as-hist{display:flex;flex-direction:column;gap:3px}
+.as-hr{display:grid;grid-template-columns:64px 1fr 92px;gap:8px;align-items:center;font-size:13px;font-variant-numeric:tabular-nums}
+.as-hr .l{text-align:right;color:var(--muted);white-space:nowrap}.as-hr .v{color:var(--muted);white-space:nowrap}
+.as-hr i{display:block;height:14px;border-radius:4px;background:var(--accent);min-width:2px}
+.as-hr.b i{background:#B8912E}
+.as-kv{display:grid;grid-template-columns:1fr auto;gap:6px 16px;font-size:14px;font-variant-numeric:tabular-nums;margin-top:10px}
+.as-kv span:nth-child(odd){color:var(--muted)}.as-kv b{text-align:right}
+.as-tw{overflow-x:auto;margin:0 -4px}
+table.as-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.as-t th{text-align:right;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);padding:6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.as-t td{text-align:right;padding:7px 6px;border-bottom:1px solid var(--line)}
+.as-t th:first-child,.as-t td:first-child{text-align:left}
+.as-t th button{font:inherit;letter-spacing:inherit;text-transform:inherit;color:inherit;background:none;border:0;padding:2px;cursor:pointer}
+.as-t th button.on{color:var(--text);text-decoration:underline;text-underline-offset:3px}
+.as-tag{display:inline-block;font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-left:6px;background:color-mix(in srgb,#B8912E 18%,transparent);color:#8A6A1A}
+.as-note{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}.as-note:last-child{border-bottom:0}
+.as-note b{flex:none;width:10px;height:10px;border-radius:50%;margin-top:6px;background:var(--accent)}.as-note.warn b{background:#B8912E}.as-note.bad b{background:var(--red)}
+.as-cmp td,.as-cmp th{text-align:right}.as-cmp td:first-child,.as-cmp th:first-child{text-align:left}
+.as-cmp .d{color:var(--muted);font-size:12px}
+.as-sc{width:100%;height:auto;display:block}
+.as-more{margin-top:10px}
+</style>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast"></div>
+<script>window.__tbtNav=true;
+/* Ruleset stats: how each scoring mode plays out in the games recorded, to review its points. Admin only, at /admin-stats (not in a menu).
+   The server replays every scoreboard of the year with the rules it was played under and groups them per sub-mode and version. */
+var LOGO='/assets/i/cfad30e8e7.png';
+var password=sessionStorage.getItem('tbt-admin-pw')||'';
+if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
+var authed=false,loginError='',loadError='',D=null,busy=false;
+var S={year:'all',mode:null,v:'all',cmp:'',minH:30,pSort:'n',plSort:'nph',allPat:false};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function H(){return {'Authorization':'Bearer '+password};}
+function checkLogin(){if(!password)return Promise.resolve(false);return fetch('/api/admin/login',{method:'POST',headers:H()}).then(function(r){window.__loginStatus=r.status;return r.ok;}).catch(function(){return false;});}
+function doLogin(){password=document.getElementById('pw').value;checkLogin().then(function(ok){if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}
+  if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';load();});}
+function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
+function load(){busy=true;render();return fetch('/api/admin/stats?year='+encodeURIComponent(S.year),{headers:H(),cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'x');return j;});}).then(function(j){D=j;busy=false;loadError='';
+  var ms=modes();if(!S.mode||!ms.some(function(m){return m.id===S.mode;}))S.mode=ms.length?ms[0].id:null;render();}).catch(function(e){busy=false;loadError='Can’t load the stats. '+(e&&e.message&&e.message!=='x'?e.message:'Check your connection and reload.');render();});}
+
+/* ---- the groups of the year: one per sub-mode (all versions added up, or one version) ---- */
+function modes(){var by={};Object.keys(D.groups).forEach(function(k){var g=D.groups[k];var m=by[g.mode]=by[g.mode]||{id:g.mode,name:g.short||g.name,fam:g.fam,tables:0,vs:[]};m.tables+=g.tables;m.vs.push(g.v);});
+  return Object.keys(by).map(function(k){by[k].vs.sort(function(a,b){return a-b;});return by[k];}).sort(function(a,b){return b.tables-a.tables;});}
+function merged(mode,v){
+  var ks=Object.keys(D.groups).filter(function(k){var g=D.groups[k];return g.mode===mode&&(v==='all'||String(g.v)===String(v));});if(!ks.length)return null;
+  var o=null;ks.forEach(function(k){var g=D.groups[k];if(!o){o=JSON.parse(JSON.stringify(g));o.vlist=[g.v];return;}o.vlist.push(g.v);
+    ['tables','hands','rounds','dealerHands','dealerWins','otherWins'].forEach(function(f){o[f]+=g[f];});
+    ['pts','ptsHu','ptsZimo','gains','dealIn','zimoPay','tbl'].forEach(function(f){o[f]=o[f].concat(g[f]);});
+    ['kinds','streaks','perHand','combos'].forEach(function(f){Object.keys(g[f]).forEach(function(x){o[f][x]=(o[f][x]||0)+g[f][x];});});
+    Object.keys(g.pats).forEach(function(x){var a=o.pats[x]=o.pats[x]||{n:0,p:0,hp:0,hn:0,b:g.pats[x].b};['n','p','hp','hn'].forEach(function(f){a[f]+=g.pats[x][f];});});
+    Object.keys(g.players).forEach(function(x){var a=o.players[x]=o.players[x]||{h:0,w:0,d:0,net:0,pt:0,ptn:0,t:0};['h','w','d','net','pt','ptn','t'].forEach(function(f){a[f]+=g.players[x][f];});});
+    o.min=g.min;o.limit=g.limit;o.name=g.name;o.short=g.short;});
+  o.lists=ks.map(function(k){return (D.lists||{})[k]||[];}).reduce(function(a,b){return a.concat(b);},[]);
+  // the built-in pattern list of the family (flowers and win bonuses left out), when the ruleset has no list of its own
+  if(!o.lists.length&&window.TBT_PATTERNS){var F=TBT_PATTERNS[o.fam];if(F&&F.list)o.lists=F.list.filter(function(x){return o.fam==='tbt'?(x.grp!=='flo'&&x.grp!=='win'):o.fam==='hk'?(x.grp!==0&&x.grp!==3):true;}).map(function(x){return x.name;});}
+  // only hands entered with patterns can tell which patterns never came up
+  if(!Object.keys(o.perHand).length)o.lists=[];
+  return o;}
+/* ---- numbers ---- */
+function sum(a){return a.reduce(function(s,x){return s+x;},0);}
+function mean(a){return a.length?sum(a)/a.length:null;}
+function q(a,p){if(!a.length)return null;var b=a.slice().sort(function(x,y){return x-y;}),i=(b.length-1)*p,lo=Math.floor(i),hi=Math.ceil(i);return b[lo]+(b[hi]-b[lo])*(i-lo);}
+function f1(v){return v==null||!isFinite(v)?'–':(Math.round(v*10)/10).toLocaleString('en');}
+function pc(n,d){return d?(Math.round(n/d*1000)/10)+'%':'–';}
+function corr(xs,ys){var n=xs.length;if(n<3)return null;var mx=mean(xs),my=mean(ys),sx=0,sy=0,sxy=0;for(var i=0;i<n;i++){var a=xs[i]-mx,b=ys[i]-my;sx+=a*a;sy+=b*b;sxy+=a*b;}return sx&&sy?sxy/Math.sqrt(sx*sy):null;}
+/* a histogram: each value its own bar when there are few, otherwise bins of equal width */
+function hist(vals,unit,mark){
+  if(!vals.length)return '<p class="as-how">No data.</p>';
+  var lo=Math.floor(Math.min.apply(null,vals)),hi=Math.ceil(Math.max.apply(null,vals)),span=hi-lo,w=span<=24?1:Math.ceil(span/18),bins={};
+  vals.forEach(function(v){var b=lo+Math.floor((v-lo)/w)*w;bins[b]=(bins[b]||0)+1;});
+  var keys=Object.keys(bins).map(Number).sort(function(a,b){return a-b;}),mx=Math.max.apply(null,keys.map(function(k){return bins[k];}));
+  return '<div class="as-hist">'+keys.map(function(k){var n=bins[k],lab=w===1?f1(k):f1(k)+'–'+f1(k+w-1);return '<div class="as-hr'+(mark&&mark(k)?' b':'')+'"><span class="l">'+lab+'</span><i style="width:'+Math.max(1,n/mx*100)+'%"></i><span class="v">'+n+' · '+pc(n,vals.length)+'</span></div>';}).join('')+'</div>';}
+function box(v,l){return '<div class="as-box"><b>'+v+'</b><span>'+l+'</span></div>';}
+function kv(rows){return '<div class="as-kv">'+rows.map(function(r){return '<span>'+r[0]+'</span><b>'+r[1]+'</b>';}).join('')+'</div>';}
+/* ---- the key numbers of a group (for the overview and the comparison) ---- */
+function keyNums(g){
+  var wins=g.pts.length,K=g.kinds,dr=g.dealerHands?g.dealerWins/g.dealerHands:null,orr=g.dealerHands?g.otherWins/(3*g.dealerHands):null;
+  var atMin=g.min!=null?g.pts.filter(function(v){return v<=g.min;}).length:0,atLim=g.limit?g.pts.filter(function(v){return v>=g.limit;}).length:0;
+  var T=g.tbl,spread=T.map(function(t){return t[0]-t[3];});
+  return {tables:g.tables,hands:g.hands,hpt:g.tables?g.hands/g.tables:null,zimo:(K.zimo||0)/Math.max(1,g.hands),draw:(K.draw||0)/Math.max(1,g.hands),pen:((K.invalid||0)+(K['false']||0)+(K.chombo||0))/Math.max(1,g.hands),
+    ptsMean:mean(g.pts),ptsMed:q(g.pts,.5),ptsP90:q(g.pts,.9),atMin:wins?atMin/wins:null,atLim:wins?atLim/wins:null,gainMean:mean(g.gains),gainMed:q(g.gains,.5),dealIn:mean(g.dealIn),
+    dealer:dr,other:orr,spread:mean(spread),mostWins:T.length?sum(T.map(function(t){return t[4];}))/T.length:null,
+    early:(function(){var e=T.filter(function(t){return t[5]>=0;});return e.length?sum(e.map(function(t){return t[5];}))/e.length:null;})(),
+    bigShare:(function(){var e=T.filter(function(t){return t[6]>=0;}).map(function(t){return Math.min(1,t[6]);});return e.length?mean(e):null;})()};}
+var ROWS=[['tables','Tables',0],['hands','Hands',0],['hpt','Hands per table',1],['zimo','Zi Mo share','%'],['draw','Draws','%'],['pen','Invalid / false win / chombo','%'],['ptsMean','Points per winning hand (mean)',1],['ptsMed','Points per winning hand (median)',1],['ptsP90','Points, top 10% from',1],['atMin','Wins at the minimum','%'],['atLim','Wins at the limit','%'],['gainMean','Score won per hand (mean)',1],['gainMed','Score won per hand (median)',1],['dealIn','Cost of a deal-in (mean)',1],['dealer','Dealer win rate per hand','%'],['other','Each other seat, win rate per hand','%'],['spread','Spread 1st to 4th at a table',1],['mostWins','Table won by whoever won most hands','%'],['early','Early leader still 1st at the end','%'],['bigShare','Winner’s total from their biggest hand','%']];
+function fmtK(v,t){return v==null?'–':t==='%'?(Math.round(v*1000)/10)+'%':t===1?f1(v):Math.round(v).toLocaleString('en');}
+/* ---- what stands out: short notes to start the review from ---- */
+function notes(g,k){
+  var n=[],add=function(c,t){n.push('<div class="as-note '+c+'"><b></b><div>'+t+'</div></div>');};
+  if(g.hands<80)add('warn','Only '+g.hands+' hands so far: treat every number here as a first hint, not a verdict.');
+  if(k.atMin!=null)add(k.atMin>.5?'warn':'',pc(k.atMin,1)+' of the wins are at the minimum ('+g.min+' '+esc(g.unit)+').'+(k.atMin>.5?' Most hands are won as cheaply as allowed: the minimum may be too low, or the bigger patterns not worth chasing.':''));
+  if(g.limit&&k.atLim!=null)add(k.atLim>.08?'warn':'',pc(k.atLim,1)+' of the wins reach the limit ('+g.limit+').'+(k.atLim>.08?' That is often: the limit may be too easy to reach.':k.atLim===0?' No hand reached it yet.':''));
+  if(k.dealer!=null&&k.other!=null){var r=k.dealer/k.other;add(r>1.25||r<.8?'warn':'','The dealer wins '+pc(k.dealer,1)+' of hands, each other seat '+pc(k.other,1)+'.'+(r>1.25?' The deal is a clear advantage.':r<.8?' Being dealer looks like a disadvantage.':' Close to even.'));}
+  if(k.zimo!=null)add('','Zi Mo is '+pc(k.zimo,1)+' of hands'+(g.ptsZimo.length&&g.ptsHu.length?', worth '+f1(mean(g.ptsZimo))+' '+esc(g.unit)+' on average against '+f1(mean(g.ptsHu))+' for a Hu':'')+'.');
+  if(k.draw>.2)add('warn',pc(k.draw,1)+' of hands end in a draw: many hands do not reach a valid win.');
+  if(k.mostWins!=null)add(k.mostWins<.45?'warn':'','At '+pc(k.mostWins,1)+' of tables the player who won the most hands also finished first.'+(k.mostWins<.45?' Winning often matters less than winning big here.':''));
+  if(k.bigShare!=null)add(k.bigShare>.7?'warn':'','A table winner’s single biggest hand makes up '+pc(k.bigShare,1)+' of their total on average.'+(k.bigShare>.7?' One big hand tends to decide the table.':''));
+  if(k.early!=null)add('','The leader after the first wind round finished first at '+pc(k.early,1)+' of tables'+(k.early>.75?': comebacks are rare.':k.early<.4?': the lead changes a lot.':'.'));
+  var pl=players(g);if(pl.length>=6){var r1=corr(pl.map(function(p){return p.wr;}),pl.map(function(p){return p.nph;})),r2=corr(pl.map(function(p){return p.app;}),pl.map(function(p){return p.nph;})),r3=corr(pl.map(function(p){return p.dr;}),pl.map(function(p){return p.nph;}));
+    add('','Among players with '+S.minH+'+ hands, net score per hand follows win rate (r '+f1(r1)+'), points per win (r '+f1(r2)+') and deal-in rate (r '+f1(r3)+'). Close to 1 or -1: it drives the result; close to 0: it barely matters.');}
+  var pp=Object.keys(g.pats).filter(function(x){return !g.pats[x].b;}),never=(g.lists||[]).filter(function(x){return !g.pats[x];});
+  if(never.length)add('warn',never.length+' pattern'+(never.length>1?'s were':' was')+' never made: '+esc(never.slice(0,8).join(', '))+(never.length>8?' …':'')+'.');
+  return n.join('');}
+function players(g){return Object.keys(g.players).map(function(id){var p=g.players[id];return {id:id,guest:id.charAt(0)==='~',n:p.h,t:p.t,wr:p.h?p.w/p.h:0,dr:p.h?p.d/p.h:0,app:p.ptn?p.pt/p.ptn:0,nph:p.h?p.net/p.h:0,net:p.net};}).filter(function(p){return p.n>=S.minH;});}
+/* ---- the sections ---- */
+function sections(g){
+  var k=keyNums(g),K=g.kinds,u=esc(g.unit),h='';
+  h+='<div class="card"><h3>What stands out</h3><p class="as-how">Starting points for the review, worked out from the numbers below.</p>'+notes(g,k)+'</div>';
+  h+='<div class="as-grid">';
+  h+='<div class="card"><h3>Points of a winning hand</h3><p class="as-how">How many '+u+' the winning hands score, before they turn into the score. Gold: at the minimum or the limit.</p>'
+    +hist(g.pts,u,function(v){return v<=g.min||(g.limit&&v>=g.limit);})+kv([['Mean / median',f1(k.ptsMean)+' / '+f1(k.ptsMed)],['Top 10% from',f1(k.ptsP90)],['At the minimum ('+g.min+')',pc(g.pts.filter(function(v){return v<=g.min;}).length,g.pts.length)],['At the limit',g.limit?pc(g.pts.filter(function(v){return v>=g.limit;}).length,g.pts.length):'no limit'],['Hu / Zi Mo, mean',f1(mean(g.ptsHu))+' / '+f1(mean(g.ptsZimo))]])+'</div>';
+  h+='<div class="card"><h3>Score of a hand</h3><p class="as-how">What the winner takes from one hand, after the payout table.</p>'+hist(g.gains,'')+kv([['Won per hand, mean / median',f1(k.gainMean)+' / '+f1(k.gainMed)],['Won per hand, top 10% from',f1(q(g.gains,.9))],['A deal-in costs, mean / median',f1(k.dealIn)+' / '+f1(q(g.dealIn,.5))],['Each player pays on a Zi Mo, mean',f1(mean(g.zimoPay))]])+'</div>';
+  var KN={hu:'Hu',zimo:'Zi Mo',double:'Double Hu',triple:'Triple Hu',draw:'Draw',invalid:'Invalid win','false':'False win',chombo:'Chombo',pen:'Penalty'};
+  h+='<div class="card"><h3>How hands end</h3><p class="as-how">Every hand played, by how it ended.</p>'+'<div class="as-hist">'+Object.keys(K).sort(function(a,b){return K[b]-K[a];}).map(function(x){return '<div class="as-hr"><span class="l">'+esc(KN[x]||x)+'</span><i style="width:'+(K[x]/g.hands*100)+'%"></i><span class="v">'+K[x]+' · '+pc(K[x],g.hands)+'</span></div>';}).join('')+'</div>'
+    +kv([['Dealer win rate per hand',pc(g.dealerWins,g.dealerHands)],['Each other seat',pc(g.otherWins,3*g.dealerHands)]])+'</div>';
+  var st=g.streaks,sk=Object.keys(st).map(Number).sort(function(a,b){return a-b;}),stv=[];sk.forEach(function(x){for(var i=0;i<st[x];i++)stv.push(x);});
+  h+='<div class="card"><h3>Dealer streaks</h3><p class="as-how">How many hands in a row one player keeps the deal (1 = the deal moved on after one hand).</p>'+hist(stv,'')+kv([['Mean streak',f1(mean(stv))],['Longest',stv.length?Math.max.apply(null,stv):'–']])+'</div>';
+  var T=g.tbl;
+  h+='<div class="card"><h3>Tables at the end</h3><p class="as-how">Tables with four players and at least 8 hands ('+T.length+'). How far apart the places finish, and what decided first place.</p>'
+    +kv([['1st / 2nd / 3rd / 4th, mean',T.length?[0,1,2,3].map(function(i){return f1(mean(T.map(function(t){return t[i];})));}).join(' / '):'–'],['Spread 1st to 4th, mean / median',f1(k.spread)+' / '+f1(q(T.map(function(t){return t[0]-t[3];}),.5))],['Won by whoever won most hands',fmtK(k.mostWins,'%')],['Early leader still 1st',fmtK(k.early,'%')],['Winner’s total from their biggest hand',fmtK(k.bigShare,'%')]])+'</div>';
+  var ph=g.perHand,phv=[];Object.keys(ph).forEach(function(x){for(var i=0;i<ph[x];i++)phv.push(+x);});
+  h+='<div class="card"><h3>Patterns per winning hand</h3><p class="as-how">How many patterns a winning hand counts (flowers and win bonuses left out). Only hands entered with Pick Patterns or Pick Tiles.</p>'+hist(phv,'')+kv([['Mean',f1(mean(phv))],['Hands with patterns picked',phv.length+' of '+g.pts.length]])+'</div>';
+  h+='</div>';
+  // the patterns
+  var P=Object.keys(g.pats).map(function(x){var o=g.pats[x];return {l:x,n:o.n,share:g.pts.length?o.n/g.pts.length:0,avg:o.hn?o.hp/o.hn:null,adds:o.n?o.p/o.n:null,b:o.b};});
+  var sk2={n:function(a,b){return b.n-a.n;},l:function(a,b){return a.l.localeCompare(b.l);},avg:function(a,b){return (b.avg||0)-(a.avg||0);},adds:function(a,b){return (b.adds||0)-(a.adds||0);}}[S.pSort];P.sort(sk2);
+  var never=(g.lists||[]).filter(function(x){return !g.pats[x];}),shown=S.allPat?P:P.slice(0,25);
+  var th=function(k2,l){return '<th><button data-ps="'+k2+'" class="'+(S.pSort===k2?'on':'')+'">'+l+'</button></th>';};
+  h+='<div class="card"><h3>Patterns</h3><p class="as-how">Each pattern counted in a winning hand. “Hand avg” is the average points of the hands it was in; “adds” is what it added itself. Tap a column to sort.</p>'
+    +(P.length?'<div class="as-tw"><table class="as-t"><thead><tr>'+th('l','Pattern')+th('n','Times')+'<th>Of wins</th>'+th('avg','Hand avg')+th('adds','Adds')+'</tr></thead><tbody>'+shown.map(function(p){return '<tr><td>'+esc(p.l)+(p.b?'<span class="as-tag">bonus</span>':'')+'</td><td>'+p.n+'</td><td>'+pc(p.share,1)+'</td><td>'+f1(p.avg)+'</td><td>'+f1(p.adds)+'</td></tr>';}).join('')+'</tbody></table></div>'
+    +(P.length>25&&!S.allPat?'<button class="btn as-more" data-act="allpat">Show all '+P.length+'</button>':''):'<p class="as-how">No hand with patterns picked yet.</p>')
+    +(never.length?'<p class="as-how" style="margin-top:12px"><b>Never made ('+never.length+'):</b> '+esc(never.join(', '))+'</p>':'')+'</div>';
+  var C=Object.keys(g.combos).map(function(x){return [x,g.combos[x]];}).sort(function(a,b){return b[1]-a[1];}).slice(0,15);
+  if(C.length)h+='<div class="card"><h3>Pattern combinations</h3><p class="as-how">The combinations won most often (flowers and win bonuses left out).</p><div class="as-tw"><table class="as-t"><thead><tr><th>Combination</th><th>Times</th><th>Of wins</th></tr></thead><tbody>'+C.map(function(c){return '<tr><td>'+esc(c[0])+'</td><td>'+c[1]+'</td><td>'+pc(c[1],g.pts.length)+'</td></tr>';}).join('')+'</tbody></table></div></div>';
+  // the players
+  var pl=players(g);
+  h+='<div class="card"><h3>Players</h3><p class="as-how">Players with at least <select data-minh>'+[10,20,30,50,100].map(function(x){return '<option'+(x===S.minH?' selected':'')+'>'+x+'</option>';}).join('')+'</select> hands in this mode. Each dot is a player: win rate across, net score per hand up. Gold: guests.</p>'+scatter(pl)
+    +(pl.length?'<div class="as-tw" style="margin-top:10px"><table class="as-t"><thead><tr>'+[['name','Player'],['n','Hands'],['wr','Win rate'],['app','Pts per win'],['dr','Deal-in rate'],['nph','Net per hand'],['net','Net']].map(function(c){return '<th><button data-pl="'+c[0]+'" class="'+(S.plSort===c[0]?'on':'')+'">'+c[1]+'</button></th>';}).join('')+'</tr></thead><tbody>'
+    +pl.sort(function(a,b){return S.plSort==='name'?pName(a).localeCompare(pName(b)):b[S.plSort]-a[S.plSort];}).map(function(p){return '<tr><td>'+esc(pName(p))+(p.guest?'<span class="as-tag">guest</span>':'')+'</td><td>'+p.n+'</td><td>'+pc(p.wr,1)+'</td><td>'+f1(p.app)+'</td><td>'+pc(p.dr,1)+'</td><td>'+f1(p.nph)+'</td><td>'+f1(p.net)+'</td></tr>';}).join('')+'</tbody></table></div>':'')+'</div>';
+  return h;}
+function pName(p){return (D.names||{})[p.id]||(p.guest?p.id.slice(1):p.id);}
+function scatter(pl){
+  if(pl.length<2)return '<p class="as-how">Not enough players yet.</p>';
+  var W=1100,Hh=420,P=48,xs=pl.map(function(p){return p.wr;}),ys=pl.map(function(p){return p.nph;});
+  var x0=Math.min.apply(null,xs),x1=Math.max.apply(null,xs),y0=Math.min(0,Math.min.apply(null,ys)),y1=Math.max(0,Math.max.apply(null,ys));if(x1===x0)x1=x0+.01;if(y1===y0)y1=y0+1;
+  var X=function(v){return P+(v-x0)/(x1-x0)*(W-2*P);},Y=function(v){return Hh-P-(v-y0)/(y1-y0)*(Hh-2*P);};
+  return '<svg class="as-sc" viewBox="0 0 '+W+' '+Hh+'" role="img" aria-label="Win rate against net score per hand"><line x1="'+P+'" x2="'+(W-P)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="currentColor" opacity=".25"/>'
+    +'<text x="'+P+'" y="'+(Hh-8)+'" font-size="12" fill="currentColor" opacity=".6">win rate '+pc(x0,1)+'</text><text x="'+(W-P)+'" y="'+(Hh-8)+'" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">'+pc(x1,1)+'</text>'
+    +'<text x="'+(P-6)+'" y="'+(Y(y1)+4)+'" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">'+f1(y1)+'</text><text x="'+(P-6)+'" y="'+(Y(y0)+4)+'" font-size="12" text-anchor="end" fill="currentColor" opacity=".6">'+f1(y0)+'</text>'
+    +pl.map(function(p){return '<circle cx="'+X(p.wr).toFixed(1)+'" cy="'+Y(p.nph).toFixed(1)+'" r="5" fill="'+(p.guest?'#B8912E':'#2D6A4F')+'" fill-opacity=".75"><title>'+esc(pName(p))+': '+pc(p.wr,1)+', '+f1(p.nph)+' per hand</title></circle>';}).join('')+'</svg>';}
+/* ---- the comparison of two modes ---- */
+function compare(a,b,an,bn){
+  var ka=keyNums(a),kb=keyNums(b);
+  return '<div class="card"><h3>'+esc(an)+' against '+esc(bn)+'</h3><p class="as-how">The key numbers side by side.</p><div class="as-tw"><table class="as-t as-cmp"><thead><tr><th></th><th>'+esc(an)+'</th><th>'+esc(bn)+'</th></tr></thead><tbody>'
+    +ROWS.map(function(r){return '<tr><td>'+r[1]+'</td><td>'+fmtK(ka[r[0]],r[2])+'</td><td>'+fmtK(kb[r[0]],r[2])+'</td></tr>';}).join('')+'</tbody></table></div></div>';}
+function render(){
+  var app=document.getElementById('app');
+  if(!authed){app.innerHTML='<div class="login"><img src="'+LOGO+'" alt=""><h2>Admin</h2><input id="pw" type="password" placeholder="Password">'+(loginError?'<div class="err">'+loginError+'</div>':'')+'<button class="btn primary" style="width:100%" onclick="doLogin()">Sign in</button></div>';var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};return;}
+  var top='<div class="topbar"><div class="wrap as-wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/admin-stats" aria-current="page">Stats</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';
+  var head='<h2>Ruleset stats</h2><p class="meta" style="margin:6px 0 0;max-width:72ch">How each scoring mode plays out in the games recorded: the points of winning hands, how hands end, the dealer, the patterns, the tables and the players. Every scoreboard is replayed with the rules it was played under.</p>';
+  if(!D){app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+'<div class="empty">'+(loadError||'Reading every scoreboard…')+'</div></div></main>';return;}
+  var ms=modes(),m=ms.filter(function(x){return x.id===S.mode;})[0];
+  var bar='<div class="as-bar"><label>Period<select data-sel="year"><option value="all"'+(S.year==='all'?' selected':'')+'>All time</option>'+(D.years||[]).map(function(y){return '<option'+(S.year===y?' selected':'')+'>'+y+'</option>';}).join('')+'</select></label>'
+    +'<label>Mode<select data-sel="mode">'+ms.map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===S.mode?' selected':'')+'>'+esc(x.name)+' ('+x.tables+' tables)</option>';}).join('')+'</select></label>'
+    +(m&&m.vs.length>1?'<label>Ruleset version<select data-sel="v"><option value="all">All versions</option>'+m.vs.map(function(v){return '<option value="'+v+'"'+(String(S.v)===String(v)?' selected':'')+'>Version '+v+'</option>';}).join('')+'</select></label>':'')
+    +'<label>Compare with<select data-sel="cmp"><option value="">Nothing</option>'+ms.filter(function(x){return x.id!==S.mode;}).map(function(x){return '<option value="'+esc(x.id)+'"'+(x.id===S.cmp?' selected':'')+'>'+esc(x.name)+'</option>';}).join('')+'</select></label>'
+    +(busy?'<span class="meta">Loading…</span>':'')+'</div>';
+  if(!m){app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+bar+'<div class="empty">No games in this period.</div></div></main>';return;}
+  var g=merged(S.mode,S.v),k=keyNums(g),c=S.cmp?merged(S.cmp,'all'):null,cm=c?ms.filter(function(x){return x.id===S.cmp;})[0]:null;
+  var strip='<div class="as-strip">'+box(g.tables,'tables')+box(g.hands,'hands')+box(g.rounds,'wind rounds')+box(Object.keys(g.players).length,'players')+box(f1(k.hpt),'hands per table')+box(f1(k.ptsMean),esc(g.unit)+' per win')+box(fmtK(k.zimo,'%'),'Zi Mo')+'</div>';
+  app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+bar+strip+'<div style="height:12px"></div>'+(c?compare(g,c,m.name,cm.name):'')+sections(g)+'</div></main>';
+}
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset.sel){var k=t.dataset.sel;S[k]=t.value;if(k==='mode'){S.v='all';if(S.cmp===S.mode)S.cmp='';S.allPat=false;}if(k==='year'){load();return;}render();}if(t.hasAttribute('data-minh')){S.minH=+t.value;render();}});
+document.addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.dataset.ps){S.pSort=b.dataset.ps;render();}else if(b.dataset.pl){S.plSort=b.dataset.pl;render();}else if(b.dataset.act==='allpat'){S.allPat=true;render();}});
+checkLogin().then(function(ok){authed=ok;if(ok)load();else render();});
+render();
+</script>
+</body>
+</html>

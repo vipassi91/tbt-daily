@@ -8,6 +8,7 @@ import { replay, modeConfig } from './_scoring.js';
 // or after 10 minutes (a scoreboard can still be corrected after the last round).
 const TT = globalThis.TBTTOUR;
 const KEEP_MS = 10 * 60 * 1000;
+let recapCol = false;   // the cache column is added once per server instance
 
 function nkey(v) { return String(v == null ? '' : v).trim().replace(/\s+/g, ' ').toLowerCase(); }
 function r2(v) { return Math.round((Number(v) || 0) * 100) / 100; }
@@ -30,7 +31,7 @@ export async function statsFor(env, eventId) {
 export async function recapFor(env, eventId, why) {
   const no = function (r) { if (why) why.reason = r; return null; };
   let row = null;
-  try { await env.DB.prepare('ALTER TABLE tournaments ADD COLUMN recap TEXT').run(); } catch (e) { }
+  if (!recapCol) { try { await env.DB.prepare('ALTER TABLE tournaments ADD COLUMN recap TEXT').run(); } catch (e) { } recapCol = true; }
   try { row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(String(eventId)).first(); } catch (e) { return no('read: ' + (e && e.message)); }
   if (!row) return no('no tournament for this event');
   let st = null; try { st = JSON.parse(row.state); } catch (e) { return no('state unreadable'); }
@@ -250,7 +251,7 @@ async function build(env, eventId, st, full) {
 }
 // flowers, seasons and the win bonuses (last tile, replacement tile, robbing a kong, self-pick): not patterns of the hand itself
 const BONUS = new Set(["all flowers or all seasons", "double kong replacement", "double replacement tile", "eight flowers", "flower in season", "imperial garden", "last tile", "no flower / season", "no flowers or seasons", "replacement tile", "robbing a kong", "robbing the kong", "royal garden", "seat flower or season", "self-pick", "set of flowers / seasons", "seven flowers", "win by imperial garden", "win by royal garden", "win by kong replacement"]);
-function isBonus(l) { const k = String(l).toLowerCase().replace(/\s*\(x\d+\)$/, ''); return BONUS.has(k) || /flower|season|garden/.test(k); }
+export function isBonus(l) { const k = String(l).toLowerCase().replace(/\s*\(x\d+\)$/, ''); return BONUS.has(k) || /flower|season|garden/.test(k); }
 function labelsOf(pats, i) {
   const pk = pats[i] || pats[String(i)] || {};
   return (Array.isArray(pk.counted) ? pk.counted : []).map(function (c) { return { l: String(c && c.label || '').slice(0, 40), p: +(c && c.p) || 0 }; }).filter(function (c) { return c.l; });
