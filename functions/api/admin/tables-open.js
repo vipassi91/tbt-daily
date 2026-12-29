@@ -17,7 +17,7 @@ export async function onRequestGet({ request, env }) {
     const nick = {}, by = {}, tour = {};
     try { (await env.DB.prepare('SELECT id, nickname FROM registry').all()).results.forEach(function (x) { nick[x.id] = x.nickname; }); } catch (e) { }
     try { (await env.DB.prepare('SELECT t.id, t.created_by FROM tables t JOIN days d ON d.id = t.day_id WHERE d.date >= ? AND t.created_by IS NOT NULL').bind(since).all()).results.forEach(function (x) { by[x.id] = nick[x.created_by] || null; }); } catch (e) { }
-    try { (await env.DB.prepare('SELECT x.table_id, e.title FROM tour_tables x JOIN events e ON e.id = x.event_id').all()).results.forEach(function (x) { tour[x.table_id] = x.title; }); } catch (e) { }
+    try { (await env.DB.prepare('SELECT x.table_id, e.title FROM tour_tables x JOIN events e ON e.id = (CASE WHEN instr(x.event_id, \'~\') > 0 THEN substr(x.event_id, 1, instr(x.event_id, \'~\') - 1) ELSE x.event_id END)').all()).results.forEach(function (x) { tour[x.table_id] = x.title; }); } catch (e) { }
     const open = [], unused = [];
     for (const t of results) {
       const stats = await statsFor(env, t);

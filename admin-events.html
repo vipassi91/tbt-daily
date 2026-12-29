@@ -314,9 +314,9 @@ function vList(){
 // ---- making and editing an event ----
 function today(){var d=new Date(Date.now()+7*3600e3+7*86400e3);return d.getUTCFullYear()+'-'+pad2(d.getUTCMonth()+1)+'-'+pad2(d.getUTCDate());}
 function blankSession(){return {id:'',date:today(),time:'19:00',hours:'3',seats:'16',price:'50000',levels:[],mode:'default',taken:0};}
-function blankEvent(){var d=A.defaults||{};return {id:'',type:'open',title:'',place:d.place||'',about:'',contactWa:showWa(d.contactWa||''),banks:[(d.banks||[])[0]||{bank:'',number:'',name:''},(d.banks||[])[1]||{bank:'',number:'',name:''}],venuePay:false,fours:false,showGoing:true,closeHours:'2',status:'draft',hosts:[],sessions:[blankSession()]};}
-function toForm(e){if(!e)return null;return {id:e.id,type:e.type,title:e.title,place:e.place,about:e.about,contactWa:showWa(e.contactWa),banks:[e.banks[0]||{bank:'',number:'',name:''},e.banks[1]||{bank:'',number:'',name:''}],venuePay:e.venuePay,fours:e.fours,showGoing:e.showGoing,closeHours:String(e.closeHours),status:e.status,hosts:(e.hosts||[]).slice(),
-  sessions:e.sessions.map(function(s){return {id:s.id,date:s.start.slice(0,10),time:s.start.slice(11,16),hours:String(s.hours),seats:String(s.seats),price:String(s.price),levels:s.levels.slice(),mode:s.mode,taken:s.taken};})};}
+function blankEvent(){var d=A.defaults||{};return {id:'',type:'open',title:'',place:d.place||'',about:'',contactWa:showWa(d.contactWa||''),banks:[(d.banks||[])[0]||{bank:'',number:'',name:''},(d.banks||[])[1]||{bank:'',number:'',name:''}],venuePay:false,fours:false,teams:false,teamSize:'4',showGoing:true,closeHours:'2',status:'draft',hosts:[],sessions:[blankSession()]};}
+function toForm(e){if(!e)return null;return {id:e.id,type:e.type,title:e.title,place:e.place,about:e.about,contactWa:showWa(e.contactWa),banks:[e.banks[0]||{bank:'',number:'',name:''},e.banks[1]||{bank:'',number:'',name:''}],venuePay:e.venuePay,fours:e.fours,teams:!!e.teamSize,teamSize:String(e.teamSize||4),showGoing:e.showGoing,closeHours:String(e.closeHours),status:e.status,hosts:(e.hosts||[]).slice(),
+  sessions:e.sessions.map(function(s){return {id:s.id,date:s.start.slice(0,10),time:s.start.slice(11,16),hours:String(s.hours),seats:String(s.seats),price:String(s.price),levels:s.levels.slice(),mode:s.mode,label:s.label||'',final:!!s.final,taken:s.taken};})};}
 function inp(id,val,attrs){return '<input id="'+id+'" data-e="'+id+'" value="'+esc(val)+'"'+(attrs||'')+'>';}
 function tg(key,label,sub){var on=!!A.edit[key];return '<div class="toggle"><div><b>'+label+'</b><div class="meta">'+sub+'</div></div><label class="sw"><input type="checkbox" data-t="'+key+'"'+(on?' checked':'')+' aria-label="'+esc(label)+'"><span></span></label></div>';}
 function vEdit(){
@@ -326,9 +326,11 @@ function vEdit(){
   var ses=e.sessions.map(function(s,i){
     var all=!s.levels.length;
     return '<div class="ses"><div class="ah" style="margin-bottom:8px"><b>Session '+(i+1)+'</b>'+(s.taken?'<span class="meta">'+s.taken+' booked, cannot be removed</span>':(e.sessions.length>1?'<button type="button" class="btn sm" data-a="srm" data-i="'+i+'">Remove</button>':''))+'</div>'
+      +'<div class="field"><label for="s'+i+'label">Name or location <span class="meta">(optional)</span></label>'+inp('s'+i+'label',s.label||'',' maxlength="60" placeholder="'+(e.teams?'Surabaya Barat · Four Winds':'e.g. Surabaya Barat, Beginner table')+'"')+'</div>'
+      +(e.teams?'<div class="chips" style="margin:-2px 0 10px"><button type="button" class="chip" data-a="sfin" data-i="'+i+'" aria-pressed="'+!!s.final+'">Final: no booking</button><span class="meta" style="align-self:center">'+(s.final?'Its teams are the top 2 of the other locations. Not bookable; seats and price are not used.':'For the final of a team battle')+'</span></div>':'')
       +'<div class="sg"><div class="field"><label for="s'+i+'date">Date</label>'+inp('s'+i+'date',s.date,' type="date"')+'</div><div class="field"><label for="s'+i+'time">Start</label>'+inp('s'+i+'time',s.time,' type="time"')+'</div>'
-      +'<div class="field"><label for="s'+i+'hours">Hours</label>'+inp('s'+i+'hours',s.hours,' type="number" min="0.5" max="24" step="0.5"')+'</div><div class="field"><label for="s'+i+'seats">Seats</label>'+inp('s'+i+'seats',s.seats,' type="number" min="1" max="400" step="'+(e.fours?4:1)+'"')+'</div>'
-      +'<div class="field"><label for="s'+i+'price">Price (Rp)</label>'+inp('s'+i+'price',s.price,' type="number" min="0" step="1000"')+'</div>'
+      +'<div class="field"><label for="s'+i+'hours">Hours</label>'+inp('s'+i+'hours',s.hours,' type="number" min="0.5" max="24" step="0.5"')+'</div><div class="field"><label for="s'+i+'seats">'+(e.teams?'Seats ('+(+e.teamSize||4)+' per team)':'Seats')+'</label>'+inp('s'+i+'seats',s.seats,' type="number" min="1" max="400" step="'+(e.teams?(+e.teamSize||4):e.fours?4:1)+'"')+'</div>'
+      +'<div class="field"><label for="s'+i+'price">'+(e.teams?'Price per player (Rp)':'Price (Rp)')+'</label>'+inp('s'+i+'price',s.price,' type="number" min="0" step="1000"')+'</div>'
       +'<div class="field"><label for="s'+i+'mode">Game mode</label><select id="s'+i+'mode" data-e="s'+i+'mode">'+MODES.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===s.mode?' selected':'')+'>'+m[1]+'</option>';}).join('')+'</select></div></div>'
       +'<div class="meta" style="margin:4px 0 6px">Levels '+(all?'(all levels)':'')+'</div><div class="chips">'+LEVELS.map(function(l){var on=all||s.levels.indexOf(l[0])>=0;return '<button type="button" class="chip" data-a="slv" data-i="'+i+'" data-v="'+l[0]+'" aria-pressed="'+on+'">'+l[1]+'</button>';}).join('')+'</div></div>';
   }).join('');
@@ -342,7 +344,9 @@ function vEdit(){
     +[0,1].map(function(k){var b=e.banks[k];return '<div class="meta" style="margin:10px 0 4px">Bank account '+(k+1)+(k?' (optional)':'')+'</div><div class="bg"><div class="field">'+inp('b'+k+'bank',b.bank,' placeholder="BCA" maxlength="30" aria-label="Bank"')+'</div><div class="field">'+inp('b'+k+'number',b.number,' placeholder="Account number" inputmode="numeric" maxlength="30" aria-label="Account number"')+'</div><div class="field">'+inp('b'+k+'name',b.name,' placeholder="Account name" maxlength="60" aria-label="Account name"')+'</div></div>';}).join('')
     +tg('venuePay','Pay at the venue for TBT players','Only when every player in the booking is registered with TBT')+'</div>'
     +(ROLE==='admin'?hostsCard(e):'')
-    +'<div class="card"><h3>Rules for booking</h3>'+tg('fours','Seats in fours','For tournaments with no standby: seats in multiples of 4')+tg('showGoing','Show who is coming','Nicknames of registered players only; guests are just counted')
+    +'<div class="card"><h3>Rules for booking</h3>'+tg('teams','Book as teams','One booking per team: the team’s name and its players, one location (session), one payment. Guests welcome; only the contact gives a WhatsApp number.')
+    +(e.teams?'<div class="field" style="margin:4px 0 12px"><label for="teamSize">Players per team</label>'+inp('teamSize',e.teamSize,' type="number" min="2" max="8" step="1"')+'<div class="meta">Seats of each session = teams × players per team. The price is per player (a team pays for all of them).</div></div>':'')
+    +tg('fours','Seats in fours','For tournaments with no standby: seats in multiples of 4')+tg('showGoing','Show who is coming','Nicknames of registered players only; guests are just counted')
     +'<div class="field" style="margin-top:12px"><label for="closeHours">Booking closes, hours before each session</label>'+inp('closeHours',e.closeHours,' type="number" min="0" max="72" step="0.5"')+'</div>'
     +'<div class="field"><label for="contactWa">Contact on WhatsApp (for questions)</label>'+inp('contactWa',e.contactWa,' type="tel" inputmode="tel" placeholder="0812..."')+'</div></div>'
     +'<div class="err" id="err">'+esc(A.err)+'</div>'
@@ -374,8 +378,8 @@ function hostsCard(e){
 }
 function formToApi(st){
   var e=A.edit;
-  return {id:e.id||undefined,type:e.type,title:e.title,place:e.place,about:e.about,contactWa:e.contactWa,banks:e.banks.filter(function(b){return b.bank||b.number;}),venuePay:e.venuePay,fours:e.fours,showGoing:e.showGoing,closeHours:e.closeHours,status:st,hosts:ROLE==='admin'?e.hosts:undefined,
-    sessions:e.sessions.map(function(s){return {id:s.id||undefined,start:s.date+'T'+s.time,hours:s.hours,seats:s.seats,price:s.price,levels:s.levels.length?s.levels:LEVELS.map(function(l){return l[0];}),mode:s.mode};})};
+  return {id:e.id||undefined,type:e.type,title:e.title,place:e.place,about:e.about,contactWa:e.contactWa,banks:e.banks.filter(function(b){return b.bank||b.number;}),venuePay:e.venuePay,fours:e.fours,teamSize:e.teams?(+e.teamSize||4):0,showGoing:e.showGoing,closeHours:e.closeHours,status:st,hosts:ROLE==='admin'?e.hosts:undefined,
+    sessions:e.sessions.map(function(s){return {id:s.id||undefined,start:s.date+'T'+s.time,hours:s.hours,seats:s.seats,price:s.price,levels:s.levels.length?s.levels:LEVELS.map(function(l){return l[0];}),mode:s.mode,label:s.label||'',final:!!(e.teams&&s.final)};})};
 }
 function save(st){
   A.err='';A.busy=true;render();
@@ -406,7 +410,8 @@ function waSheet(b,kind){
   sheet('<h3>WhatsApp to '+esc(c.name)+'</h3><p class="meta" style="margin:4px 0 10px">'+esc(showWa(c.wa))+'. Change the message if you like, then open WhatsApp to send it.</p><textarea id="watx" rows="7">'+esc(txt)+'</textarea><div class="acts"><a class="btn primary" id="wago" href="https://wa.me/'+waNum(c.wa)+'?text='+encodeURIComponent(txt)+'" target="_blank" rel="noopener">Open WhatsApp</a><button type="button" class="btn" data-a="close">Close</button></div>');
 }
 // ---- move one player to other sessions (another time or game mode) ----
-function sesLabel(s){return shortDate(s.start)+' '+s.start.slice(11,16)+' · '+modeName(s.mode);}
+function sLab(s){return s&&s.label?esc(s.label)+' · ':'';}   // a session's own name (a location), before its date
+function sesLabel(s){return sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · '+modeName(s.mode);}
 function mvSheet(bk,p){
   var paid=bk.status==='confirmed'||bk.status==='review'||bk.pay==='manual';
   A.mv={id:bk.id,p:p.id,name:p.name,from:p.sessions.slice(),sel:p.sessions.slice(),over:false,paid:paid,paidNow:paid?(bk.paidAmount||(bk.pay==='transfer'?bk.total+bk.code:bk.total)):0,total:bk.total,code:bk.pay==='transfer'?bk.code:0,booker:bk.contact&&bk.contact.name===p.name};
@@ -437,11 +442,11 @@ function sheet(html){document.getElementById('layer').innerHTML='<div class="dim
 function closeSheet(){document.getElementById('layer').innerHTML='';}
 function bkRow(b){
   var open=!!A.open[b.id],st=STATUS[b.status]||[b.status,'grey'],active=['held','review','rejected','confirmed','venue'].indexOf(b.status)>=0,seats=seatsOf(b);
-  var head='<button type="button" class="bk-h" data-a="tgl" data-id="'+b.id+'" aria-expanded="'+open+'"><span class="who"><b>'+esc(b.contact?b.contact.name:'')+(b.players.length>1?' +'+(b.players.length-1):'')+'</b><span class="meta">'+seats+' seat'+(seats===1?'':'s')+' · '+(b.pay==='venue'?'pays at venue':(b.pay==='free'?'free':(b.pay==='manual'?'paid '+rp(b.paidAmount||0):rp(b.toTransfer))))+' · TBT-'+esc(b.ref)+'</span>'+(b.source&&b.source!=='online'?'<span class="src">Added by '+esc(b.addedBy==='admin'||!b.addedBy?'admin':b.addedBy)+' · '+({wa:'WhatsApp',ig:'Instagram DM',walk:'Walk-in',other:'by hand'})[b.source]+'</span>':'')+'</span><span class="bk-tags"><span class="tag '+st[1]+'">'+st[0]+'</span>'+(b.refund?'<span class="tag gold">Refund to send</span>':'')+'</span></button>';
+  var head='<button type="button" class="bk-h" data-a="tgl" data-id="'+b.id+'" aria-expanded="'+open+'"><span class="who"><b>'+(b.team?'Team '+esc(b.team)+' <span class="meta" style="font-weight:500">· '+esc(b.contact?b.contact.name:'')+'</span>':esc(b.contact?b.contact.name:'')+(b.players.length>1?' +'+(b.players.length-1):''))+'</b><span class="meta">'+seats+' seat'+(seats===1?'':'s')+' · '+(b.pay==='venue'?'pays at venue':(b.pay==='free'?'free':(b.pay==='manual'?'paid '+rp(b.paidAmount||0):rp(b.toTransfer))))+' · TBT-'+esc(b.ref)+'</span>'+(b.source&&b.source!=='online'?'<span class="src">Added by '+esc(b.addedBy==='admin'||!b.addedBy?'admin':b.addedBy)+' · '+({wa:'WhatsApp',ig:'Instagram DM',walk:'Walk-in',other:'by hand'})[b.source]+'</span>':'')+'</span><span class="bk-tags"><span class="tag '+st[1]+'">'+st[0]+'</span>'+(b.refund?'<span class="tag gold">Refund to send</span>':'')+'</span></button>';
   if(!open)return '<div class="bk">'+head+'</div>';
   var body='<div class="bk-b">'+b.players.map(function(p){
     return '<div class="pl">'+(active?'<span class="pla">'+(A.ev.sessions.length>1?'<button type="button" class="x mv" data-a="mvp" data-id="'+b.id+'" data-p="'+p.id+'">Move</button>':'')+(b.players.length>1?'<button type="button" class="x" data-a="rmp" data-id="'+b.id+'" data-p="'+p.id+'">Remove</button>':'')+'</span>':'')+'<div class="n"><b>'+esc(p.name)+'</b> '+(p.registered?'<span class="tag ok">TBT: '+esc(p.nickname)+'</span>':'<span class="tag grey">Guest</span>')
-      +'<small>'+(p.wa?'<a href="https://wa.me/'+waNum(p.wa)+'" target="_blank" rel="noopener">'+esc(showWa(p.wa))+'</a>':'No WhatsApp')+(p.ig?' · <a href="https://instagram.com/'+encodeURIComponent(p.ig)+'" target="_blank" rel="noopener">@'+esc(p.ig)+'</a>':'')+' · '+(p.level?lvl(p.level):'Level not given')+'</small><small>'+p.sessions.map(function(id){var s=sById(id);return s?shortDate(s.start)+' '+s.start.slice(11,16)+' '+modeName(s.mode):'';}).join(', ')+'</small></div></div>';
+      +'<small>'+(p.wa?'<a href="https://wa.me/'+waNum(p.wa)+'" target="_blank" rel="noopener">'+esc(showWa(p.wa))+'</a>':'No WhatsApp')+(p.ig?' · <a href="https://instagram.com/'+encodeURIComponent(p.ig)+'" target="_blank" rel="noopener">@'+esc(p.ig)+'</a>':'')+' · '+(p.level?lvl(p.level):'Level not given')+'</small><small>'+p.sessions.map(function(id){var s=sById(id);return s?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' '+modeName(s.mode):'';}).join(', ')+'</small></div></div>';
   }).join('')
     +'<div class="kv"><span>Booked</span><span>'+when(b.createdAt)+'</span></div>'
     +(b.pay==='transfer'?'<div class="kv"><span>'+(b.status==='confirmed'?'Paid':(b.status==='cancelled'||b.status==='expired'?'Booked for':'Look for this transfer'))+'</span><span class="amt">'+rpCode(b.toTransfer)+'</span></div>'+(b.paidAmount&&b.paidAmount!==b.total+b.code?'<div class="kv"><span>Total now</span><span>'+rp(b.total)+'</span></div>':'')+'<div class="kv"><span>Transfer note</span><span><b>'+esc(b.note)+'</b></span></div>'
@@ -474,10 +479,10 @@ function vBookings(){
   var cnt=function(k){return e.bookingList.filter(function(b){return b.status===k;}).length;},cap=0,tk=0;e.sessions.forEach(function(s){cap+=s.seats;tk+=s.taken;});
   return '<a class="back" href="#">&lsaquo; Events</a><div class="ah" style="margin-top:4px"><h2>'+esc(e.title)+'</h2>'+(e.status==='draft'?'<span class="tag grey">Draft</span>':'')+'</div><p class="meta" style="margin:4px 0 12px">Bookings · <a href="#edit='+e.id+'">Edit event</a>'+(e.status==='published'?' · <a href="/events/'+e.id+'/'+e.slug+'" target="_blank" rel="noopener">Event page &#8599;</a>':'')+'</p>'
     +'<div class="stat"><div><b>'+tk+'/'+cap+'</b><span>Seats</span></div><div><b>'+cnt('review')+'</b><span>To check</span></div><div><b>'+(cnt('held')+cnt('rejected')+cnt('venue'))+'</b><span>Not paid</span></div><div><b>'+cnt('confirmed')+'</b><span>Confirmed</span></div></div>'
-    +(e.sessions.length>1?'<div class="chips" style="margin:12px 0">'+[['all','All sessions']].concat(e.sessions.map(function(s){return [s.id,shortDate(s.start)+' '+s.start.slice(11,16)+' · <span class="cm">'+esc(modeName(s.mode))+'</span> · '+s.taken+'/'+s.seats];})).map(function(t){return '<button type="button" class="chip" data-a="ses" data-v="'+t[0]+'" aria-pressed="'+(A.ses===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>':'<div style="height:12px"></div>')
+    +(e.sessions.length>1?'<div class="chips" style="margin:12px 0">'+[['all','All sessions']].concat(e.sessions.map(function(s){return [s.id,sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · <span class="cm">'+esc(modeName(s.mode))+'</span> · '+s.taken+'/'+s.seats];})).map(function(t){return '<button type="button" class="chip" data-a="ses" data-v="'+t[0]+'" aria-pressed="'+(A.ses===t[0])+'">'+t[1]+'</button>';}).join('')+'</div>':'<div style="height:12px"></div>')
     +'<div class="acts" style="margin:0 0 14px"><a class="btn primary" href="#add='+e.id+'">+ Add a booking</a><span class="meta" style="align-self:center">For people who book by WhatsApp, Instagram DM or at the door</span></div>'
-    +(e.type==='tour'?'<div class="dayrow"><span class="meta"><b>Tournament</b> · check-in, live draw, seating chart, scoreboards and standings</span><div class="chips"><a class="chip" href="/tournament?event='+encodeURIComponent(e.id)+'">Open the tournament helper</a></div></div>':'')
-    +'<div class="dayrow"><span class="meta"><b>Event day</b> · put the booked players at scoreboard tables</span><div class="chips">'+e.sessions.map(function(s){return '<a class="chip" href="#day='+e.id+'.'+s.id+'">'+(e.sessions.length>1?shortDate(s.start)+' '+s.start.slice(11,16)+' · <span class="cm">'+esc(modeName(s.mode))+'</span>':'Open event day · '+esc(modeName(s.mode)))+(s.dayId?' ✓':'')+'</a>';}).join('')+'</div></div>'
+    +(e.type==='tour'?'<div class="dayrow"><span class="meta"><b>Tournament</b> · check-in, live draw, seating chart, scoreboards and standings</span><div class="chips">'+(e.teamSize&&e.sessions.length>1?e.sessions.map(function(s,k){return '<a class="chip" href="/tournament?event='+encodeURIComponent(e.id+'~'+s.id)+'">Open the helper: '+(s.label?esc(s.label):'Session '+(k+1))+'</a>';}).join(''):'<a class="chip" href="/tournament?event='+encodeURIComponent(e.id)+'">Open the tournament helper</a>')+'</div></div>':'')
+    +'<div class="dayrow"><span class="meta"><b>Event day</b> · put the booked players at scoreboard tables</span><div class="chips">'+e.sessions.map(function(s){return '<a class="chip" href="#day='+e.id+'.'+s.id+'">'+(e.sessions.length>1?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · <span class="cm">'+esc(modeName(s.mode))+'</span>':'Open event day · '+esc(modeName(s.mode)))+(s.dayId?' ✓':'')+'</a>';}).join('')+'</div></div>'
     +waitCard(e)
     +(list.length?list.map(bkRow).join(''):'<div class="empty">No bookings yet.</div>')
     +'<div class="acts"><button type="button" class="btn" data-a="list">Copy player list</button><button type="button" class="btn" data-a="reload">Refresh</button></div>';
@@ -498,7 +503,7 @@ function addCard(p,i){
     +(p.registryId?'':'<div class="field"><label for="ai'+i+'">Instagram</label><input id="ai'+i+'" data-af="ig" data-i="'+i+'" value="'+esc(p.ig)+'" placeholder="username" autocapitalize="none"></div>')
     +'<div class="meta" style="margin-bottom:6px">Level (optional)</div><div class="chips">'+LEVELS.map(function(l){return '<button type="button" class="chip" data-a="alvl" data-i="'+i+'" data-v="'+l[0]+'" aria-pressed="'+(p.level===l[0])+'">'+l[1]+'</button>';}).join('')+'</div>'
     +'<div class="meta" style="margin:12px 0 2px">Coming to *</div>'+A.ev.sessions.map(function(s){var on=p.sessions.indexOf(s.id)>=0,room=s.seats-s.taken-(want[s.id]||0)+(on?1:0),off=!on&&room<=0&&!A.add.over;
-      return '<label class="pick'+(off?' off':'')+'"><input type="checkbox" data-as="'+s.id+'" data-i="'+i+'"'+(on?' checked':'')+(off?' disabled':'')+'><span><b>'+shortDate(s.start)+' '+s.start.slice(11,16)+' · '+esc(modeName(s.mode))+'</b><br><span class="meta">'+(s.taken>=s.seats?'Full ('+s.taken+'/'+s.seats+')':(s.seats-s.taken)+' left')+' · '+rp(s.price)+'</span></span></label>';}).join('')+'</div>';
+      return '<label class="pick'+(off?' off':'')+'"><input type="checkbox" data-as="'+s.id+'" data-i="'+i+'"'+(on?' checked':'')+(off?' disabled':'')+'><span><b>'+sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · '+esc(modeName(s.mode))+'</b><br><span class="meta">'+(s.taken>=s.seats?'Full ('+s.taken+'/'+s.seats+')':(s.seats-s.taken)+' left')+' · '+rp(s.price)+'</span></span></label>';}).join('')+'</div>';
 }
 function vAdd(){
   var e=A.ev;
@@ -513,8 +518,9 @@ function vAdd(){
   var why={paid:'Confirmed straight away. Write what was paid.',link:'Made like an online booking: seats held 2 hours, a unique code and a transfer note. Then send the link on WhatsApp.',venue:'Seats kept until the event; mark it paid at the door. Guests are fine here: the member-only rule is for online bookings.',free:'Confirmed, nothing to pay. For invited guests, partners or teachers.'}[d.pay];
   return '<a class="back" href="#bookings='+e.id+'">&lsaquo; '+esc(e.title)+'</a><h2 style="margin:4px 0 4px">Add a booking</h2><p class="meta" style="margin:0 0 14px">For people who booked by WhatsApp, Instagram DM or at the door.</p>'
     +'<div class="card"><div class="meta" style="margin-bottom:6px">Booked through</div><div class="chips">'+[['wa','WhatsApp'],['ig','Instagram DM'],['walk','Walk-in'],['other','Other']].map(function(x){return '<button type="button" class="chip" data-a="asrc" data-v="'+x[0]+'" aria-pressed="'+(d.src===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'
+    +(e.teamSize?'<div class="card"><div class="field" style="margin:0"><label for="ateam">Team name *</label><input id="ateam" data-ad="team" value="'+esc(d.team||'')+'" maxlength="30"></div><p class="meta" style="margin:6px 0 0">A team of '+e.teamSize+', all in the same session (location). WhatsApp is only needed for the contact.</p></div>':'')
     +d.players.map(addCard).join('')
-    +(d.players.length<8?'<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-a="apadd">+ Add a player</button>':'')
+    +(d.players.length<(e.teamSize||8)?'<button type="button" class="btn" style="width:100%;margin-bottom:12px" data-a="apadd">+ Add a player</button>':'')
     +'<div class="card"><h3>Payment</h3><div class="chips" style="margin-top:8px">'+pays.map(function(x){return '<button type="button" class="chip" data-a="apay" data-v="'+x[0]+'" aria-pressed="'+(d.pay===x[0])+'">'+x[1]+'</button>';}).join('')+'</div><p class="meta" style="margin:8px 0 0">'+why+'</p>'
     +(d.pay==='paid'?'<div class="field" style="margin-top:10px"><label for="apaid">Amount received (Rp)</label><input id="apaid" data-ad="paid" inputmode="numeric" value="'+esc(d.paid===''?String(t):d.paid)+'"></div>':'')+'</div>'
     +'<div class="card"><div class="toggle" style="border-top:0;margin-top:0;padding-top:0"><div><b>Allow over the seat limit</b><div class="meta">For a walk-in when the session is full. The session then shows more seats taken than it has.</div></div><label class="sw"><input type="checkbox" id="aover"'+(d.over?' checked':'')+' aria-label="Allow over the seat limit"><span></span></label></div>'
@@ -527,7 +533,8 @@ function saveAdd(){
   for(var i=0;i<d.players.length;i++){var p=d.players[i];if(!p.name.trim()){d.err='Player '+(i+1)+': name is required.';render();return;}if(!p.sessions.length){d.err='Player '+(i+1)+': pick a session.';render();return;}}
   A.busy=true;render();
   var t=addTotal();
-  api('POST',BASE()+'/events/'+encodeURIComponent(A.ev.id),{waitId:d.waitId||undefined,source:d.src,pay:d.pay,paid:d.pay==='paid'?(d.paid===''?t:d.paid):undefined,over:d.over,note:d.note,
+  if(A.ev.teamSize&&(d.team||'').trim().length<2){A.busy=false;d.err='Give the team a name.';render();return;}
+  api('POST',BASE()+'/events/'+encodeURIComponent(A.ev.id),{waitId:d.waitId||undefined,team:A.ev.teamSize?d.team:undefined,source:d.src,pay:d.pay,paid:d.pay==='paid'?(d.paid===''?t:d.paid):undefined,over:d.over,note:d.note,
     players:d.players.map(function(p){return {name:p.name,wa:p.wa,ig:p.ig,level:p.level,sessions:p.sessions,registryId:p.registryId||undefined};})})
   .then(function(b){A.busy=false;A.add=null;A.open={};A.open[b.id]=true;location.hash='bookings='+A.ev.id;
     loadOne(A.ev.id).then(function(){render();var x=findB(b.id)||b;waSheet(x,x.status==='held'?'held':(x.status==='venue'?'venue':'confirm'));});})
@@ -619,7 +626,7 @@ function waitCard(e){
   e.sessions.forEach(function(s){
     var ws=w.filter(function(x){return x.sessionId===s.id;});if(!ws.length)return;
     var free=Math.max(0,s.seats-s.taken);
-    h+='<div class="wl-s"><b>'+(e.sessions.length>1?shortDate(s.start)+' '+s.start.slice(11,16)+' · '+esc(modeName(s.mode)):'Waiting')+'</b>'+(free?'<span class="tag ok">'+free+' seat'+(free===1?'':'s')+' free now</span>':'<span class="tag grey">Full</span>')+'</div>';
+    h+='<div class="wl-s"><b>'+(e.sessions.length>1?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · '+esc(modeName(s.mode)):'Waiting')+'</b>'+(free?'<span class="tag ok">'+free+' seat'+(free===1?'':'s')+' free now</span>':'<span class="tag grey">Full</span>')+'</div>';
     ws.forEach(function(x,i){
       h+='<div class="wl-r"><span class="wl-n">'+(i+1)+'</span><div class="wl-m"><b>'+esc(x.name)+'</b> <span class="meta">· '+x.seats+' seat'+(x.seats===1?'':'s')+(x.level?' · '+lvl(x.level):'')+'</span>'
         +'<div class="meta"><a href="https://wa.me/'+waNum(x.wa)+'" target="_blank" rel="noopener">'+esc(showWa(x.wa))+'</a> · joined '+when(x.createdAt)+(x.status==='offered'?' · <b style="color:#9a7618">messaged '+when(x.offeredAt)+'</b>':'')+'</div>'
@@ -637,7 +644,7 @@ function wlSheet(x){var txt=wlText(x);
 function playerList(){
   var e=A.ev,out=[e.title];
   e.sessions.forEach(function(s){
-    out.push('');out.push(shortDate(s.start)+' '+s.start.slice(11,16)+' ('+modeName(s.mode)+') '+s.taken+'/'+s.seats);
+    out.push('');out.push(sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' ('+modeName(s.mode)+') '+s.taken+'/'+s.seats);
     var n=0;e.bookingList.forEach(function(b){if(['held','review','rejected','confirmed','venue'].indexOf(b.status)<0)return;b.players.forEach(function(p){if(p.sessions.indexOf(s.id)<0)return;n++;
       out.push(n+'. '+(p.registered?p.nickname:p.name)+(p.registered&&p.nickname!==p.name?' ('+p.name+')':'')+(p.registered?'':' [guest]')+' · '+lvl(p.level)+' · '+showWa(p.wa)+(p.ig?' · @'+p.ig:'')+' · '+(STATUS[b.status]||[b.status])[0]);});});
   });
@@ -654,9 +661,9 @@ function act(id,body,then){
 // ---- input and clicks ----
 function setField(id,v){
   var e=A.edit,m;if(!e)return;
-  if((m=/^s(\d+)(date|time|hours|seats|price|mode)$/.exec(id)))e.sessions[+m[1]][m[2]]=v;
+  if((m=/^s(\d+)(date|time|hours|seats|price|mode|label)$/.exec(id)))e.sessions[+m[1]][m[2]]=v;
   else if((m=/^b(\d)(bank|number|name)$/.exec(id)))e.banks[+m[1]][m[2]]=v;
-  else if(['title','place','about','contactWa','closeHours'].indexOf(id)>=0)e[id]=v;
+  else if(['title','place','about','contactWa','closeHours','teamSize'].indexOf(id)>=0)e[id]=v;
 }
 document.addEventListener('input',function(ev){var t=ev.target;if(t.dataset&&t.dataset.e)setField(t.dataset.e,t.value);
   if(t.dataset&&t.dataset.find!==undefined&&A.add){A.find[t.dataset.find]=t.value;render();return;}
@@ -669,13 +676,14 @@ document.addEventListener('change',function(ev){var t=ev.target;
   if(t.dataset&&t.dataset.mvs&&A.mv){var k2=A.mv.sel.indexOf(t.dataset.mvs);if(t.checked&&k2<0)A.mv.sel.push(t.dataset.mvs);if(!t.checked&&k2>=0)A.mv.sel.splice(k2,1);mvDraw();return;}
   if(t.id==='mvover'&&A.mv){A.mv.over=t.checked;mvDraw();return;}
   if(t.dataset&&t.dataset.mv&&A.day){A.day.at[t.dataset.mv]=+t.value;A.day.how='';render();return;}
-  if(t.dataset&&t.dataset.tm!==undefined&&A.day){A.day.modes[+t.dataset.tm]=t.value;return;}if(t.dataset&&t.dataset.e)setField(t.dataset.e,t.value);if(t.dataset&&t.dataset.t&&A.edit){A.edit[t.dataset.t]=t.checked;if(t.dataset.t==='fours')render();}});
+  if(t.dataset&&t.dataset.tm!==undefined&&A.day){A.day.modes[+t.dataset.tm]=t.value;return;}if(t.dataset&&t.dataset.e)setField(t.dataset.e,t.value);if(t.dataset&&t.dataset.t&&A.edit){A.edit[t.dataset.t]=t.checked;if(t.dataset.t==='fours'||t.dataset.t==='teams')render();}});
 document.addEventListener('click',function(ev){
   var b=ev.target.closest?ev.target.closest('[data-a]'):null;if(!b)return;var a=b.dataset.a,e=A.edit;
   if(a==='close'){if(ev.target===b||b.tagName==='BUTTON'||b.tagName==='A')closeSheet();return;}
   if(a==='type'){e.type=b.dataset.v;if(e.type==='tour'&&!e.id)e.fours=true;render();}
   else if(a==='sadd'){var last=e.sessions[e.sessions.length-1],s=blankSession();if(last){s.date=last.date;s.time=last.time;s.hours=last.hours;s.seats=last.seats;s.price=last.price;s.levels=last.levels.slice();s.mode=last.mode;}e.sessions.push(s);render();}
   else if(a==='srm'){e.sessions.splice(+b.dataset.i,1);render();}
+  else if(a==='sfin'){var sf=e.sessions[+b.dataset.i];sf.final=!sf.final;render();}
   else if(a==='slv'){var se=e.sessions[+b.dataset.i],v=b.dataset.v,cur=se.levels.length?se.levels.slice():LEVELS.map(function(l){return l[0];}),k=cur.indexOf(v);if(k>=0)cur.splice(k,1);else cur.push(v);
     if(!cur.length){toast('Keep at least one level');return;}se.levels=cur.length===LEVELS.length?[]:LEVELS.map(function(l){return l[0];}).filter(function(x){return cur.indexOf(x)>=0;});render();}
   else if(a==='save')save(b.dataset.v);

@@ -1,7 +1,7 @@
 import { T, replay, modeConfig, scoreGame } from './_scoring.js';
 import { nameKey, ensureRegistryTables } from './_players.js';
 import { createTableRow } from './_tables.js';
-import { ensureEventTables, loadEvents, randomId, randomToken, nowIso } from './_events.js';
+import { ensureEventTables, loadEvents, eventRow, randomId, randomToken, nowIso } from './_events.js';
 import { mayManage } from './_eventsadmin.js';
 import { statsFor } from './_recap.js';
 
@@ -22,19 +22,41 @@ export async function ensureTourTables(env) {
   await ensureEventTables(env);
   for (const q of SQL) await env.DB.prepare(q).run();
   // sponsor logos (added later): kept beside the state, so the phones do not send them on every save
-  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT', 'ALTER TABLE tournaments ADD COLUMN control_token TEXT', 'ALTER TABLE tournaments ADD COLUMN timer TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
+  for (const q of ['ALTER TABLE tournaments ADD COLUMN sponsors TEXT', 'ALTER TABLE tournaments ADD COLUMN sponsors_at TEXT', 'ALTER TABLE tournaments ADD COLUMN control_token TEXT', 'ALTER TABLE tournaments ADD COLUMN timer TEXT', 'ALTER TABLE tournaments ADD COLUMN tables_at TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } }
+  // the TV finds its tournament by either link: an index for the control link too (the screen link has one)
+  try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tournaments_control ON tournaments(control_token)').run(); } catch (e) { }
   ready = true;
 }
 const NOT_YOURS = { error: 'You are not a host of this event.', status: 403 };
 const PLAYING = "('confirmed','venue')";
 const MAX_STATE = 400000;
 
-async function eventFor(env, actor, id) {
+// full: with the sessions and their booked seats (only the page load and making scoreboards need those); otherwise the event row
+// alone, which is all the frequent calls (saving, scores, the timer) need to check who may change it
+// A tournament's id is its event's id, or "<event id>~<session id>" when each session (a location of a team battle) runs its own
+// tournament at the same time: its own state, scoreboards, TV link and timer.
+export function tourKey(id) { id = String(id || ''); const i = id.indexOf('~'); return i < 0 ? { ev: id, sid: '' } : { ev: id.slice(0, i), sid: id.slice(i + 1) }; }
+export const EV_OF = "(CASE WHEN instr(t.event_id, '~') > 0 THEN substr(t.event_id, 1, instr(t.event_id, '~') - 1) ELSE t.event_id END)";
+async function eventFor(env, actor, id, full) {
   await ensureTourTables(env);
-  const ev = (await loadEvents(env, 'id = ?', [String(id)]))[0];
+  const k = tourKey(id);
+  let ev = null;
+  if (full) ev = (await loadEvents(env, 'id = ?', [k.ev]))[0];
+  else { const e = await env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(k.ev).first(); ev = e ? eventRow(e) : null; }
   if (!ev) return { err: { error: 'This event was not found.', status: 404 } };
   if (actor && !mayManage(actor, ev)) return { err: NOT_YOURS };
-  return { ev: ev };
+  if (k.sid && full && !ev.sessions.some(function (s) { return s.id === k.sid; })) return { err: { error: 'This location was not found.', status: 404 } };
+  return { ev: ev, key: k.sid ? ev.id + '~' + k.sid : ev.id, sid: k.sid };
+}
+// the name of a location's tournament: the event's title and the session's label
+async function titleOf(env, key, title) {
+  const k = tourKey(key); if (!k.sid) return title;
+  try { const r = await env.DB.prepare('SELECT label FROM event_sessions WHERE id = ?').bind(k.sid).first(); return r && r.label ? title + ' · ' + r.label : title; } catch (e) { return title; }
+}
+// the Trojan Horse of a team battle is the admin's secret: hosts and screens get the state without it until it is revealed
+function hideTroj(st, admin) {
+  if (!st || !st.team || admin || st.team.reveal) return st;
+  const c = Object.assign({}, st, { team: Object.assign({}, st.team) }); delete c.team.troj; return c;
 }
 function who(actor) { return actor.admin ? 'admin' : (actor.host ? actor.host.nickname : ''); }
 // a mode's wind rounds in one full game: Poin 108 and Riichi (hanchan) play East and South only
@@ -43,17 +65,17 @@ function gameWinds(mode) { const rs = T.current(mode) || T.current('casual'); re
 
 // The players of the event: every confirmed booking (paid, or paying at the venue), one line per player and session.
 // A registered player shows with their leaderboard nickname, the way their name goes on a scoreboard.
-async function playersOf(env, ev) {
-  const ids = ev.sessions.map(function (s) { return s.id; });
+async function playersOf(env, ev, sid) {
+  const ids = ev.sessions.map(function (s) { return s.id; }).filter(function (x) { return !sid || x === sid; });
   if (!ids.length) return [];
-  const q = 'SELECT p.id, p.name, p.level, p.registry_id, s.session_id, b.ref FROM booking_seats s JOIN booking_players p ON p.id = s.player_id JOIN bookings b ON b.id = s.booking_id WHERE s.session_id IN (' + ids.map(function () { return '?'; }).join(',') + ') AND b.status IN ' + PLAYING + ' ORDER BY b.created_at, p.position';
+  const q = 'SELECT p.id, p.name, p.level, p.registry_id, s.session_id, b.ref, b.team FROM booking_seats s JOIN booking_players p ON p.id = s.player_id JOIN bookings b ON b.id = s.booking_id WHERE s.session_id IN (' + ids.map(function () { return '?'; }).join(',') + ') AND b.status IN ' + PLAYING + ' ORDER BY b.created_at, p.position';
   const r = await env.DB.prepare(q).bind(...ids).all();
   const rids = r.results.map(function (p) { return p.registry_id; }).filter(function (x, i, a) { return x && a.indexOf(x) === i; });
   const nick = {};
   if (rids.length) { try { const n = await env.DB.prepare('SELECT id, nickname FROM registry WHERE id IN (' + rids.map(function () { return '?'; }).join(',') + ')').bind(...rids).all(); n.results.forEach(function (x) { nick[x.id] = x.nickname; }); } catch (e) { } }
   return r.results.map(function (p) {
     const reg = p.registry_id && nick[p.registry_id] ? p.registry_id : '';
-    return { bookingPlayer: p.id, name: reg ? nick[reg] : p.name, registered: !!reg, level: p.level, session: p.session_id, ref: p.ref };
+    return { bookingPlayer: p.id, name: reg ? nick[reg] : p.name, registered: !!reg, level: p.level, session: p.session_id, ref: p.ref, team: p.team || '' };
   });
 }
 async function tablesOf(env, eventId) {
@@ -65,26 +87,53 @@ async function tablesOf(env, eventId) {
 function tourRow(row) {
   if (!row) return null;
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
-  return { state: state, version: row.version, screenToken: row.screen_token, controlToken: row.control_token || '', updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '', timer: timerOf(row.timer), now: Date.now() };
+  return { state: state, version: row.version, screenToken: row.screen_token, controlToken: row.control_token || '', updatedAt: row.updated_at, updatedBy: row.updated_by || '', sponsorsAt: row.sponsors_at || '', tablesAt: row.tables_at || '', timer: timerOf(row.timer), now: Date.now() };
 }
 
 // ---- everything the tournament page needs ----
 export async function getTour(env, actor, eventId, part) {
-  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  const ev = g.ev;
+  // the phones ask every few seconds whether anything changed: one event row and one tournament row only
+  if (part === 'ping') {
+    await ensureTourTables(env);
+    const k = tourKey(eventId);
+    const e = await env.DB.prepare('SELECT * FROM events WHERE id = ?').bind(k.ev).first();
+    if (!e) return { error: 'This event was not found.', status: 404 };
+    if (actor && !mayManage(actor, eventRow(e))) return NOT_YOURS;
+    const x = await env.DB.prepare('SELECT version, sponsors_at, timer, tables_at FROM tournaments WHERE event_id = ?').bind(k.sid ? e.id + '~' + k.sid : e.id).first();
+    return { ping: true, tour: x ? { version: x.version, sponsorsAt: x.sponsors_at || '', tablesAt: x.tables_at || '', timer: timerOf(x.timer), now: Date.now() } : null };
+  }
+  const g = await eventFor(env, actor, eventId, true); if (g.err) return g.err;
+  const ev = g.ev, key = g.key;
   // the logos only when asked (they are the heavy part; the page asks again only when sponsorsAt changes)
   if (part === 'sponsors') {
-    const x = await env.DB.prepare('SELECT sponsors, sponsors_at FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+    const x = await env.DB.prepare('SELECT sponsors, sponsors_at FROM tournaments WHERE event_id = ?').bind(key).first();
     let logos = []; try { logos = x && x.sponsors ? JSON.parse(x.sponsors) : []; } catch (e) { logos = []; }
     return { sponsors: logos, sponsorsAt: x ? x.sponsors_at || '' : '' };
   }
-  const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  const sess = function (s) { return { id: s.id, label: s.label || '', final: !!s.final, start: s.start, hours: s.hours, mode: s.mode, modeName: modeName(s.mode), gameWinds: gameWinds(s.mode), dayId: s.dayId }; };
+  const event = { id: ev.id, key: key, title: ev.title, type: ev.type, place: ev.place, teamSize: ev.teamSize || 0,
+    sessions: ev.sessions.filter(function (s) { return !g.sid || s.id === g.sid; }).map(sess) };
+  // a team battle with several locations: each location runs its own tournament, so the page asks which one first
+  if (ev.teamSize && !g.sid && ev.sessions.length > 1) return { pick: true, event: Object.assign(event, { sessions: ev.sessions.map(sess) }), role: actor.admin ? 'admin' : 'host', me: who(actor) };
+  const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(key).first();
+  const tour = tourRow(row); if (tour) tour.state = hideTroj(tour.state, actor.admin);
+  // a final: the tournaments of the other locations (their top teams go on), the Trojan Horse hidden until revealed there
+  let regions;
+  const me = ev.sessions.filter(function (x) { return x.id === g.sid; })[0];
+  if (me && me.final) {
+    const others = ev.sessions.filter(function (x) { return !x.final; });
+    regions = [];
+    for (const o of others) {
+      const r = await env.DB.prepare('SELECT state FROM tournaments WHERE event_id = ?').bind(ev.id + '~' + o.id).first();
+      let st = null; try { st = r ? JSON.parse(r.state) : null; } catch (e) { st = null; }
+      regions.push({ sid: o.id, label: o.label || '', state: hideTroj(st, actor.admin) });
+    }
+  }
   return {
-    event: { id: ev.id, title: ev.title, type: ev.type, place: ev.place,
-      sessions: ev.sessions.map(function (s) { return { id: s.id, start: s.start, hours: s.hours, mode: s.mode, modeName: modeName(s.mode), gameWinds: gameWinds(s.mode), dayId: s.dayId }; }) },
-    players: await playersOf(env, ev),
-    tour: tourRow(row),
-    tables: await tablesOf(env, ev.id),
+    event: event, regions: regions,
+    players: await playersOf(env, ev, g.sid),
+    tour: tour,
+    tables: await tablesOf(env, key),
     role: actor.admin ? 'admin' : 'host', me: who(actor),
   };
 }
@@ -92,29 +141,38 @@ export async function getTour(env, actor, eventId, part) {
 // ---- save the state: refused (409, with the latest copy) when someone else saved in between ----
 export async function saveTour(env, actor, eventId, b) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  const ev = g.ev;
+  const ev = g.ev, key = g.key;
   if (!b || typeof b.state !== 'object' || b.state === null || Array.isArray(b.state)) return { error: 'Invalid data', status: 400 };
+  // a host's save never carries the Trojan Horse: the one the admin picked stays
+  if (!actor.admin && b.state.team) {
+    const old = await env.DB.prepare('SELECT state FROM tournaments WHERE event_id = ?').bind(key).first();
+    let os = null; try { os = old ? JSON.parse(old.state) : null; } catch (e) { os = null; }
+    b.state.team = Object.assign({}, b.state.team); delete b.state.team.troj;
+    if (os && os.team && os.team.troj) b.state.team.troj = os.team.troj;
+    b.state.team.reveal = !!(os && os.team && os.team.reveal);   // only the admin reveals
+  }
   const text = JSON.stringify(b.state);
   if (text.length > MAX_STATE) return { error: 'This tournament is too large to save.', status: 413 };
   const pub = cleanPub(b.pub);
-  const row = await env.DB.prepare('SELECT version, screen_token FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  const row = await env.DB.prepare('SELECT version, screen_token FROM tournaments WHERE event_id = ?').bind(key).first();
   const now = nowIso(), by = who(actor);
   if (!row) {
     const token = randomToken();
     try {
-      await env.DB.prepare('INSERT INTO tournaments (event_id, state, pub, version, screen_token, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)').bind(ev.id, text, pub, 1, token, now, by).run();
-    } catch (e) { return conflict(env, ev.id); }
+      await env.DB.prepare('INSERT INTO tournaments (event_id, state, pub, version, screen_token, updated_at, updated_by) VALUES (?,?,?,?,?,?,?)').bind(key, text, pub, 1, token, now, by).run();
+    } catch (e) { return conflict(env, key, actor); }
     return { ok: true, version: 1, screenToken: token, updatedAt: now };
   }
   const base = Number(b.version);
-  if (base !== row.version) return conflict(env, ev.id);
-  const res = await env.DB.prepare('UPDATE tournaments SET state = ?, pub = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?').bind(text, pub, now, by, ev.id, base).run();
-  if (!res.meta || res.meta.changes !== 1) return conflict(env, ev.id);
+  if (base !== row.version) return conflict(env, key, actor);
+  const res = await env.DB.prepare('UPDATE tournaments SET state = ?, pub = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?').bind(text, pub, now, by, key, base).run();
+  if (!res.meta || res.meta.changes !== 1) return conflict(env, key, actor);
   return { ok: true, version: base + 1, screenToken: row.screen_token, updatedAt: now };
 }
-async function conflict(env, eventId) {
+async function conflict(env, eventId, actor) {
   const row = await env.DB.prepare('SELECT * FROM tournaments WHERE event_id = ?').bind(eventId).first();
-  return { error: 'conflict', status: 409, tour: tourRow(row) };
+  const tour = tourRow(row); if (tour) tour.state = hideTroj(tour.state, actor && actor.admin);
+  return { error: 'conflict', status: 409, tour: tour };
 }
 // ---- sponsor logos: up to 8 small images (data URLs made small by the page), each on the left or the right of the screen title ----
 export async function saveSponsors(env, actor, eventId, b) {
@@ -130,7 +188,7 @@ export async function saveSponsors(env, actor, eventId, b) {
   }
   const text = JSON.stringify(out);
   if (text.length > 900000) return { error: 'These logos are too big together. Use fewer or smaller ones.', status: 413 };
-  const res = await env.DB.prepare('UPDATE tournaments SET sponsors = ?, sponsors_at = ? WHERE event_id = ?').bind(text, nowIso(), g.ev.id).run();
+  const res = await env.DB.prepare('UPDATE tournaments SET sponsors = ?, sponsors_at = ? WHERE event_id = ?').bind(text, nowIso(), g.key).run();
   if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
   return { ok: true, count: out.length };
 }
@@ -138,7 +196,7 @@ export async function saveSponsors(env, actor, eventId, b) {
 export async function newScreen(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
   const token = randomToken();
-  const res = await env.DB.prepare('UPDATE tournaments SET screen_token = ? WHERE event_id = ?').bind(token, g.ev.id).run();
+  const res = await env.DB.prepare('UPDATE tournaments SET screen_token = ? WHERE event_id = ?').bind(token, g.key).run();
   if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
   return { ok: true, screenToken: token };
 }
@@ -146,7 +204,7 @@ export async function newScreen(env, actor, eventId) {
 export async function newControl(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
   const token = randomToken();
-  const res = await env.DB.prepare('UPDATE tournaments SET control_token = ? WHERE event_id = ?').bind(token, g.ev.id).run();
+  const res = await env.DB.prepare('UPDATE tournaments SET control_token = ? WHERE event_id = ?').bind(token, g.key).run();
   if (!res.meta || res.meta.changes !== 1) return { error: 'Save the tournament first.', status: 400 };
   return { ok: true, controlToken: token };
 }
@@ -165,6 +223,7 @@ export async function screenAct(env, token, b) {
   const row = await env.DB.prepare('SELECT event_id, state, version FROM tournaments WHERE control_token = ?').bind(String(token)).first();
   if (!row) return { error: 'This screen link has no controls.', status: 403 };
   if (b && b.action === 'timer') return timerAct(env, row.event_id, b);   // the timer works the whole tournament long
+  if (b && b.action === 'tile') { const r = await tileSave(env, row.event_id, b.i, 'screen'); if (r.state) r.state = hideTroj(r.state, false); return r; }   // a team battle: the captain taps a tile on the screen
   if (b && b.action === 'winstep') {   // the winners screen: the next place (4th, 3rd, 2nd, 1st, then all four), or back to the start
     let st0 = null; try { st0 = JSON.parse(row.state); } catch (e) { st0 = null; }
     if (!st0 || !st0.show || st0.show.k !== 'winners') return { error: 'The TV is not showing the winners.', status: 409 };
@@ -200,6 +259,46 @@ export async function screenAct(env, token, b) {
   if (!res.meta || res.meta.changes !== 1) return { error: 'conflict', status: 409 };
   return { ok: true, version: row.version + 1 };
 }
+// ---- a team battle's tile draw: each captain, in turn, taps one of 4 face-down wind tiles (on a phone or the screen with controls).
+// The wind under the tile is picked here, at the tap, from the winds still face down; the last team gets the last tile.
+// st.team.dorder: the teams in drawing order (arrival at the locations, TP order at the final); st.team.tiles: [{ x: wind 0-3, team }] per tile.
+function windOf() { const a = new Uint32Array(1); crypto.getRandomValues(a); return a[0]; }
+function tileOn(st, i) {
+  const tm = st && st.team;
+  if (!st || !st.fmt || st.fmt.type !== 'team' || !tm) return { error: 'This is not a team battle.', status: 400 };
+  if (st.started) return { error: 'The seating is made: the tiles cannot change any more.', status: 409 };
+  const ord = Array.isArray(tm.dorder) ? tm.dorder : [];
+  if (ord.length !== 4 || ord.some(function (n) { return !tm.cap || !tm.cap[n]; })) return { error: 'All 4 teams must be here with a captain before the tiles are drawn.', status: 409 };
+  const tiles = Array.isArray(tm.tiles) && tm.tiles.length === 4 ? tm.tiles.slice() : [null, null, null, null];
+  const n = tiles.filter(Boolean).length;
+  if (n >= 4) return { error: 'All the tiles are drawn.', status: 409 };
+  if (i == null || i === '' || i < 0) i = tiles.findIndex(function (t) { return !t; });
+  i = Math.floor(Number(i));
+  if (!(i >= 0 && i < 4) || tiles[i]) return { error: 'This tile is already open.', status: 409 };
+  const free = function () { return [0, 1, 2, 3].filter(function (x) { return !tiles.some(function (t) { return t && t.x === x; }); }); };
+  const f = free(); tiles[i] = { x: f[windOf() % f.length], team: ord[n] };
+  const flip = [i];
+  if (n === 2) { const j = tiles.findIndex(function (t) { return !t; }); tiles[j] = { x: free()[0], team: ord[3], auto: 1 }; flip.push(j); }
+  return { state: Object.assign({}, st, { team: Object.assign({}, tm, { tiles: tiles }), show: { k: 'tiles', flip: flip, id: Date.now() } }) };
+}
+async function tileSave(env, key, i, by) {
+  for (let k = 0; k < 3; k++) {
+    const row = await env.DB.prepare('SELECT state, version FROM tournaments WHERE event_id = ?').bind(key).first();
+    if (!row) return { error: 'Save the tournament first.', status: 400 };
+    let st = null; try { st = JSON.parse(row.state); } catch (e) { st = null; }
+    const r = tileOn(st, i); if (r.error) return r;
+    const res = await env.DB.prepare('UPDATE tournaments SET state = ?, version = version + 1, updated_at = ?, updated_by = ? WHERE event_id = ? AND version = ?').bind(JSON.stringify(r.state), nowIso(), by, key, row.version).run();
+    if (res.meta && res.meta.changes === 1) return { ok: true, version: row.version + 1, state: r.state };
+  }
+  return { error: 'conflict', status: 409 };
+}
+export async function tileTour(env, actor, eventId, b) {
+  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
+  const r = await tileSave(env, g.key, b && b.i, who(actor));
+  if (r.state) r.state = hideTroj(r.state, actor.admin);
+  return r;
+}
+
 // ---- the session timer on the TV ----
 // Kept in its own column beside the state, so starting or pausing it never clashes with a save of the tournament.
 // { r: the round it runs for, min: its length in minutes, run: running or not, end: when it reaches 0 (ms, while running),
@@ -239,14 +338,14 @@ export async function timerAct(env, eventId, b) {
 }
 export async function timerFor(env, actor, eventId, b) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  return timerAct(env, g.ev.id, b);
+  return timerAct(env, g.key, b);
 }
 
 // start over: the saved state goes (the scoreboard tables already made stay on the leaderboard day)
 export async function clearTour(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  await env.DB.prepare('DELETE FROM tournaments WHERE event_id = ?').bind(g.ev.id).run();
-  await env.DB.prepare('DELETE FROM tour_tables WHERE event_id = ?').bind(g.ev.id).run();
+  await env.DB.prepare('DELETE FROM tournaments WHERE event_id = ?').bind(g.key).run();
+  await env.DB.prepare('DELETE FROM tour_tables WHERE event_id = ?').bind(g.key).run();
   return { ok: true };
 }
 
@@ -269,14 +368,15 @@ function cleanPub(p) {
 export async function screenOf(env, token, part) {
   await ensureTourTables(env);
   if (!token || String(token).length < 20) return { error: 'not_found', status: 404 };
-  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, t.screen_token, t.timer, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.screen_token = ? OR t.control_token = ?').bind(String(token), String(token)).first();
+  const row = await env.DB.prepare('SELECT t.event_id, t.state, t.version, t.updated_at, t.sponsors_at, t.sponsors, t.screen_token, t.timer, e.title FROM tournaments t JOIN events e ON e.id = ' + EV_OF + ' WHERE t.screen_token = ? OR t.control_token = ?').bind(String(token), String(token)).first();
   if (!row) return { error: 'not_found', status: 404 };
   let state = null; try { state = JSON.parse(row.state); } catch (e) { state = null; }
+  state = hideTroj(state, false);
   if (part === 'logos') { let logos = []; try { logos = row.sponsors ? JSON.parse(row.sponsors) : []; } catch (e) { logos = []; } return { logos: logos }; }
-  const out = { title: row.title, version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token), timer: timerOf(row.timer), now: Date.now() };
+  const out = { title: await titleOf(env, row.event_id, row.title), version: row.version, updatedAt: row.updated_at, state: state, logosAt: row.sponsors_at || '', control: row.screen_token !== String(token), timer: timerOf(row.timer), now: Date.now() };
   // live scores: while the TV shows a round live, the scores come straight from its scoreboards (no phone has to fetch them)
   const sh = state && state.show;
-  if (sh && (sh.k === 'live' || sh.k === 'standings' || sh.k === 'winners') && Number.isInteger(sh.r)) {
+  if (sh && (sh.k === 'live' || sh.k === 'standings' || sh.k === 'winners' || sh.k === 'teams') && Number.isInteger(sh.r)) {
     if (sh.k === 'winners') { try { out.best = await bestHands(env, row.event_id); } catch (e) { out.best = {}; } }
     try { out.live = (await resultsOf(env, row.event_id, 'r' + (state.seed || 0) + '-' + sh.r)).map(function (t) { return { table: t.table, hands: t.hands, done: t.done, scores: t.scores, ls: t.ls, last: t.last }; }); } catch (e) { out.live = []; }
   }
@@ -289,16 +389,17 @@ export async function seatLookup(env, eventId, q) {
   await ensureTourTables(env);
   if (!eventId || eventId === 'now') {
     const since = new Date(Date.now() - 24 * 3600e3).toISOString();
-    const r = await env.DB.prepare("SELECT t.event_id, e.title FROM tournaments t JOIN events e ON e.id = t.event_id WHERE t.pub IS NOT NULL AND t.updated_at > ? AND e.status != 'draft' ORDER BY t.updated_at DESC LIMIT 5").bind(since).all();
+    const r = await env.DB.prepare("SELECT t.event_id, e.title FROM tournaments t JOIN events e ON e.id = " + EV_OF + " WHERE t.pub IS NOT NULL AND t.updated_at > ? AND e.status != 'draft' ORDER BY t.updated_at DESC LIMIT 5").bind(since).all();
     const live = r.results.filter(function (x) { return x; });
-    if (live.length !== 1) return { event: null, ready: false, choices: live.map(function (x) { return { id: x.event_id, title: x.title }; }), matches: [] };
+    if (live.length !== 1) return { event: null, ready: false, choices: await Promise.all(live.map(async function (x) { return { id: x.event_id, title: await titleOf(env, x.event_id, x.title) }; })), matches: [] };
     eventId = live[0].event_id;
   }
-  const ev = (await loadEvents(env, 'id = ?', [String(eventId)]))[0];
+  const tk = tourKey(eventId);
+  const ev = (await loadEvents(env, 'id = ?', [tk.ev]))[0];
   if (!ev || ev.status === 'draft') return { error: 'not_found', status: 404 };
-  const row = await env.DB.prepare('SELECT pub, updated_at FROM tournaments WHERE event_id = ?').bind(ev.id).first();
+  const row = await env.DB.prepare('SELECT pub, updated_at FROM tournaments WHERE event_id = ?').bind(tk.sid ? ev.id + '~' + tk.sid : ev.id).first();
   let pub = null; try { pub = row && row.pub ? JSON.parse(row.pub) : null; } catch (e) { pub = null; }
-  const base = { event: { id: ev.id, title: ev.title, place: ev.place }, ready: !!(pub && pub.rounds && pub.rounds.length), updatedAt: row ? row.updated_at : null };
+  const base = { event: { id: tk.sid ? ev.id + '~' + tk.sid : ev.id, title: await titleOf(env, eventId, ev.title), place: ev.place }, ready: !!(pub && pub.rounds && pub.rounds.length), updatedAt: row ? row.updated_at : null };
   const k = nameKey(q);
   if (!base.ready || k.length < 3) return Object.assign(base, { matches: [] });
   const all = {};
@@ -333,7 +434,7 @@ async function dayFor(env, ev, s, hostId) {
   if (hostId) { for (const q of ['ALTER TABLE tables ADD COLUMN created_by TEXT', 'ALTER TABLE days ADD COLUMN created_by TEXT']) { try { await env.DB.prepare(q).run(); } catch (e) { } } }
   const date = s.start.slice(0, 10);
   const sameDay = ev.sessions.filter(function (x) { return x.start.slice(0, 10) === date; }).length > 1;
-  const label = (sameDay ? ev.title.slice(0, 33) + ' ' + s.start.slice(11, 16) : ev.title.slice(0, 40)).trim();
+  const label = s.label ? (ev.title.slice(0, 22).trim() + ' · ' + s.label).slice(0, 40).trim() : (sameDay ? ev.title.slice(0, 33) + ' ' + s.start.slice(11, 16) : ev.title.slice(0, 40)).trim();
   const id = 'day-' + Date.now() + '-' + randomId('').slice(0, 4);
   if (hostId) await env.DB.prepare('INSERT INTO days (id, label, date, created_at, created_by) VALUES (?,?,?,?,?)').bind(id, label, date, nowIso(), hostId).run();
   else await env.DB.prepare('INSERT INTO days (id, label, date, created_at) VALUES (?,?,?,?)').bind(id, label, date, nowIso()).run();
@@ -341,11 +442,11 @@ async function dayFor(env, ev, s, hostId) {
   return { id: id, label: label, date: date };
 }
 export async function makeTables(env, actor, eventId, b) {
-  const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  const ev = g.ev;
+  const g = await eventFor(env, actor, eventId, true); if (g.err) return g.err;
+  const ev = g.ev, tkey = g.key;
   const key = String(b && b.key || '').slice(0, 40);
   if (!/^[A-Za-z0-9:_-]{1,40}$/.test(key)) return { error: 'Invalid round', status: 400 };
-  const s = ev.sessions.filter(function (x) { return x.id === String(b.sessionId); })[0] || ev.sessions[0];
+  const s = ev.sessions.filter(function (x) { return x.id === (g.sid || String(b.sessionId)); })[0] || ev.sessions[0];
   if (!s) return { error: 'This event has no session.', status: 400 };
   const mode = T.exists(b.mode) ? b.mode : (T.exists(s.mode) ? s.mode : 'casual');
   if ((T.current(mode) || {}).pay === undefined) return { error: 'Unknown game mode', status: 400 };
@@ -358,7 +459,7 @@ export async function makeTables(env, actor, eventId, b) {
   if (!list.length) return { error: 'There are no tables to make.', status: 400 };
   const hostId = actor.host ? actor.host.id : null;
   const day = await dayFor(env, ev, s, hostId);
-  const have = await env.DB.prepare('SELECT ti FROM tour_tables WHERE event_id = ? AND rkey = ?').bind(ev.id, key).all();
+  const have = await env.DB.prepare('SELECT ti FROM tour_tables WHERE event_id = ? AND rkey = ?').bind(tkey, key).all();
   const made = {}; have.results.forEach(function (x) { made[x.ti] = 1; });
   let reg = new Map();
   try { await ensureRegistryTables(env); const n = await env.DB.prepare('SELECT name_key, registry_id FROM registry_names').all(); n.results.forEach(function (x) { reg.set(x.name_key, x.registry_id); }); } catch (e) { reg = null; }
@@ -378,7 +479,7 @@ export async function makeTables(env, actor, eventId, b) {
     const label = 'Table ' + (ti + 1);
     const tour = (title ? title + ' · ' : '') + label;
     const row = await createTableRow(env, { id: day.id, date: day.date }, label, names, hostId, mode, { seg: seg, tour: tour });
-    try { await env.DB.prepare('INSERT INTO tour_tables (event_id, rkey, ti, table_id, code, view_code, seats, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(ev.id, key, ti, row.id, row.code, row.view_code, JSON.stringify(ids), nowIso()).run(); }
+    try { await env.DB.prepare('INSERT INTO tour_tables (event_id, rkey, ti, table_id, code, view_code, seats, created_at) VALUES (?,?,?,?,?,?,?,?)').bind(tkey, key, ti, row.id, row.code, row.view_code, JSON.stringify(ids), nowIso()).run(); }
     catch (e) { await env.DB.prepare('DELETE FROM tables WHERE id = ?').bind(row.id).run(); continue; }   // made at the same moment from another phone
     if (reg) {
       const now = nowIso();
@@ -390,20 +491,21 @@ export async function makeTables(env, actor, eventId, b) {
       }
     }
   }
-  const all = await tablesOf(env, ev.id);
+  try { await env.DB.prepare('UPDATE tournaments SET tables_at = ? WHERE event_id = ?').bind(nowIso(), tkey).run(); } catch (e) { }   // the other phones see new scoreboards at their next check
+  const all = await tablesOf(env, tkey);
   return { ok: true, tables: all[key] || [], dayId: day.id };
 }
 
 // ---- the tournament's statistics, for the helper's Stats tab ----
 export async function tourStats(env, actor, eventId) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  return statsFor(env, g.ev.id);
+  return statsFor(env, g.key);
 }
 
 // ---- the scores of a round's scoreboard tables, per player id (the scorer's totals; a finished table says so) ----
 export async function tableResults(env, actor, eventId, key) {
   const g = await eventFor(env, actor, eventId); if (g.err) return g.err;
-  return { ok: true, tables: await resultsOf(env, g.ev.id, key) };
+  return { ok: true, tables: await resultsOf(env, g.key, key) };
 }
 // the tiles of a winning hand when they were picked (Pick Tiles): { h: hand, m: melds, w: winning tile, f: flowers }, kept small
 function tilesOf(ev, i) {

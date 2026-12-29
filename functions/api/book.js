@@ -19,9 +19,17 @@ export async function onRequestPost({ request, env }) {
     if (!ev) return json({ error: 'This event was not found.' }, 404);
     const now = Date.now(), byId = {};
     ev.sessions.forEach(function (s) { byId[s.id] = s; });
-    const c = cleanPlayers(b.players, byId);
+    const c = cleanPlayers(b.players, byId, ev.teamSize);
     if (c.error) return json({ error: c.error }, 400);
     const players = c.players;
+    // a team event: the team's name, once per event (any letters and spacing count as the same name)
+    let team = null;
+    if (ev.teamSize) {
+      team = String(b.team || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+      if (team.length < 2) return json({ error: 'Give your team a name.' }, 400);
+      const same = await env.DB.prepare("SELECT 1 AS x FROM bookings WHERE event_id = ? AND team IS NOT NULL AND LOWER(team) = ? AND status IN ('held','review','rejected','confirmed','venue') LIMIT 1").bind(ev.id, team.toLowerCase()).first();
+      if (same) return json({ error: 'Another team already uses the name ' + team + '. Pick another name.' }, 409);
+    }
     for (const p of players) for (const id of p.sessions) {
       if (!bookingOpen(ev, byId[id], now)) return json({ error: 'Booking for the ' + byId[id].start.slice(11) + ' session has closed.' }, 409);
     }
@@ -30,17 +38,18 @@ export async function onRequestPost({ request, env }) {
     players.forEach(function (p) { p.sessions.forEach(function (id) { want[id] = (want[id] || 0) + 1; }); });
     for (const id in want) {
       const s = byId[id], left = s.seats - s.taken;
+      if (ev.teamSize && want[id] > left) return json({ error: left < ev.teamSize ? 'This location has no room for another team.' : 'Only ' + Math.floor(left / ev.teamSize) + ' team places left here.' }, 409);
       if (want[id] > left) return json({ error: left <= 0 ? 'The ' + s.start.slice(11) + ' session is full.' : 'Only ' + left + ' seat' + (left === 1 ? '' : 's') + ' left in the ' + s.start.slice(11) + ' session.' }, 409);
     }
     const total = players.reduce(function (t, p) { return t + p.sessions.reduce(function (u, id) { return u + byId[id].price; }, 0); }, 0);
 
     // how it is paid
-    const reg = await registryByWa(env, players.map(function (p) { return p.wa; }));
+    const reg = await registryByWa(env, players.map(function (p) { return p.wa; }).filter(Boolean));
     let pay = b.pay === 'venue' ? 'venue' : 'transfer';
     if (total === 0) pay = 'free';
     if (pay === 'venue') {
       if (!ev.venuePay) return json({ error: 'This event is paid by transfer.' }, 400);
-      const not = players.filter(function (p) { return !reg[p.wa]; });
+      const not = players.filter(function (p) { return !p.wa || !reg[p.wa]; });
       if (not.length) {
         const names = not.map(function (p) { return p.name; });
         return json({ error: 'Paying at the venue is only when everyone in the booking is a registered TBT player. ' + (players.length === 1 ? 'This number is not registered yet' : names.join(', ') + (names.length === 1 ? ' is' : ' are') + ' not registered yet') + ', so please choose Bank transfer.' }, 400);
@@ -58,8 +67,8 @@ export async function onRequestPost({ request, env }) {
     const status = pay === 'transfer' ? 'held' : (pay === 'venue' ? 'venue' : 'confirmed');
     const hold = pay === 'transfer' ? new Date(now + HOLD_MINUTES * 60e3).toISOString() : null;
 
-    const stmts = [expireStmt(env), env.DB.prepare('INSERT INTO bookings (id, event_id, token, ref, status, pay, amount, code, hold_until, confirmed_at, ip_hash, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)')
-      .bind(id, ev.id, token, ref, status, pay, total, code, hold, status === 'confirmed' ? at : null, hash, at)];
+    const stmts = [expireStmt(env), env.DB.prepare('INSERT INTO bookings (id, event_id, token, ref, status, pay, amount, code, hold_until, confirmed_at, ip_hash, created_at, team) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)')
+      .bind(id, ev.id, token, ref, status, pay, total, code, hold, status === 'confirmed' ? at : null, hash, at, team)];
     const seatIdx = [];
     players.forEach(function (p, i) {
       const pid = randomId('bp');

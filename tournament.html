@@ -425,7 +425,8 @@ var FORMATS=[
   ['rr','Round robin','New opponents every round. The whole seating chart is planned before the first round.'],
   ['swiss','Swiss','Round 1 is drawn; after that players of the same strength share a table, without meeting twice where it can be helped.'],
   ['elim','Elimination','The best of every table go on to the next round, until one final table of four.'],
-  ['mixed','Mixed','Qualifying rounds (round robin or Swiss), then the best players go on to elimination or a final table.']];
+  ['mixed','Mixed','Qualifying rounds (round robin or Swiss), then the best players go on to elimination or a final table.'],
+  ['team','Team battle','Teams booked together; one player of each team at every table.']];
 var PRESETS={tbt:[100,60,30,0],orama:[90,45,15,0]};
 function blank(){return {v:1,name:'',playersText:'',fmt:{type:'rr',rounds:4,winds:1,move:'chart',seat:'same',qual:'rr',cut:8,adv:2,carry:false,after:'elim',rounds2:2,top:4,flights:1,split:'random'},score:{by:'total',preset:'tbt',place:[100,60,30,0]},started:false,rounds:[],plan:null};}
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return fixScore(s);}catch(e){}return blank();}
@@ -563,7 +564,7 @@ function totalRounds(){var f=S.fmt;return f.type==='elim'?null:f.rounds;}
 // ---------- drawing ----------
 function render(){syncUma();
   // the way back to the event's bookings page (admin and hosts use the same page)
-  if(SV.on){var bl=$('backLink');bl.href='/admin-events.html#bookings='+encodeURIComponent(EVID);bl.hidden=false;}
+  if(SV.on){var bl=$('backLink');bl.href='/admin-events.html#bookings='+encodeURIComponent(String(EVID).split('~')[0]);bl.hidden=false;}
   if(SV.on&&!SV.auth){renderLogin();return;}
 
   $('sub').textContent=S.started?(S.name||'Tournament')+' · '+S.players.length+' players · '+FORMATS.filter(function(x){return x[0]===S.fmt.type;})[0][1]:'Tables, seats and standings';
@@ -582,7 +583,7 @@ function setupHtml(){
     +'<div class="lab">Players</div><textarea id="tPlayers" placeholder="One name per line">'+esc(S.playersText)+'</textarea>'
     +'<p class="hint" id="tCount">'+countTxt(n)+'</p>'+(SV.on?'':'<div class="row" style="margin-top:8px"><span class="hint" style="margin:0">Try it with example players:</span>'+[13,16,24,32,48,64,96,128].map(function(k){return '<button class="chip" data-ex="'+k+'">'+k+'</button>';}).join('')+'</div>')+'</div>';
   h+=spHtml();
-  h+='<div class="card"><h2>Format</h2><div class="opts">'+FORMATS.map(function(x){return '<button class="opt" data-fmt="'+x[0]+'" aria-pressed="'+(f.type===x[0])+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>';}).join('')+'</div>';
+  h+='<div class="card"><h2>Format</h2><div class="opts">'+FORMATS.filter(function(x){return x[0]!=='team';}).map(function(x){return '<button class="opt" data-fmt="'+x[0]+'" aria-pressed="'+(f.type===x[0])+'"><b>'+x[1]+'</b><span>'+x[2]+'</span></button>';}).join('')+'</div>';
   if(f.type!=='elim')h+='<div class="lab">'+(f.type==='mixed'?'Qualifying rounds':'Rounds')+'</div><div class="row">'+[2,3,4,5,6,7,8].map(function(k){return '<button class="chip" data-set="rounds" data-v="'+k+'" aria-pressed="'+(f.rounds===k)+'">'+k+'</button>';}).join('')+'</div>';
   if(f.type!=='elim'){
     h+='<div class="lab">Flights (kloter)</div><div class="row">'+[1,2,3,4].map(function(k){return '<button class="chip" data-set="flights" data-v="'+k+'" aria-pressed="'+((f.flights||1)===k)+'">'+(k===1?'All together':k+' flights')+'</button>';}).join('')+'</div>';
@@ -831,7 +832,7 @@ function chartHtml(){
     var prev=idxIn(k)>0?rs[k-1]:null;
     return '<div class="rcol"><div class="rhead">'+r.label+(windLabel(k)?'<small class="wl">'+windLabel(k)+'</small>':'')+(S.calls&&S.calls[k]?'<small class="wl"><b>Call:</b> '+callText(S.calls[k])+'</small>':'')+(r.now?' <span class="tag q">Now</span>':r.done?' <span class="tag">Done</span>':r.planned?' <span class="tag">Planned</span>':'')+'</div>'
       +r.tables.map(function(t,ti){return '<div class="ctbl"><div class="ctn">Table '+(ti+1)+'</div>'+t.map(function(p,w){var mv='';if(prev&&!TT.isShadow(p)){var o=whereIn(prev,p);mv=o&&(o[0]!==ti||o[1]!==w)?'<small>'+(o[0]===ti?'seat change':'from T'+(o[0]+1))+'</small>':'';}
-        return '<div class="crow'+(hl===p?' hl':'')+'"><span class="wd">'+HZ[w]+'</span>'+(TT.isShadow(p)?'<span class="nm sh">'+esc(nameOf(p))+'</span>':'<button class="lnk nm" data-hl="'+p+'">'+esc(nameOf(p))+'</button>')+mv+'</div>';}).join('')+'</div>';}).join('')+'</div>';
+        return '<div class="crow'+(hl===p?' hl':'')+'"><span class="wd">'+HZ[w]+'</span>'+(TT.isShadow(p)?'<span class="nm sh">'+esc(nameOf(p))+'</span>':'<button class="lnk nm" data-hl="'+p+'">'+esc(nameOf(p))+teamTag(p)+'</button>')+mv+'</div>';}).join('')+'</div>';}).join('')+'</div>';
   }).join('')+'</div>';
   var dr=S.rounds.length-1;
   return h+'<div class="row noprint" style="margin-top:14px"><button class="btn pri" data-a="show" data-r="'+dr+'">Draw show: '+esc(labelAt(dr))+'</button><button class="btn" data-a="print">Print</button><button class="btn" data-a="copyall">Copy for WhatsApp</button><button class="btn pri" data-tab="rounds">Go to scores</button></div></div>';
@@ -1091,15 +1092,24 @@ function svStart(){
   SV.role=adminPw()?'admin':'host';
   call('GET').then(function(j){if(j._status===401&&SV.role==='admin'){SV.role='host';return call('GET');}return j;}).then(function(j){
     if(j._status!==200){SV.auth=false;SV.err=j.error||'';render();return;}
+    if(j.pick){SV.auth=true;SV.role=j.role||SV.role;SV.me=j.me||'';renderPick(j.event);return;}
     svAdopt(j,true);
     setInterval(svPoll,6000);
   }).catch(function(){SV.err='No connection yet. Trying again…';SV.auth=false;render();setTimeout(svStart,5000);});
 }
+// a team battle with several locations: each location has its own tournament (the page asks which one)
+function renderPick(ev){
+  $('tabs').innerHTML='';$('sub').textContent=ev.title;
+  var bl=$('backLink');bl.href='/admin-events.html#bookings='+encodeURIComponent(ev.id);bl.hidden=false;
+  $('main').innerHTML='<div class="card"><h2>Which location?</h2><p class="hint">Each location runs its own tournament at the same time: its own check-in, draw, scoreboards, TV screen and timer.</p><div class="tbgrid">'
+    +ev.sessions.map(function(s,k){return '<a class="tbbox" style="text-decoration:none;color:inherit" href="/tournament?event='+encodeURIComponent(ev.id+'~'+s.id)+'"><b>'+esc(s.label||'Session '+(k+1))+'</b><span class="hint" style="margin:0">'+esc(sesLabel(s))+' \u00b7 '+esc(s.modeName||s.mode)+'</span></a>';}).join('')+'</div></div>';
+}
+function evId(){return String(EVID).split('~')[0];}
 function evsOf(ev){return ev.sessions.map(function(s){return {id:s.id,start:s.start,mode:s.mode,name:s.modeName,gw:s.gameWinds};});}
 function svAdopt(j,first){
-  SV.auth=true;SV.ev=j.event;SV.players=j.players||[];SV.tables=j.tables||{};SV.me=j.me||'';SV.role=j.role||SV.role;
+  SV.auth=true;SV.ev=j.event;SV.regions=j.regions||null;SV.players=j.players||[];SV.tables=j.tables||{};SV.me=j.me||'';SV.role=j.role||SV.role;SV.fullAt=Date.now();SV.tablesAt=(j.tour&&j.tour.tablesAt)||'';
   if(j.tour&&j.tour.state){adoptState(j.tour.state);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
-  else if(first){S=fromBookings(blank());SV.ver=0;}
+  else if(first){S=fromBookings(blank());if(SV.ev.teamSize)tbSetup(S);SV.ver=0;}
   spCheck(j);tmTake(j.tour);
   S.evs=evsOf(SV.ev);
   tab=S.started?(tab==='setup'?'chart':tab):'setup';
@@ -1136,11 +1146,25 @@ function svPush(){
   }).catch(function(){SV.busy=false;SV.dirty=true;setSync('error');clearTimeout(SV.timer);SV.timer=setTimeout(svPush,5000);});
 }
 function typing(){var ae=document.activeElement;return ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA'||ae.tagName==='SELECT');}
+/* every few seconds a small check (the tournament's version, the scoreboards made, the timer, the logos); everything is
+   fetched again only when something changed, and once a minute for new bookings. This keeps the database reads low. */
 function svPoll(){
   if(!SV.auth||SV.busy||SV.dirty||document.hidden)return;
+  if(Date.now()-(SV.fullAt||0)>60000)return svFull();
+  call('GET',null,'?part=ping').then(function(p){
+    if(p._status!==200||SV.busy||SV.dirty||!p.ping)return;
+    var t=p.tour||{};spCheck(p);var tmc=tmTake(t);
+    if((t.version||0)>SV.ver||(t.tablesAt||'')!==(SV.tablesAt||''))return svFull();
+    if(tmc&&!typing()&&$('dshow').hidden)render();
+    if(tab==='rounds'&&S.rounds[view]&&!S.rounds[view].done&&(SV.tables[rkey(view)]||[]).length)sbPull(view,true);
+  }).catch(function(){});
+}
+function svFull(){
+  SV.fullAt=Date.now();
   call('GET').then(function(j){
     if(j._status!==200||SV.busy||SV.dirty)return;
-    var tb=JSON.stringify(SV.tables)!==JSON.stringify(j.tables||{});SV.players=j.players||[];SV.tables=j.tables||{};
+    SV.tablesAt=(j.tour&&j.tour.tablesAt)||'';
+    var tb=JSON.stringify(SV.tables)!==JSON.stringify(j.tables||{})||JSON.stringify(SV.regions||null)!==JSON.stringify(j.regions||null);SV.regions=j.regions||null;SV.players=j.players||[];SV.tables=j.tables||{};
     spCheck(j);var tmc=tmTake(j.tour);
     var newer=j.tour&&j.tour.version>SV.ver;
     if(newer){if(typing()||!$('dshow').hidden)return;adoptState(j.tour.state);S.evs=evsOf(SV.ev);SV.ver=j.tour.version;SV.token=j.tour.screenToken;SV.ctl=j.tour.controlToken||'';}
@@ -1171,7 +1195,7 @@ function tvCtlHtml(ri){
   return tvCtlBody(ri);
 }
 /* the recap of a finished tournament: the award cards on the public event page (made by the server from the saved tournament) */
-function recapHtml(){var u='/events/'+encodeURIComponent(EVID)+'?recap';return '<div class="card noprint"><b>Tournament recap</b><p class="hint" style="margin-top:6px">The award cards of this tournament are on its event page: the podium, the full standings, the biggest hand and more. Each card can be shared as a Story or a Post.</p><div class="row" style="margin-top:8px"><a class="btn primary" target="_blank" rel="noopener" href="'+u+'">Open the recap</a><button class="btn" data-a="recaplink">Copy the link</button></div></div>';}
+function recapHtml(){var u='/events/'+encodeURIComponent(evId())+'?recap';return '<div class="card noprint"><b>Tournament recap</b><p class="hint" style="margin-top:6px">The award cards of this tournament are on its event page: the podium, the full standings, the biggest hand and more. Each card can be shared as a Story or a Post.</p><div class="row" style="margin-top:8px"><a class="btn primary" target="_blank" rel="noopener" href="'+u+'">Open the recap</a><button class="btn" data-a="recaplink">Copy the link</button></div></div>';}
 function tvCtlBody(ri){
   var sh=S.show||{},rr=function(){return sh.r===ri;},on=function(k){return k==='drawone'?sh.k==='draw'&&sh.how==='one'&&rr():k==='draw'?sh.k==='draw'&&sh.how!=='one'&&rr():k==='chart'||k==='live'?sh.k===k&&rr():sh.k===k||(!sh.k&&k==='title');};
   return '<details class="card tvctl noprint"'+(S.tvOpen?' open':'')+'><summary data-a="tvopen"><b>TV screen</b> <span class="hint" style="margin:0">now: '+esc(tvNow(sh))+'</span></summary><p class="hint" style="margin-top:8px">Open the screen link once on the TV (any browser). It follows what you pick here, from any phone.</p>'+tmCtlHtml(ri)+'<div class="lab" style="margin-top:14px">What the TV shows</div><div class="row">'
@@ -1444,8 +1468,9 @@ function tmPaint(){
   var l=tmLeft(),st=tmState(),t=TM.t;
   var c=$('tmNow');if(c&&t&&t.r===+c.getAttribute('data-r')){c.textContent=tmFmt(l);c.className='tmclock '+st;var sb=$('tmSub');if(sb)sb.textContent=labelAt(t.r)+' · '+tmSubText(true);}
   if(!TVTOKEN)return;
+  if(typeof tbMark==='function')tbMark(t,l);   // a team battle: a sign every 10 minutes, on any screen
   var el=$('tvtimer');
-  if(!t||!t.on||!(S.show&&(S.show.k==='live'||S.show.k==='standings'))){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}   // the timer shows only on Live tables and Standings
+  if(!t||!t.on||!(S.show&&(S.show.k==='live'||S.show.k==='standings'||S.show.k==='teams'))){if(el)el.hidden=true;document.body.classList.remove('hastimer');tmBarSync();return;}   // the timer shows only on Live tables and Standings
   if(!el){el=document.createElement('div');el.id='tvtimer';el.innerHTML='<div class="tl"></div><div class="tc"></div><div class="tw"></div>';document.body.appendChild(el);}
   el.hidden=false;document.body.classList.add('hastimer');
   el.className='tvtimer '+st+(t.run?'':' paused');
@@ -1675,6 +1700,388 @@ function statsHtml(){
     +(P.length?'<div class="stwrap"><table class="st stl"><thead><tr><th>Pattern</th><th>Times</th></tr></thead><tbody>'+(more?P.slice(0,15):P).map(function(p){return '<tr><td>'+esc(p[0])+'</td><td>'+p[1]+'</td></tr>';}).join('')+'</tbody></table></div>'+(more?'<div class="row" style="margin-top:10px"><button class="btn" data-a="stallpat">Show all '+P.length+'</button></div>':''):'<p class="hint">No pattern recorded yet.</p>')+'</div>';
   return h;
 }
+
+// ---------- team battle (MCR-8 first): teams booked on the event page, roles picked on the day, one wind round per scoreboard ----------
+// 4 teams of 4 at 4 tables, one full game (4 wind rounds). Each table has one player of every team, so teammates never meet.
+// The captains stay at their table and only change seat; the others move table every wind round.
+// Seats follow the MCR seat chart: in wind round w, seat s (E, S, W, N) is taken by team TB_SEAT[w][s] (the team whose captain drew East starts East, and so on). Teams are shown by name only; the captain gets a star.
+// TP per wind round by the place at the table (40 / 20 / 10 / 0, a shared place shares); the Trojan Horse's TP count x1.5,
+// and only the admin knows who it is until the reveal. Team ranking: total TP, then the team's total net score.
+// S.team = { size, teams: [{ name, members: [names] }], cap: { team: name }, troj: { team: name } (admin only), x: 1.5,
+//            order: [team names A..D] and slot: { team: [captain, 2nd, 3rd, 4th] } once drawn, reveal: false }
+var TB_SEAT=[[0,1,2,3],[1,0,3,2],[2,3,1,0],[3,2,0,1]];
+// where the 2nd, 3rd and 4th player of team x sit in wind round w: others[TB_CH[x][w][k]], with others = the three other tables
+// (found by a search: the fewest repeat opponents for the movers, 15 in all)
+var TB_CH=[[[0,1,2],[1,0,2],[1,2,0],[2,0,1]],[[0,1,2],[1,0,2],[2,0,1],[1,2,0]],[[0,1,2],[1,2,0],[1,2,0],[2,0,1]],[[0,1,2],[2,1,0],[2,0,1],[1,2,0]]];
+var TB_L='ABCDEFGH';
+// TP multiplier of a player: Captain x2 (public), Trojan Horse x1.5 (secret until the reveal)
+function tbMul(tm,team,m,withTroj){if(tm.cap&&tm.cap[team]===m)return +tm.cx||2;if(withTroj&&tm.troj&&tm.troj[team]===m)return +tm.x||1.5;return 1;}
+function isTeam(){return S.fmt&&S.fmt.type==='team';}
+function tbAdmin(){return !SV.on||SV.role==='admin';}
+// the teams of this location from the bookings (one booking per team), in booking order
+function tbFromBookings(){
+  // a name already in another team gets its team's name after it (names are how the helper and the scoreboards know a player)
+  var by={},order=[],used={};(SV.players||[]).forEach(function(p){var t=p.team||'';if(!t)return;if(!by[t]){by[t]=[];order.push(t);}var n=p.name;if(by[t].indexOf(n)>=0)return;if(used[n.toLowerCase()]&&used[n.toLowerCase()]!==t)n=n+' ('+t+')';used[n.toLowerCase()]=t;by[t].push(n);});
+  return order.map(function(t){return {name:t,members:by[t]};});
+}
+function tbSetup(s){
+  s.fmt.type='team';s.fmt.rounds=4;s.fmt.winds=1;s.fmt.seat='mcr';s.fmt.flights=1;s.fmt.flabel=[];
+  s.score={by:'place',preset:'custom',place:[40,20,10,0]};
+  var old=s.team||{},fin=tbIsFinal()?tbFinalists():null;
+  s.team={cx:old.cx||2,size:SV.ev.teamSize||4,teams:fin?fin.map(function(f){return {name:f.name,members:f.members};}):tbFromBookings(),cap:old.cap||{},troj:old.troj||{},x:old.x||1.5,arr:[],tiles:[null,null,null,null]};
+  if(fin){s.team.fin=fin.map(function(f){return {name:f.name,region:f.region,place:f.place,tp:f.tp,net:f.net,known:f.known};});s.team.dorder=fin.map(function(f){return f.name;});}
+  s.playersText=[].concat.apply([],s.team.teams.map(function(t){return t.members;})).join('\n');
+  s.fl={};return s;
+}
+// the four wind rounds' tables (player ids, East first) from the team order and each team's slots
+function tbPlan(order,slot){
+  var T=order.length,rounds=[];
+  for(var w=0;w<4;w++){
+    var at=[];for(var t=0;t<T;t++)at.push([]);   // at[table][team] = player id
+    order.forEach(function(tm,x){var sl=slot[tm],others=[(x+1)%4,(x+2)%4,(x+3)%4];
+      at[x][x]=idFor(sl[0]);
+      for(var k=0;k<3;k++)at[others[TB_CH[x][w][k]]][x]=idFor(sl[k+1]);});
+    rounds.push(at.map(function(byTeam){return TB_SEAT[w].map(function(x){return byTeam[x];});}));
+  }
+  return rounds;
+}
+// the draw: the team order (A to D) at random, and the 2nd to 4th player of each team at random; the captain is player 1
+function tbDraw(){
+  var tm=S.team,ck=S.checked||{};if(!tbReady().ok)return false;
+  var seed=freshSeed(),r=TT.rng(seed);
+  S.seed=seed;S.rounds=[];S.players=[];S.flights=[];S.fplans=[];S.order=[];S.out={};S.finished=false;S.stage2=null;S.stage2Repeats=0;S.waiting=false;S.plan=null;S.started=true;S.ids={};S.nextId=0;
+  tm.order=[0,1,2,3].map(function(x){return tm.tiles.filter(function(t){return t&&t.x===x;})[0].team;});tm.slot={};
+  tm.order.forEach(function(n){var t=tbTeam(n),cap=tm.cap[n],rest=TT.shuffle(t.members.filter(function(m){return m!==cap&&ck[m];}),r);tm.slot[n]=[cap].concat(rest);});
+  tm.order.forEach(function(n){tm.slot[n].forEach(function(m){var id=idFor(m);S.players.push({id:id,name:m});});});
+  var plan=tbPlan(tm.order,tm.slot);
+  S.flights=[S.players.map(function(p){return p.id;})];S.fplans=[{rounds:plan,repeats:TT.repeats(plan.map(function(t){return {tables:t};}))}];S.order=[0];rebuildPlan();
+  S.rounds.push(mk(S.plan[0],'qual',0));
+  return true;
+}
+function tbTeam(n){return (S.team.teams||[]).filter(function(t){return t.name===n;})[0];}
+function tbReady(){
+  var tm=S.team,ck=S.checked||{},why=[];
+  if(!tm||!tm.teams)return {ok:false,why:['No teams yet.']};
+  if(tm.teams.length!==4)why.push('A team battle needs 4 teams here ('+tm.teams.length+' now).');
+  tm.teams.forEach(function(t){var here=t.members.filter(function(m){return ck[m];}).length;
+    if(here!==tm.size)why.push(t.name+': '+here+' of '+tm.size+' checked in.');
+    else if(!tm.cap[t.name]||!ck[tm.cap[t.name]])why.push(t.name+': no captain yet.');});
+  if(!why.length&&!tbTilesDone())why.push('The captains draw their tiles first.');
+  return {ok:!why.length,why:why};
+}
+// ---- the tile draw: the drawing order, the tiles ----
+function tbIsFinal(){var s=SV.ev&&SV.ev.sessions&&SV.ev.sessions[0];return !!(s&&s.final);}
+function tbTiles(){var t=S.team.tiles;return Array.isArray(t)&&t.length===4?t:[null,null,null,null];}
+function tbTilesN(){return tbTiles().filter(Boolean).length;}
+function tbTilesDone(){return tbTilesN()===4;}
+// the teams that have all 4 players checked in, in the order they became complete (kept in S.team.arr; the host may move them)
+function tbArrSync(){
+  var tm=S.team,ck=S.checked||{};if(tm.fin||S.started||tbTilesN())return false;
+  var full=tm.teams.filter(function(t){return t.members.length===tm.size&&t.members.every(function(m){return ck[m];});}).map(function(t){return t.name;});
+  var arr=(tm.arr||[]).filter(function(n){return full.indexOf(n)>=0;});full.forEach(function(n){if(arr.indexOf(n)<0)arr.push(n);});
+  var ch=JSON.stringify(arr)!==JSON.stringify(tm.arr||[]);tm.arr=arr;var d=arr.length===4?arr.slice():[];if(JSON.stringify(d)!==JSON.stringify(tm.dorder||[])){tm.dorder=d;ch=true;}
+  return ch;
+}
+function tbOrder(){var tm=S.team;return tm.fin?tm.fin.map(function(f){return f.name;}):(tm.arr||[]);}
+function tbCanTile(){var tm=S.team,o=tm.dorder||[];return o.length===4&&o.every(function(n){return tm.cap[n];});}
+function tbTileTxt(x){return HZ[x]+' '+W[x]+' \u00b7 captain at Table '+(x+1)+', starts '+W[x];}
+// ---- the final: the top 2 of each location, from their tournaments ----
+function tbRegStand(st){
+  if(!st||!st.team||!st.players)return null;
+  var nm={};st.players.forEach(function(p){nm[p.id]=p.name;});
+  var qs=(st.rounds||[]).filter(function(r){return r.stage==='qual';}),done=qs.filter(function(r){return r.done;}).length;
+  var by={};TT.standings(st.players.map(function(p){return p.id;}),qs,st.score).forEach(function(x){by[nm[x.id]]=x;});
+  var tm=st.team,X=+tm.x||1.5,known=!!tm.troj&&Object.keys(tm.troj).length>0;
+  var rows=(tm.teams||[]).map(function(t){var tp=0,net=0,tr=(tm.troj||{})[t.name];t.members.forEach(function(m){var x=by[m];if(!x)return;tp+=x.place*tbMul(tm,t.name,m,true);net+=x.total;});return {name:t.name,members:t.members.slice(),tp:tp,net:net};});
+  rows.sort(function(a,b){return b.tp-a.tp||b.net-a.net;});
+  return {rows:rows,done:done>=4&&!!st.finished,known:known,revealed:!!tm.reveal};
+}
+function tbFinalists(){
+  var out=[],used={};
+  (SV.regions||[]).forEach(function(rg){var r=tbRegStand(rg.state);if(!r||!r.done)return;
+    var pick=(S.team&&S.team.finPick&&S.team.finPick[rg.sid])||[];
+    r.rows.slice(0,2).forEach(function(x,i){var y=pick[i]?r.rows.filter(function(q){return q.name===pick[i];})[0]||x:x,n=y.name;if(used[n.toLowerCase()])n=n+' ('+(rg.label||'')+')';used[n.toLowerCase()]=1;
+      out.push({name:n,members:y.members,region:rg.label||'',sid:rg.sid,place:i+1,tp:y.tp,net:y.net,known:r.known});});});
+  var by=function(a,b){return b.tp-a.tp||b.net-a.net;};
+  return out.filter(function(x){return x.place===1;}).sort(by).concat(out.filter(function(x){return x.place===2;}).sort(by));
+}
+// "A1": the team's letter and the player's number (1 is the captain)
+function tbCode(id){var tm=S.team;if(!tm||!tm.slot||!tm.order)return '';var n=nameOf(id);
+  for(var x=0;x<tm.order.length;x++){var k=(tm.slot[tm.order[x]]||[]).indexOf(n);if(k>=0)return TB_L.charAt(x)+(k+1);}return '';}
+function teamTag(id){if(!isTeam())return '';var c=tbCode(id);return c&&c.charAt(1)==='1'?' <span class="tbstar" title="Captain">\u2B50</span>':'';}
+function tbTeamOf(name){var t=(S.team.teams||[]).filter(function(t){return t.members.indexOf(name)>=0;})[0];return t?t.name:'';}
+function tbIsTroj(name){var tr=S.team.troj||{};return Object.keys(tr).some(function(k){return tr[k]===name;});}
+// the team standings: TP of the members (the Trojan's x1.5 when it is known), then the net score
+function tbStand(withTroj){
+  var st=TT.standings(realIds(),qualRounds(),S.score),by={};st.forEach(function(x){by[nameOf(x.id)]=x;});
+  var tm=S.team,X=+tm.x||1.5;
+  var rows=(tm.order||tm.teams.map(function(t){return t.name;})).map(function(n,ix){var t=tbTeam(n),tp=0,tp0=0,net=0,troj=(tm.troj||{})[n]||'';
+    (t?t.members:[]).forEach(function(m){var x=by[m];if(!x)return;tp0+=x.place*tbMul(tm,n,m,false);tp+=x.place*tbMul(tm,n,m,withTroj);net+=x.total;});
+    return {name:n,letter:'',tp:tp,tp0:tp0,net:net,troj:troj};});
+  rows.sort(function(a,b){return b.tp-a.tp||b.net-a.net;});
+  rows.forEach(function(r,i){var p=rows[i-1];r.rank=p&&Math.abs(p.tp-r.tp)<1e-9&&Math.abs(p.net-r.net)<1e-9?p.rank:i+1;});
+  return rows;
+}
+
+// ---- Setup ----
+function teamSetupHtml(){
+  var tm=S.team,P=S.score.place,ses=(SV.ev&&SV.ev.sessions||[])[0]||{};
+  if(tbIsFinal())return tbFinalSetupHtml();
+  var h='<div class="card"><h2>Team battle'+(ses.label?' · '+esc(ses.label):'')+'</h2><p class="hint">'+esc(S.name||'')+(ses.modeName?' · '+esc(ses.modeName):'')+'</p>'
+    +'<ul class="tbrules"><li><b>4 teams of '+tm.size+'</b> at 4 tables. Every table has one player of each team, so teammates never meet.</li>'
+    +'<li><b>1 full game</b>: 4 wind rounds, each on its own scoreboard. All hands go to the leaderboard.</li>'
+    +'<li><b>Captains</b> (\u2B50) stay at their table and only change seat; captains never meet. Their TP count \u00d7'+fmt(+tm.cx||2)+', shown to everyone from the start. The other players move table every wind round.</li>'
+    +'<li><b>Seats</b> follow the MCR seat chart. Each captain draws a wind tile: the team that draws \u6771 has its captain at Table 1 and starts East, \u5357 Table 2 and South, \u897F Table 3 and West, \u5317 Table 4 and North.</li>'
+    +'<li><b>TP per wind round</b> by the place at the table. A shared place shares its points.</li>'
+    +'<li><b>Trojan Horse</b>: their TP count \u00d7'+fmt(+tm.x||1.5)+'. Only the admin knows who it is until the end.</li>'
+    +'<li><b>Team ranking</b>: total TP of the team (with the roles). Tie: the team\u2019s total net score.</li></ul>'
+    +'<div class="lab">TP for 1st / 2nd / 3rd / 4th in each wind round</div><div class="row">'+[0,1,2,3].map(function(i){return '<input type="number" style="width:80px" data-pl="'+i+'" value="'+P[i]+'">';}).join('')+'</div>'
+    +'<div class="row" style="gap:24px"><div><div class="lab">Captain multiplier</div><input type="number" step="0.1" min="1" max="5" style="width:80px" data-tbcx="1" value="'+(+tm.cx||2)+'"></div><div><div class="lab">Trojan Horse multiplier</div><input type="number" step="0.1" min="1" max="5" style="width:80px" data-tbx="1" value="'+(+tm.x||1.5)+'"></div></div>'
+    +'<p class="hint">Captain and Trojan Horse are picked on the day, at check-in, before the draw.</p></div>';
+  var fresh=JSON.stringify(tbFromBookings())!==JSON.stringify(tm.teams);
+  h+='<div class="card"><h2>Teams from the bookings</h2><p class="hint">'+tm.teams.length+' of 4 teams. Only bookings that are paid or pay at the venue are here.</p>'
+    +(fresh?'<div class="row" style="margin-top:8px"><button class="btn pri" data-a="tbsync">Update from the bookings</button><span class="hint" style="margin:0">The bookings changed since this page took them.</span></div>':'')
+    +(tm.teams.some(function(t){return t.members.some(function(m){return / \(.+\)$/.test(m);});})?'<p class="hint"><span class="warn">Two players share a name:</span> the second one shows with their team\u2019s name. Ask them for a nickname and change it in the booking.</p>':'')
+    +'<div class="tbgrid">'+tm.teams.map(function(t){var ok=t.members.length===tm.size;return '<div class="tbbox"><b>'+esc(t.name)+'</b><span class="hint" style="margin:0">'+t.members.length+' of '+tm.size+' players'+(ok?'':' \u00b7 <span class="warn">not complete</span>')+'</span><ol>'+t.members.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ol></div>';}).join('')+'</div></div>';
+  h+='<div class="row noprint"><button class="btn pri" data-tab="checkin"'+(tm.teams.length?'':' disabled')+'>Next: check-in and roles</button></div>';
+  return h;
+}
+
+function tbFinalSetupHtml(){
+  var tm=S.team,ses=SV.ev.sessions[0]||{},regs=SV.regions||[],fin=tbFinalists(),fresh=JSON.stringify(fin.map(function(f){return f.name+'|'+f.members.join(',');}))!==JSON.stringify((tm.fin||[]).map(function(f,i){return f.name+'|'+((tm.teams[i]||{}).members||[]).join(',');}));
+  var h='<div class="card"><h2>'+(ses.label&&/final/i.test(ses.label)?esc(ses.label):'Final'+(ses.label?' \u00b7 '+esc(ses.label):''))+'</h2><p class="hint">The top 2 teams of each location, from TP 0. Roles are picked again at check-in. Then each captain draws a wind tile, in this order: both location winners first (more TP first), then both runners-up; same TP: more net first. The tile gives the captain\u2019s table and the team\u2019s first seat (\u6771 Table 1 East, \u5357 Table 2 South, \u897F Table 3 West, \u5317 Table 4 North).</p>'
+    +'<ul class="tbrules">'+regs.map(function(rg){var r=tbRegStand(rg.state);return '<li><b>'+esc(rg.label||'Location')+'</b>: '+(!r?'not started yet':!r.done?'still playing':'finished'+(r.known?'':' <span class="warn">(the Trojan Horses are not revealed there yet: TP before the bonus)</span>'))+'</li>';}).join('')+'</ul>'
+    +(fin.length===4&&(fresh||!tm.fin)?'<div class="row" style="margin-top:8px"><button class="btn pri" data-a="tbsync">'+(tm.fin?'Update the finalists':'Take the finalists')+'</button></div>':'')
+    +'</div>';
+  if(tm.fin&&tm.fin.length){h+='<div class="card"><h2>Finalists, in drawing order</h2><div class="tbgrid">'+tm.fin.map(function(f,i){var t=tm.teams[i]||{members:[]};return '<div class="tbbox"><div class="tbhead"><span class="tbltr" style="background:var(--muted)">'+(i+1)+'</span><b>'+esc(f.name)+'</b></div><span class="hint" style="margin:0">'+(f.place===1?'Winner':'Runner-up')+' '+esc(f.region)+' \u00b7 '+fmt(f.tp)+' TP \u00b7 net '+fmt(f.net)+'</span><ol>'+t.members.map(function(m){return '<li>'+esc(m)+'</li>';}).join('')+'</ol>'
+      +(S.started||tbTilesN()?'':tbReplaceHtml(f,i))+'</div>';}).join('')+'</div></div>';}
+  else h+='<div class="card"><p class="hint">The finalists come here once both locations are finished.</p></div>';
+  h+='<div class="row noprint"><button class="btn pri" data-tab="checkin"'+(tm.fin&&tm.fin.length===4?'':' disabled')+'>Next: check-in, roles and tiles</button></div>';
+  return h;
+}
+// a finalist that cannot come: another team of the same location takes the place
+function tbReplaceHtml(f,i){var rg=(SV.regions||[]).filter(function(r){return r.sid===f.sid;})[0],r=rg&&tbRegStand(rg.state);if(!r)return '';
+  return '<label class="hint" style="margin:4px 0 0">Replace with <select data-tbrep="'+esc(f.sid)+'" data-slot="'+(f.place-1)+'" style="width:auto">'+r.rows.map(function(x,k){return '<option value="'+esc(x.name)+'"'+(x.name===f.name.replace(/ \(.+\)$/,'')?' selected':'')+'>'+(k+1)+'. '+esc(x.name)+'</option>';}).join('')+'</select></label>';}
+document.addEventListener('change',function(e){var t=e.target;if(!t||!t.dataset||t.dataset.tbrep==null||!isTeam())return;var tm=S.team;tm.finPick=tm.finPick||{};var a=(tm.finPick[t.dataset.tbrep]||[]).slice();a[+t.dataset.slot]=t.value;tm.finPick[t.dataset.tbrep]=a;var cap=tm.cap,troj=tm.troj,fp=tm.finPick;tbSetup(S);S.team.cap=cap;S.team.troj=troj;S.team.finPick=fp;save();render();});
+
+// ---- the tile card (check-in tab): the order, 4 tiles, then the seating ----
+function tbTileHtml(){
+  var tm=S.team,ord=tbOrder(),tiles=tbTiles(),n=tbTilesN(),cur=n<4&&tm.dorder&&tm.dorder.length===4?tm.dorder[n]:null,ok=tbCanTile(),fin=!!tm.fin;
+  var h='<div class="card"><h2>Tile draw</h2><p class="hint">'+(fin?'The finalists draw in TP order.':'The teams draw in the order they arrived (all 4 players checked in). You can move a team up before the first tile.')+' The captain taps one of the 4 face-down tiles, here or on the screen with controls; the wind under it is picked by the server at that moment. The last team gets the last tile. The TV shows each tile as it opens.</p>'
+    +'<ol class="tborder">'+ord.map(function(t,i){var tl=tiles.filter(function(x){return x&&x.team===t;})[0];return '<li class="'+(t===cur&&ok?'cur':'')+'"><span class="tbn2">'+(i+1)+'</span><span><b>'+esc(t)+'</b><small>'+(fin?(tm.fin[i].place===1?'Winner ':'Runner-up ')+esc(tm.fin[i].region)+' \u00b7 '+fmt(tm.fin[i].tp)+' TP':'arrived '+(i+1)+(i===0?'st':i===1?'nd':i===2?'rd':'th'))+' \u00b7 captain '+esc(tm.cap[t]||'not picked')+'</small></span><span class="tbw">'+(tl?'<b>'+tbTileTxt(tl.x)+'</b>':t===cur&&ok?'<b>drawing now</b>':'waiting')+'</span>'+(!fin&&!n&&i>0?'<button class="chip" data-a="tbup" data-team="'+esc(t)+'" aria-label="Move up">\u2191</button>':'')+'</li>';}).join('')+(ord.length?'':'<li class="hint">No team has all 4 players here yet.</li>')+'</ol>'
+    +(!ok?'<p class="hint"><span class="warn">'+(ord.length<4||!(tm.dorder||[]).length?'Waiting for all 4 teams to be complete.':'Pick every team\u2019s captain first.')+'</span></p>':'')
+    +'<div class="tbtiles">'+tiles.map(function(t,i){return '<button class="tbtile'+(t?' open':'')+'" data-a="tbtile" data-i="'+i+'"'+(t||!ok||!cur?' disabled':'')+'><span class="h">'+(t?HZ[t.x]:'\u724C')+'</span><small>'+(t?esc(t.team):'Tile '+(i+1))+'</small></button>';}).join('')+'</div>'
+    +'<div class="row" style="margin-top:10px">'+(ok&&cur?'<button class="btn" data-a="tbtilerand">Draw for '+esc(cur)+' at random</button>':'')+'<button class="btn" data-a="tbtileshow">Tile draw on the TV</button><button class="btn" data-a="tbtilereset"'+(n?'':' disabled')+'>Draw the tiles again</button></div>';
+  var rd=tbReady(),adm=tbAdmin(),missT=adm?tm.teams.filter(function(t){return !(tm.troj||{})[t.name];}).map(function(t){return t.name;}):[];
+  h+='<div class="row" style="margin-top:14px"><button class="btn pri" data-a="drawlive"'+(rd.ok?'':' disabled')+'>Make the seating chart</button><span class="hint" style="margin:0">'+(rd.ok?'The numbers 2 to 4 inside each team are drawn at random.':esc(rd.why[0]||''))+'</span></div>'
+    +(rd.ok&&missT.length?'<p class="hint"><span class="warn">No Trojan Horse yet for '+esc(missT.join(', '))+'.</span> You can pick it later, until the reveal.</p>':'')+'</div>';
+  return h;
+}
+
+// ---- Check-in and roles ----
+function teamCheckinHtml(){
+  if(tbArrSync())save();
+  var tm=S.team,ck=S.checked||{},adm=tbAdmin(),drawn=S.started,capLock=tbTilesN()>0;
+  var cards=(drawn?tm.order:tm.teams.map(function(t){return t.name;})).map(function(n,ix){var t=tbTeam(n);if(!t)return '';
+    var list=drawn?tm.slot[n]:t.members,here=t.members.filter(function(m){return ck[m];}).length;
+    return '<div class="tbbox"><div class="tbhead">'+'<b>'+esc(n)+'</b><span class="hint" style="margin:0">'+(drawn?'':here+'/'+tm.size+' here')+'</span></div>'
+      +list.map(function(m,k){var cap=tm.cap[n]===m,tr=(tm.troj||{})[n]===m;
+        return '<div class="tbrow">'+(drawn?'<span class="tbn">'+esc(m)+(k?'':' <span class="tbstar">\u2B50</span>')+'</span>'
+            :'<button class="ck" data-ck="'+esc(m)+'" aria-pressed="'+(!!ck[m])+'"><span class="ckmark">'+(ck[m]?'\u2713':'')+'</span>'+esc(m)+'</button>')
+          +'<span class="tbroles">'+(drawn||capLock?(cap?'<span class="tag q">Captain</span>':''):'<button class="chip" data-a="tbcap" data-team="'+esc(n)+'" data-p="'+esc(m)+'" aria-pressed="'+cap+'">Captain</button>')
+          +(adm&&!S.team.reveal?'<button class="chip tbtroj" data-a="tbtroj" data-team="'+esc(n)+'" data-p="'+esc(m)+'" aria-pressed="'+tr+'"'+(cap?' disabled title="One role per player"':'')+'>Trojan</button>':adm&&tr?'<span class="tag">Trojan</span>':'')+'</span></div>';}).join('')
+      +(adm?'':'<p class="hint" style="margin:6px 0 0">Trojan Horse: picked by the admin, hidden until the end.</p>')+'</div>';}).join('');
+  var h='<div class="card"><h2>'+(drawn?'Teams and roles':'Check-in and roles')+'</h2><p class="hint">'+(drawn?'The draw is done: the letters and numbers are fixed. '+(adm?'You can still pick or change a Trojan Horse until you reveal them on the TV.':'')
+      :'Tap a name when the player arrives. Pick each team\u2019s captain: they stay at one table all game. '+(adm?'Pick each team\u2019s Trojan Horse too (only you see it). One role per player.':'The admin picks the Trojan Horses.'))+'</p>'
+    +(drawn?'':'<div class="row" style="margin-top:10px"><button class="btn" data-a="ckall">Check in everyone</button><button class="btn" data-a="cknone">Clear</button></div>')
+    +'<div class="tbgrid">'+cards+'</div></div>';
+  if(drawn)return h;
+  h+=tbTileHtml();
+  return h;
+}
+
+// ---- Standings: the teams first ----
+function teamStandHtml(){
+  var adm=tbAdmin(),rev=!!S.team.reveal,rows=tbStand(adm||rev),done=qualRounds().filter(function(r){return r.done;}).length;
+  return '<div class="card"><h2>Team standings</h2><p class="hint">'+done+' of 4 wind rounds finished. Total TP of each team (Captain \u00d7'+fmt(+S.team.cx||2)+' included), then the team\u2019s net score.'+(adm&&!rev?' <b>Only you see the Trojan Horse bonus</b>: the hosts and the TV see TP before it.':rev?'':' TP before the Trojan Horse bonus (it is revealed at the end).')+'</p>'
+    +'<div style="overflow-x:auto"><table class="st"><tr><th>#</th><th>Team</th><th>TP</th>'+(adm||rev?'<th>Before Trojan</th><th>Trojan Horse</th>':'')+'<th>Net</th></tr>'
+    +rows.map(function(r){return '<tr><td>'+r.rank+'</td><td>'+'<b>'+esc(r.name)+'</b></td><td><b>'+fmt(r.tp)+'</b></td>'+(adm||rev?'<td>'+fmt(r.tp0)+'</td><td>'+(r.troj?esc(r.troj):'<span class="hint" style="margin:0">not picked</span>')+'</td>':'')+'<td>'+fmt(r.net)+'</td></tr>';}).join('')+'</table></div></div>';
+}
+function tbLegendHtml(){
+  var tm=S.team;if(!tm||!tm.order)return '';
+  return '<div class="tblegend">'+tm.order.map(function(n,x){return '<span><b>'+esc(n)+'</b> <small>\u2B50 '+esc(tm.slot[n][0])+'</small></span>';}).join('')+'</div>';
+}
+
+// ---- actions ----
+function teamClick(a,b){
+  if(!isTeam())return false;
+  var tm=S.team,n=b&&b.dataset.team,p=b&&b.dataset.p;
+  if(a==='tbsync'){var cap=tm.cap,troj=tm.troj,fp=tm.finPick;tbSetup(S);S.team.cap=cap;S.team.troj=troj;if(fp)S.team.finPick=fp;save();render();return true;}
+  if(a==='tbup'){if(tbTilesN())return true;var ar=tm.arr||[],k=ar.indexOf(n);if(k>0){ar.splice(k,1);ar.splice(k-1,0,n);tm.dorder=ar.length===4?ar.slice():[];save();render();}return true;}
+  if(a==='tbtile'||a==='tbtilerand'){tbTap(a==='tbtile'?+b.dataset.i:-1,b);return true;}
+  if(a==='tbtileshow'){S.show={k:'tiles',flip:[],id:Date.now()};save();render();return true;}
+  if(a==='tbtilereset'){if(S.started)return true;if(!twice(b,'Tap again: every tile closes again'))return true;tm.tiles=[null,null,null,null];S.show={k:'tiles',flip:[],id:Date.now()};save();render();return true;}
+  if(a==='tbcap'){if(S.started||tbTilesN())return true;tm.cap[n]=tm.cap[n]===p?'':p;if(tm.cap[n]&&(tm.troj||{})[n]===p)delete tm.troj[n];S.checked=S.checked||{};if(tm.cap[n])S.checked[p]=true;save();render();return true;}
+  if(a==='tbtroj'){if(!tbAdmin()||S.team.reveal)return true;tm.troj=tm.troj||{};if(tm.cap[n]===p)return true;if(tm.troj[n]===p)delete tm.troj[n];else tm.troj[n]=p;save();render();return true;}
+  return false;
+}
+// a tile tapped on the phone: the server draws the wind (and saves); unsaved changes are saved first
+function tbTap(i,b){
+  if(!SV.on){svNote('The tile draw needs the tournament on the server.');return;}
+  var go=function(){b.disabled=true;call('POST',{action:'tile',i:i}).then(function(j){if(j.ok&&j.state){adoptState(j.state);S.evs=evsOf(SV.ev);SV.ver=j.version;render();setSync('saved');}else{svNote(j.error||'The tile could not be drawn.');svFull();b.disabled=false;}}).catch(function(){svNote('No connection: the tile was not drawn.');b.disabled=false;});};
+  if(SV.dirty||SV.busy){clearTimeout(SV.timer);svPush();setTimeout(function(){tbTap(i,b);},900);return;}
+  go();
+}
+document.addEventListener('input',function(e){var t=e.target;if(!t||!t.dataset||!isTeam())return;var v=+t.value;if(!(v>=1&&v<=5))return;if(t.dataset.tbx){S.team.x=v;save();}if(t.dataset.tbcx){S.team.cx=v;save();}});
+
+// ---- hooks into the helper ----
+(function(){
+  var _df=drawFlight;drawFlight=function(k){return isTeam()?tbDraw():_df(k);};
+  var _lab=labelAt;labelAt=function(i,short){if(isTeam()&&stageAt(i)==='qual'){var w=W[idxIn(i)%4];return short?w:w+' round';}return _lab(i,short);};
+  var _wl=windLabel;windLabel=function(i){return isTeam()?'':_wl(i);};
+  var _su=setupHtml;setupHtml=function(){return isTeam()&&!S.started?teamSetupHtml():_su();};
+  var _ci=checkinHtml;checkinHtml=function(){return isTeam()?teamCheckinHtml():_ci();};
+  var _sd=standingsHtml;standingsHtml=function(){return isTeam()?teamStandHtml()+_sd():_sd();};
+  var _ch=chartHtml;chartHtml=function(){var h=_ch();if(!isTeam())return h;
+    // in a team battle some movers meet twice by design (captains never move): said plainly, not as a warning
+    h=h.replace(/<span class="warn">[^<]*<\/span> /,'').replace('Every round is planned. ','All 4 wind rounds are planned. Captains stay at their table; the other players move every wind round'+(S.planRepeats?' (some movers meet an opponent twice: '+S.planRepeats+' times in all)':'')+'. ');
+    return h.replace('</p>','</p>'+tbLegendHtml());};
+  var _sc=svClick;svClick=function(a,b){return teamClick(a,b)||_sc(a,b);};
+  var _tm=tmMins;tmMins=function(ri){var t=TM.t||{};return isTeam()?((t.mins&&t.mins[ri])||40):_tm(ri);};
+  var st=document.createElement('style');st.textContent='.tbrules{margin:10px 0 0 18px;padding:0;display:grid;gap:4px;font-size:14px}.tbgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-top:12px}'
+    +'.tbbox{border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;background:var(--surface)}.tbbox ol{margin:2px 0 0 18px;padding:0;font-size:14px}'
+    +'.tbhead{display:flex;align-items:center;gap:8px}.tbhead b{flex:1}.tbrow{display:flex;align-items:center;gap:6px}.tbrow .ck{flex:1 1 0;min-width:0;margin:0}.tbn{flex:1;font-weight:600}.tbroles{display:flex;gap:4px}.tbroles .chip{font-size:12px;padding:4px 10px;min-height:30px}'
+    +'.tbtroj[aria-pressed="true"]{background:#7A1F1F;border-color:#7A1F1F;color:#fff}'
+    +'.tbltr{display:inline-flex;align-items:center;justify-content:center;line-height:1;width:26px;height:26px;flex:none;border-radius:8px;background:var(--accent);color:#fff;font-weight:800;font-size:14px}.tbltr.sm{width:20px;height:20px;font-size:12px;border-radius:6px;vertical-align:-3px}'
+    +'.tmt{font:700 11px ui-monospace,Menlo,monospace;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:1px 5px;margin-left:4px;white-space:nowrap}.tmt.cap{color:var(--accent);border-color:var(--accent)}'
+    +'.tborder{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}.tborder li{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}.tborder li.cur{box-shadow:0 0 0 2px #C9A227 inset}.tborder small{display:block;color:var(--muted);font-size:13px}.tbn2{font:700 20px var(--display);color:var(--muted);width:1.3em;text-align:center}.tbw{margin-left:auto;text-align:right;font-size:13px;color:var(--muted)}'
+    +'.tbtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px;max-width:520px}.tbtile{aspect-ratio:3/4;border-radius:12px;border:3px solid #FAF7F2;background:linear-gradient(160deg,#3D8B67,#2E6B52);color:rgba(250,247,242,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;box-shadow:0 4px 0 #DCD3C3;padding:4px;min-height:0}.tbtile .h{font:700 30px var(--display)}.tbtile small{font-size:11px}.tbtile.open{background:#FAF7F2;border-color:#E9D9A6;color:#16382B}.tbtile.open .h{color:#B72323;font-size:34px}.tbtile:disabled{opacity:1}'
+    +'.tblegend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px}.tblegend span{display:inline-flex;align-items:center;gap:6px}.tblegend small{color:var(--muted)}.tbwhy{margin:8px 0 0 18px;padding:0;font-size:14px;color:var(--muted)}';
+  document.head.appendChild(st);
+})();
+
+// ---------- the TV: team standings, the Trojan Horse reveal, and a mark every 10 minutes ----------
+// team TP per wind round (before the bonus unless with): rounds done, and the round in play from its scoreboards (provisional)
+function tbRounds(i,live,withTroj){
+  var tm=S.team,X=+tm.x||1.5,qs=qualRounds(),d=live!==undefined&&S.rounds[i]&&!S.rounds[i].done?liveData(i,live):null;
+  var per=qs.map(function(r,j){var rr=d&&r===d.r?{tables:r.tables,scores:d.sc,ls:{},done:true,stage:'qual'}:r;if(!rr.done)return null;
+    var st=TT.standings(realIds(),[rr],S.score),by={};st.forEach(function(x){by[nameOf(x.id)]=x.place;});
+    var out={};(tm.order||[]).forEach(function(n){var t=tbTeam(n),troj=(tm.troj||{})[n];out[n]=0;t.members.forEach(function(m){out[n]+=(by[m]||0)*tbMul(tm,n,m,withTroj);});});return out;});
+  return per;
+}
+function tbBoard(i,live,withTroj,final){
+  var tm=S.team,per=tbRounds(i,live,withTroj),tot=tbStand(withTroj),nets={};tot.forEach(function(r){nets[r.name]=r.net;});
+  // provisional totals: the rounds done plus the round in play
+  var rows=(tm.order||[]).map(function(n,x){var tp=0;per.forEach(function(p){if(p)tp+=p[n];});return {name:n,letter:'',tp:tp,net:nets[n]||0,cap:tm.slot[n][0],troj:(tm.troj||{})[n]||''};});
+  if(live!==undefined){var d=liveData(i,live);if(d){var nb={};d.list.forEach(function(p){var tn=tbTeamOf(nameOf(p.id));nb[tn]=(nb[tn]||0)+p.total;});rows.forEach(function(r){r.net=nb[r.name]||0;});}}
+  rows.sort(function(a,b){return b.tp-a.tp||b.net-a.net;});rows.forEach(function(r,k){var p=rows[k-1];r.rank=p&&p.tp===r.tp&&p.net===r.net?p.rank:k+1;});
+  var going=S.rounds[i]&&!S.rounds[i].done;
+  return '<div class="tvteams'+(final?' fin':'')+'">'+rows.map(function(r){var o=tm.order.indexOf(r.name);
+    return '<div class="tvt r'+r.rank+'"><div class="tvtn">'+r.rank+'</div><div class="tvtname"><b>'+esc(r.name)+'</b><small>\u2B50 Captain '+esc(r.cap)+(withTroj&&r.troj?' \u00b7 Trojan '+esc(r.troj):'')+'</small></div>'
+      +'<div class="tvtw">'+[0,1,2,3].map(function(j){var p=per[j],now=going&&j===i;return '<span class="'+(p?'':'e')+(now?' now':'')+'"><i>'+HZ[j]+'</i>'+(p?fmt(p[r.name]):'\u2013')+'</span>';}).join('')+'</div>'
+      +'<div class="tvtp"><b>'+fmt(r.tp)+'</b><small>net '+fmt(r.net)+'</small></div></div>';}).join('')+'</div>';
+}
+function tbTvTeams(i,live){
+  if(i==null||!S.rounds[i])i=S.rounds.length-1;
+  var rev=!!S.team.reveal,going=S.rounds[i]&&!S.rounds[i].done;
+  var tag=going?'<span class="lvdot"><i></i>'+esc(labelAt(i))+' in play</span>':'<span class="stw">After '+esc(labelAt(i))+'</span>';
+  return stHead(S.name||'Tournament','Team standings',[tag,'<span class="stw">Captain \u00d7'+fmt(+S.team.cx||2)+'</span>','<span class="stw">'+(rev?'With the Trojan Horse':'Trojan Horse hidden')+'</span>'])
+    +tbBoard(i,live,rev,rev&&!going&&i===S.rounds.length-1)+(going?'<p class="stnote">Provisional: the wind round is still being played.</p>':rev?'':'<p class="stnote">The Trojan Horses (TP \u00d7'+fmt(+S.team.x||1.5)+') are revealed at the end. Trojan Horse diungkap di akhir.</p>')+stFoot();
+}
+// the reveal: from the team last before the bonus up to the first, one Trojan Horse at a time; then the final team standings
+function tbRevOrder(){return tbStand(false).slice().reverse().map(function(r){return r.name;});}
+function tbTvReveal(step){
+  var tm=S.team,X=+tm.x||1.5,st={};TT.standings(realIds(),qualRounds(),S.score).forEach(function(x){st[nameOf(x.id)]=x;});
+  if(step>=5)return stHead(S.name||'Tournament','Final team standings',['<span class="stw">TP with the Trojan Horse</span>'])+tbBoard(S.rounds.length-1,undefined,true,true)+stFoot();
+  var ord=tbRevOrder(),b0={};tbStand(false).forEach(function(r){b0[r.name]=r.tp;});
+  return stHead(S.name||'Tournament','The Trojan Horses',['<span class="stw">TP \u00d7'+fmt(X)+'</span>'])+'<div class="tvrev">'+ord.map(function(n,k){var on=k<step,isNew=on&&k===step-1,tr=(tm.troj||{})[n]||'',p=st[tr]?st[tr].place:0,add=p*(X-1),L=TB_L.charAt(tm.order.indexOf(n));
+    return '<div class="tvrc'+(on?' on':'')+(isNew?' new':'')+'"><div class="tvrin"><div class="tvrf"><b>'+esc(n)+'</b><div class="tvrq">\u265E</div><small>'+fmt(b0[n])+' TP</small></div>'
+      +'<div class="tvrb"><b>'+esc(n)+'</b><span class="tvrk">Trojan Horse</span><div class="tvrname">'+esc(tr||'\u2013')+'</div><div class="tvrcalc">'+fmt(p)+' TP \u00d7 '+fmt(X)+'</div><div class="tvradd">+'+fmt(add)+'</div><small>'+fmt(b0[n])+' \u2192 <b>'+fmt(b0[n]+add)+' TP</b></small></div></div></div>';}).join('')+'</div>'+stFoot();
+}
+// the tile draw on the TV: whose turn it is and the 4 tiles; on the screen with controls the captain taps a tile right there
+function tbTvTiles(sh,fresh){
+  var tm=S.team,tiles=tbTiles(),n=tbTilesN(),ord=tm.dorder||[],cur=n<4&&ord.length===4?ord[n]:null,ses=(S.evs&&S.evs[0])||{},flip=fresh?(sh.flip||[]):[];
+  var head=n>=4?'All tiles drawn':cur?cur:'Tile draw',sub=n>=4?'The seating chart comes next \u00b7 Seating segera keluar':cur?'Captain <b>'+esc(tm.cap[cur]||'')+'</b>, pick a tile \u00b7 pilih satu tile':'Waiting for all 4 teams \u00b7 Menunggu 4 tim lengkap';
+  return stHead(S.name||'Tournament','Tile draw',[cur?'<span class="stw">Turn '+(n+1)+' of 4</span>':'',tm.fin?'<span class="stw">Final</span>':''])
+    +'<div class="tvtd"><div class="tvtdh">'+esc(head)+'</div><div class="tvtds">'+sub+'</div><div class="tvtiles">'+tiles.map(function(t,i){var k=flip.indexOf(i);
+      return '<button class="tvtile'+(t?' open':'')+(k>=0?' new'+(k?' late':''):'')+'" data-tvtile="'+i+'"'+(t||!cur||!TV.control?' disabled':'')+'><span class="in"><span class="fr">\u724C</span><span class="bk"><span class="h">'+(t?HZ[t.x]:'')+'</span><b>'+(t?esc(t.team):'')+'</b><small>'+(t?'Table '+(t.x+1)+' \u00b7 starts '+W[t.x]+(t.auto?' (last tile)':''):'')+'</small></span></span></button>';}).join('')+'</div>'
+    +'<div class="tvtdl">'+ord.map(function(t,i){var tl=tiles.filter(function(x){return x&&x.team===t;})[0];return '<span class="'+(t===cur?'cur':'')+'">'+(i+1)+'. '+esc(t)+(tl?' <b>'+HZ[tl.x]+'</b>':'')+'</span>';}).join('')+'</div></div>'+stFoot();
+}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-tvtile]');if(!b||!TVTOKEN||b.disabled)return;b.disabled=true;
+  fetch('/api/screen/'+encodeURIComponent(TVTOKEN),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'tile',i:+b.getAttribute('data-tvtile')})}).then(function(r){return r.json();}).then(function(j){if(!j.ok)spinMsg(j.error||'The tile could not be drawn.');tvPoll();}).catch(function(){spinMsg('No connection: the tile was not drawn.');b.disabled=false;});});
+function tbRevReady(){var tm=S.team;return winReady()&&tm.order&&tm.order.every(function(n){return (tm.troj||{})[n];});}
+function tbTvCtl(ri){
+  if(!isTeam()||!S.started)return '';
+  var sh=S.show||{},adm=tbAdmin(),rev=sh.k==='reveal',step=+sh.step||0;
+  var h='<div class="lab" style="margin-top:14px">Team battle</div><div class="row"><button class="chip" data-tv="teams" data-r="'+ri+'" aria-pressed="'+(sh.k==='teams')+'">Team standings: '+esc(labelAt(ri,true))+'</button></div>';
+  if(adm||S.team.reveal){
+    h+='<div class="row" style="margin-top:8px;align-items:center">'+(rev?'<button class="btn primary" data-a="tbrevnext"'+(step>=5?' disabled':'')+'>'+(step<4?'Reveal the '+['4th','3rd','2nd','1st'][step]+' team\u2019s Trojan Horse':step===4?'Final team standings':'All shown')+'</button><button class="chip" data-a="tbrevreset">Start over</button>'
+      :'<button class="btn" data-a="tbreveal"'+(tbRevReady()?'':' disabled')+'>Reveal the Trojan Horses on the TV</button><span class="hint" style="margin:0">'+(tbRevReady()?'From the team last (before the bonus) up to the first, then the final team standings.':!winReady()?'After the North round is finished.':'Pick every team\u2019s Trojan Horse first (Check-in tab).')+'</span>')+'</div>';
+  }
+  return h;
+}
+function tbClick2(a,b){
+  if(!isTeam())return false;
+  if(a==='tbreveal'){if(!tbAdmin()||!tbRevReady())return true;S.team.reveal=true;S.show={k:'reveal',step:0,r:S.rounds.length-1,id:Date.now()};save();render();return true;}
+  if(a==='tbrevnext'){if(!S.show||S.show.k!=='reveal')return true;S.show=Object.assign({},S.show,{step:Math.min(5,(+S.show.step||0)+1),id:Date.now()});save();render();return true;}
+  if(a==='tbrevreset'){if(!S.show||S.show.k!=='reveal')return true;S.show=Object.assign({},S.show,{step:0,id:Date.now()});save();render();return true;}
+  return false;
+}
+// every 10 minutes of a wind round (while the timer runs): a short sign and a chime on the TV
+function tbMark(t,l){
+  if(!isTeam()||!t||!t.run)return;
+  var el=t.min*60000-l,m=Math.floor(el/600000);if(m<1||m*10>=t.min||el-m*600000>15000)return;
+  var key=t.r+'|'+m+'|'+t.min;if(TM.tbm===key)return;TM.tbm=key;
+  sfxPlay('chime');var left=t.min-m*10;
+  var o=document.createElement('div');o.className='tbmark';o.innerHTML='<b>'+(m*10)+' minutes</b><span>'+left+' min left \u00b7 sisa '+left+' menit</span>';document.body.appendChild(o);
+  setTimeout(function(){o.classList.add('out');setTimeout(function(){o.remove();},900);},8000);
+}
+(function(){
+  var _tc=tvCtlBody;tvCtlBody=function(ri){var h=_tc(ri);if(!isTeam())return h;var at='</div><div class="row" style="margin-top:8px;align-items:center"><span class="hint" style="margin:0">Big wins';
+    return h.indexOf(at)>=0?h.replace(at,'</div>'+tbTvCtl(ri)+at.slice(6)):h.replace(/<\/details>$/,tbTvCtl(ri)+'</details>');};
+  var _sc=svClick;svClick=function(a,b){return tbClick2(a,b)||_sc(a,b);};
+  var _tp=tvPreHtml;tvPreHtml=function(){var h=_tp();if(!isTeam())return h;var on=S.show&&S.show.k==='tiles';return h.replace('</summary>','</summary><div class="row" style="margin-top:8px"><button class="chip" data-a="tbtileshow" aria-pressed="'+on+'">Tile draw on the TV</button><button class="chip" data-tv="title" data-r="0" aria-pressed="'+!on+'">Title</button></div>');};
+  var _tn=tvNow;tvNow=function(sh){if(sh&&sh.k==='tiles')return 'tile draw';if(sh&&sh.k==='teams')return 'team standings';if(sh&&sh.k==='reveal')return 'Trojan Horse reveal, '+['all hidden','1 shown','2 shown','3 shown','4 shown','final team standings'][Math.min(5,+sh.step||0)];return _tn(sh);};
+  var _tr=tvRender;tvRender=function(){
+    var sh=S.show||{};if(!(isTeam()&&((S.started&&(sh.k==='teams'||sh.k==='reveal'))||sh.k==='tiles')))return _tr();
+    var key=JSON.stringify(sh)+(sh.k==='teams'?JSON.stringify(TV.live||null):'');if(TV.busy)return;spinHalt();DS.close();
+    var sc=$('screen');sc.hidden=false;dress(sc,sh.k==='teams'?(Number.isInteger(sh.r)?sh.r:null):null);
+    var same=TV.drawn===key;if(same)return;var prev=TV.revStep;
+    if(sh.k==='tiles')key+=JSON.stringify(S.team&&S.team.tiles)+JSON.stringify(S.team&&S.team.dorder)+JSON.stringify(S.team&&S.team.cap)+(TV.control?'c':'');if(TV.drawn===key)return;
+    var freshT=sh.k==='tiles'&&TV.tileId!=null&&TV.tileId!==sh.id;if(sh.k==='tiles'){TV.tileId=sh.id;if(freshT&&(sh.flip||[]).length)sfxPlay(sfxOf('reveal'));}
+    sc.innerHTML=sh.k==='teams'?tbTvTeams(Number.isInteger(sh.r)?sh.r:null,TV.live):sh.k==='tiles'?tbTvTiles(sh,freshT):tbTvReveal(+sh.step||0);TV.drawn=key;TV.key=key;
+    if(sh.k==='reveal'){var s=+sh.step||0;TV.revStep=s;if(prev!=null&&s===prev+1){if(s===5){sfxPlay(sfxOf('champ'));confetti(200);}else{sfxPlay(sfxOf('reveal'));}}}else TV.revStep=null;
+  };
+  var st=document.createElement('style');st.textContent=
+    '.tvteams{max-width:min(1500px,94vw);margin:2.2vh auto 0;display:grid;gap:1.6vh}'
+    +'.tvt{display:grid;grid-template-columns:5vh 1fr auto auto;align-items:center;gap:2.2vw;padding:1.8vh 2vw;border-radius:2vh;background:rgba(250,247,242,.06);border:1px solid rgba(250,247,242,.14)}'
+    +'.tvt.r1{background:linear-gradient(90deg,rgba(233,217,166,.22),rgba(233,217,166,.06));border-color:rgba(233,217,166,.55)}'
+    +'.tvtn{font:700 4.4vh var(--display);color:rgba(250,247,242,.7);text-align:center}.tvt.r1 .tvtn{color:#E9D9A6}'
+    +'.tvtl{width:7vh;height:7vh;border-radius:1.6vh;display:flex;align-items:center;justify-content:center;background:#FAF7F2;color:#16382B;font:800 4.2vh var(--sans)}'
+    +'.tvtname b{display:block;font:700 4.6vh var(--display);line-height:1.1}.tvtname small{display:block;font-size:2.2vh;color:rgba(250,247,242,.68);margin-top:.6vh}'
+    +'.tvtw{display:flex;gap:.8vw}.tvtw span{min-width:6.4vw;text-align:center;padding:.8vh .6vw;border-radius:1.2vh;background:rgba(250,247,242,.07);font:700 2.8vh var(--sans);font-variant-numeric:tabular-nums}.tvtw span i{display:block;font-style:normal;font-size:1.8vh;color:#E77;font-weight:600}.tvtw span.e{opacity:.35}.tvtw span.now{outline:2px solid #8FD0AE}'
+    +'.tvtp{text-align:right;min-width:10vw}.tvtp b{display:block;font:800 6vh var(--sans);font-variant-numeric:tabular-nums;line-height:1}.tvtp small{font-size:2.1vh;color:rgba(250,247,242,.65)}.tvt.r1 .tvtp b{color:#E9D9A6}'
+    +'.tvteams.fin .tvt.r1{transform:scale(1.03);box-shadow:0 0 0 2px rgba(233,217,166,.6),0 2vh 6vh rgba(0,0,0,.35)}'
+    +'.tvrev{max-width:min(1500px,94vw);margin:4vh auto 0;display:grid;grid-template-columns:repeat(4,1fr);gap:2vw;perspective:1600px}'
+    +'.tvrc{height:56vh}.tvrin{position:relative;width:100%;height:100%;transition:transform 1.1s cubic-bezier(.2,.7,.2,1);transform-style:preserve-3d}.tvrc.on .tvrin{transform:rotateY(180deg)}'
+    +'.tvrf,.tvrb{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2.4vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1.4vh;padding:2vh 1.4vw;text-align:center}'
+    +'.tvrf{background:rgba(250,247,242,.07);border:1px solid rgba(250,247,242,.18)}.tvrb{transform:rotateY(180deg);background:linear-gradient(170deg,#7A1F1F,#3E0F12);border:1px solid rgba(233,217,166,.5)}'
+    +'.tvrl{width:6vh;height:6vh;border-radius:1.4vh;display:flex;align-items:center;justify-content:center;background:#FAF7F2;color:#16382B;font:800 3.6vh var(--sans)}'
+    +'.tvrf b,.tvrb>b{font:700 3.4vh var(--display)}.tvrq{font-size:15vh;line-height:1;color:rgba(250,247,242,.28)}.tvrf small,.tvrb small{font-size:2.2vh;color:rgba(250,247,242,.75)}'
+    +'.tvrk{font-size:1.9vh;letter-spacing:.18em;text-transform:uppercase;color:#E9D9A6}.tvrname{font:800 5vh var(--display);line-height:1.05}.tvrcalc{font-size:2.4vh;color:rgba(250,247,242,.8)}.tvradd{font:800 7vh var(--sans);color:#E9D9A6;line-height:1}'
+    +'.tvrc.new .tvrb{animation:tvrglow 2.4s ease 1.1s}@keyframes tvrglow{0%{box-shadow:0 0 0 rgba(233,217,166,0)}40%{box-shadow:0 0 8vh rgba(233,217,166,.6)}100%{box-shadow:0 0 0 rgba(233,217,166,0)}}'
+    +'.tvtd{max-width:min(1400px,94vw);margin:2vh auto 0;text-align:center}.tvtdh{font:700 6vh/1.1 var(--display)}.tvtds{font-size:2.6vh;color:rgba(250,247,242,.78);margin-top:1vh}'
+    +'.tvtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.4vw;max-width:min(1100px,90vw);margin:4vh auto 0;perspective:1600px}'
+    +'.tvtile{position:relative;aspect-ratio:3/4;border:0;padding:0;background:none;border-radius:2vh;cursor:pointer;min-height:0}.tvtile:disabled{cursor:default;opacity:1}'
+    +'.tvtile .in{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .9s}.tvtile.open .in{transform:rotateY(180deg)}.tvtile.new .in{animation:tvflip 1s cubic-bezier(.2,.7,.2,1) both}.tvtile.late .in{animation-delay:1.6s}@keyframes tvflip{from{transform:rotateY(0)}to{transform:rotateY(180deg)}}'
+    +'.tvtile .fr,.tvtile .bk{position:absolute;inset:0;border-radius:2vh;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1vh}'
+    +'.tvtile .fr{background:linear-gradient(160deg,#3D8B67,#2E6B52);border:.5vh solid #FAF7F2;box-shadow:0 1vh 0 #DCD3C3,0 2vh 4vh rgba(0,0,0,.4);color:rgba(250,247,242,.45);font:700 9vh var(--display)}.tvtile:not(:disabled):hover .fr{transform:translateY(-1vh)}'
+    +'.tvtile .bk{transform:rotateY(180deg);background:#FAF7F2;border:.5vh solid #E9D9A6;box-shadow:0 1vh 0 #C9B78A,0 2vh 4vh rgba(0,0,0,.4);color:#16382B}.tvtile .bk .h{font:700 11vh/1 serif;color:#B72323}.tvtile .bk b{font:800 3.2vh var(--sans)}.tvtile .bk small{font-size:2vh;color:#5E7268}'
+    +'.tvtile.new .bk{animation:tvrglow 2.4s ease 1s}.tvtdl{display:flex;flex-wrap:wrap;justify-content:center;gap:1vh 2.4vw;margin-top:4vh;font-size:2.4vh;color:rgba(250,247,242,.7)}.tvtdl .cur{color:#E9D9A6;font-weight:700}.tvtdl b{color:#FAF7F2}'
+    +'.tbstar{font-size:.85em;margin-left:2px}'
+    +'.tbmark{position:fixed;left:50%;bottom:14vh;transform:translateX(-50%);z-index:95;background:#FAF7F2;color:#16382B;border-radius:2vh;padding:1.6vh 3vw;text-align:center;box-shadow:0 2vh 6vh rgba(0,0,0,.4);transition:opacity .8s,transform .8s}.tbmark b{display:block;font:800 4.4vh var(--sans)}.tbmark span{font-size:2.4vh}.tbmark.out{opacity:0;transform:translate(-50%,-2vh)}';
+  document.head.appendChild(st);
+})();
 
 if(TVTOKEN)tvStart();else if(SV.on)svStart();else render();
 })();

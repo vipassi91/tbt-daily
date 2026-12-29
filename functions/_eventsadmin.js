@@ -77,6 +77,7 @@ export async function saveEvent(env, actor, b) {
   if (contact === null) return { error: 'The contact WhatsApp number is not valid.', status: 400 };
   const banks = cleanBanks(b.banks);
   const closeHours = Math.max(0, Math.min(72, Number(b.closeHours) || 0));
+  const teamSize = Math.floor(Number(b.teamSize) || 0) >= 2 ? Math.min(8, Math.floor(Number(b.teamSize))) : 0;   // 0: people book one by one
   const raw = Array.isArray(b.sessions) ? b.sessions.slice(0, 20) : [];
   if (!raw.length) return { error: 'Add at least one session.', status: 400 };
   const sessions = [];
@@ -89,12 +90,14 @@ export async function saveEvent(env, actor, b) {
     const seats = Math.floor(Number(s.seats));
     if (!(seats >= 1 && seats <= 400)) return { error: n + ': seats must be between 1 and 400.', status: 400 };
     if (b.fours && seats % 4) return { error: n + ': with "Seats in fours" on, seats must be a multiple of 4.', status: 400 };
+    const fin = !!(teamSize && s.final);
+    if (teamSize && !fin && seats % teamSize) return { error: n + ': with teams of ' + teamSize + ', seats must be a multiple of ' + teamSize + ' (teams × ' + teamSize + ').', status: 400 };
     const price = Math.floor(Number(s.price) || 0);
     if (price < 0 || price > 100000000) return { error: n + ': the price is not right.', status: 400 };
     const levels = (Array.isArray(s.levels) ? s.levels : []).filter(function (l) { return LEVELS.indexOf(l) >= 0; });
     if (Array.isArray(s.levels) && !levels.length) return { error: n + ': pick at least one level.', status: 400 };
     const mode = (MODES.indexOf(s.mode) >= 0 || T.exists(s.mode)) ? s.mode : 'default';   // 'chicken' is a session-only label for now
-    sessions.push({ id: s.id ? String(s.id) : '', start: start, hours: hours, seats: seats, price: price, levels: levels.length === LEVELS.length ? [] : levels, mode: mode });
+    sessions.push({ id: s.id ? String(s.id) : '', start: start, hours: hours, seats: seats, price: price, levels: levels.length === LEVELS.length ? [] : levels, mode: mode, label: cleanText(s.label, 60), final: fin ? 1 : 0 });
   }
   if (status === 'published' && sessions.some(function (s) { return s.price > 0; }) && !banks.length && !b.venuePay) return { error: 'Add a bank account so people can transfer.', status: 400 };
 
@@ -123,9 +126,10 @@ export async function saveEvent(env, actor, b) {
       .bind(id, type, title, place, about, contact || null, JSON.stringify(banks), b.venuePay ? 1 : 0, b.fours ? 1 : 0, b.showGoing ? 1 : 0, closeHours, status, JSON.stringify(hosts), at, at));
   }
   sessions.forEach(function (s, i) {
-    if (s.id) stmts.push(env.DB.prepare('UPDATE event_sessions SET position=?, start=?, hours=?, seats=?, price=?, levels=?, mode=? WHERE id=? AND event_id=?').bind(i, s.start, s.hours, s.seats, s.price, JSON.stringify(s.levels), s.mode, s.id, id));
-    else stmts.push(env.DB.prepare('INSERT INTO event_sessions (id, event_id, position, start, hours, seats, price, levels, mode) VALUES (?,?,?,?,?,?,?,?,?)').bind(randomId('es'), id, i, s.start, s.hours, s.seats, s.price, JSON.stringify(s.levels), s.mode));
+    if (s.id) stmts.push(env.DB.prepare('UPDATE event_sessions SET position=?, start=?, hours=?, seats=?, price=?, levels=?, mode=?, label=?, final=? WHERE id=? AND event_id=?').bind(i, s.start, s.hours, s.seats, s.price, JSON.stringify(s.levels), s.mode, s.label || null, s.final, s.id, id));
+    else stmts.push(env.DB.prepare('INSERT INTO event_sessions (id, event_id, position, start, hours, seats, price, levels, mode, label, final) VALUES (?,?,?,?,?,?,?,?,?,?,?)').bind(randomId('es'), id, i, s.start, s.hours, s.seats, s.price, JSON.stringify(s.levels), s.mode, s.label || null, s.final));
   });
+  stmts.push(env.DB.prepare('UPDATE events SET team_size = ? WHERE id = ?').bind(teamSize, id));
   await env.DB.batch(stmts);
   return { ok: true, id: id };
 }
@@ -260,8 +264,18 @@ export async function addBooking(env, actor, eventId, b) {
   const id = randomId('bk'), token = randomToken(), ref = newRef();
   const source = SOURCES.indexOf(b.source) >= 0 ? b.source : 'other';
   const by = actor.admin ? 'admin' : actor.host.nickname;
-  const stmts = [env.DB.prepare('INSERT INTO bookings (id, event_id, token, ref, status, pay, amount, code, hold_until, confirmed_at, paid_amount, source, note, added_by, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind(id, ev.id, token, ref, status, payCol, total, code, payCol === 'transfer' ? new Date(now + HOLD_MINUTES * 60e3).toISOString() : null, status === 'confirmed' ? at : null, paid, source, cleanText(b.note, 200) || null, by, at)];
+  // a team event: the team's name (once per event); a team added by hand may have fewer players for now
+  let team = null;
+  if (ev.teamSize) {
+    team = String(b.team || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (team.length < 2) return { error: 'Give the team a name.', status: 400 };
+    if (players.length > ev.teamSize) return { error: 'A team has ' + ev.teamSize + ' players.', status: 400 };
+    if (players.some(function (p) { return p.sessions.length !== 1 || p.sessions[0] !== players[0].sessions[0]; })) return { error: 'A team plays in one session (location): pick the same one for every player.', status: 400 };
+    const same = await env.DB.prepare("SELECT 1 AS x FROM bookings WHERE event_id = ? AND team IS NOT NULL AND LOWER(team) = ? AND status IN ('held','review','rejected','confirmed','venue') LIMIT 1").bind(ev.id, team.toLowerCase()).first();
+    if (same) return { error: 'Another team already uses the name ' + team + '.', status: 409 };
+  }
+  const stmts = [env.DB.prepare('INSERT INTO bookings (id, event_id, token, ref, status, pay, amount, code, hold_until, confirmed_at, paid_amount, source, note, added_by, created_at, team) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(id, ev.id, token, ref, status, payCol, total, code, payCol === 'transfer' ? new Date(now + HOLD_MINUTES * 60e3).toISOString() : null, status === 'confirmed' ? at : null, paid, source, cleanText(b.note, 200) || null, by, at, team)];
   const seatIdx = [];
   players.forEach(function (p, i) {
     const pid = randomId('bp');

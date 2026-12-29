@@ -1,5 +1,5 @@
 import { json } from '../../_auth.js';
-import { ensureEventTables, expireNow, loadEvents, goingOf, publicEvent, waitingBySession } from '../../_events.js';
+import { ensureEventTables, expireNow, loadEvents, goingOf, publicEvent, waitingBySession, teamsOf } from '../../_events.js';
 import { recapFor } from '../../_recap.js';
 
 // GET /api/events/:id : one published event, its sessions, and who is coming (when the admin shows it). Public.
@@ -11,6 +11,7 @@ export async function onRequestGet({ env, params, request }) {
     if (!e) return json({ error: 'This event was not found.' }, 404);
     const out = publicEvent(e, Date.now());
     if (e.showGoing) out.going = await goingOf(env, e.id);
+    if (e.teamSize && e.showGoing) out.teams = await teamsOf(env, e.id);   // a team event: the teams of each location
     const w = await waitingBySession(env, e.id);
     out.sessions.forEach(function (s) { s.waiting = w[s.id] || 0; });
     // a finished tournament: its recap (top 4 and the award cards)

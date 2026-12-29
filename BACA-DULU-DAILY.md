@@ -2346,3 +2346,32 @@ Halaman baru **`/admin-stats`** (admin saja, belum ada di menu admin lain) untuk
 - Database hanya dibaca saat halaman dibuka atau filter diganti (tidak memperbarui diri terus).
 
 **Berkas baru:** `admin-stats.html`, `functions/api/admin/stats.js`. **Berkas yang berubah:** `functions/_recap.js` dan catatan ini.
+
+## Update terbaru (v126): Team battle (MCR-8, beregu)
+
+Format turnamen beregu: 4 tim berisi 4 pemain di 4 meja, 1 game penuh (4 wind round), satu scoreboard per wind round (semua hand masuk leaderboard). Bisa beberapa lokasi dalam satu event, lalu final.
+
+**1. Pendaftaran tim (halaman event dan admin)**
+- Admin event: saklar baru "Book as teams" plus "Players per team". Setiap sesi bisa diberi nama/lokasi ("Name or location"). Satu sesi = satu lokasi.
+- Pilihan per sesi "Final: no booking": sesi final tidak bisa dibooking, timnya diambil dari top 2 lokasi lain.
+- Halaman event: daftar per tim (pilih lokasi, nama tim, 4 pemain; hanya pemain pertama wajib WhatsApp, guest boleh), satu transfer per tim, sisa slot dihitung per tim, kartu "Tim" per lokasi. Nama tim tidak boleh sama dalam satu event.
+
+**2. Tournament helper per lokasi**
+- Setiap lokasi menjalankan turnamennya sendiri (check-in, undian, scoreboard, link TV, timer). Di admin event ada tombol helper per lokasi.
+- Check-in per tim. Tim dihitung datang saat keempat anggotanya check-in; urutan datang menentukan urutan ambil tile (host bisa menaikkan urutan).
+- Role dipilih di hari H: Captain (TP ×2, terlihat semua orang, tetap di mejanya) dan Trojan Horse (TP ×1.5, hanya admin yang tahu sampai reveal). Satu pemain satu role. Pengali bisa diubah di Setup.
+- Undian tile: captain menekan 1 dari 4 tile tertutup di HP host atau di layar TV dengan kontrol; isi tile diacak server saat ditekan. 東 = captain di Meja 1 mulai East, 南 Meja 2 South, 西 Meja 3 West, 北 Meja 4 North. Lalu "Make the seating chart".
+- Seating mengikuti chart MCR: rekan setim tidak pernah satu meja, captain tidak pernah bertemu captain lain, pemain lain pindah meja tiap wind round. Tim hanya ditandai nama, Captain dengan ⭐.
+- TP per wind round 40/20/10/0 menurut posisi di meja (posisi seri berbagi poin). Klasemen tim: total TP (dengan role), seri dengan total net tim. Timer default 40 menit per wind round.
+
+**3. TV**
+- Layar baru: undian tile (animasi tile terbuka), klasemen tim (TP per wind round, provisional saat bermain, Trojan tersembunyi), reveal Trojan Horse satu per satu (dari tim terakhir ke pertama) lalu klasemen final dengan bonus.
+- Tanda setiap 10 menit di TV ("20 minutes · sisa 20 menit" dan chime).
+- Server tidak mengirim Trojan ke host dan TV sebelum reveal; host tidak bisa mengubah Trojan atau memulai reveal.
+
+**4. Final**
+- Helper final mengambil top 2 dari setiap lokasi (TP dengan bonus Captain dan Trojan), urutan ambil tile: kedua juara dulu (TP lebih tinggi dulu), lalu kedua runner-up; seri: net lebih tinggi dulu. TP tidak dibawa, final mulai dari 0. Finalis yang mundur bisa diganti tim lain dari lokasi yang sama.
+
+Database: kolom baru dibuat otomatis (`events.team_size`, `event_sessions.label`, `event_sessions.final`, `bookings.team`). Turnamen biasa tidak berubah.
+
+**Berkas yang berubah:** `events.html`, `admin-events.html`, `tournament.html`, `functions/_events.js`, `functions/_eventsadmin.js`, `functions/_tour.js`, `functions/_tourlib.js`, `functions/_rules.js`, `functions/api/book.js`, `functions/api/events/[id].js`, `functions/api/admin/tables-open.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini. Upload folder `functions` utuh supaya semua file di dalamnya ikut.

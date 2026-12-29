@@ -40,6 +40,11 @@ export const EVENTS_SQL = [
 // Columns added after v72 (an error only means the column is already there).
 const EVENTS_ALTERS = [
   'ALTER TABLE events ADD COLUMN hosts TEXT',
+  // team events (v126): players book as a team of team_size; a session can carry its own name (a location); a booking its team's name
+  'ALTER TABLE events ADD COLUMN team_size INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE event_sessions ADD COLUMN label TEXT',
+  'ALTER TABLE event_sessions ADD COLUMN final INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE bookings ADD COLUMN team TEXT',
   'ALTER TABLE bookings ADD COLUMN source TEXT',
   'ALTER TABLE bookings ADD COLUMN note TEXT',
   'ALTER TABLE bookings ADD COLUMN added_by TEXT',
@@ -50,6 +55,10 @@ export async function ensureEventTables(env) {
   if (ready) return;
   await env.DB.batch(EVENTS_SQL.map(function (s) { return env.DB.prepare(s); }));
   for (const q of EVENTS_ALTERS) { try { await env.DB.prepare(q).run(); } catch (e) { /* already there */ } }
+  // the scoreboards of one session are looked up by their session (days/:id, the admin): an index saves reading every scoreboard
+  try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_tables_day ON tables(day_id, created_at)').run(); } catch (e) { }
+  // giving back unpaid seats looks only at the bookings still held
+  try { await env.DB.prepare('CREATE INDEX IF NOT EXISTS idx_bookings_status ON bookings(status, hold_until)').run(); } catch (e) { }
   ready = true;
 }
 
@@ -83,11 +92,11 @@ export function eventRow(r) {
   return {
     id: r.id, slug: slugOf(r.title), type: r.type, title: r.title, place: r.place || '', about: r.about || '', contactWa: r.contact_wa || '',
     banks: parseJson(r.banks, []), venuePay: !!r.venue_pay, fours: !!r.fours, showGoing: !!r.show_going, closeHours: Number(r.close_hours) || 0,
-    status: r.status, hosts: parseJson(r.hosts, []), createdAt: r.created_at, updatedAt: r.updated_at
+    status: r.status, hosts: parseJson(r.hosts, []), teamSize: Number(r.team_size) || 0, createdAt: r.created_at, updatedAt: r.updated_at
   };
 }
 export function sessionRow(r, taken) {
-  return { id: r.id, position: r.position, start: r.start, hours: Number(r.hours), seats: r.seats, price: r.price, levels: parseJson(r.levels, []), mode: r.mode || 'default', dayId: r.day_id || null, taken: taken || 0 };
+  return { id: r.id, position: r.position, start: r.start, hours: Number(r.hours), seats: r.seats, price: r.price, levels: parseJson(r.levels, []), mode: r.mode || 'default', label: r.label || '', final: !!r.final, dayId: r.day_id || null, taken: taken || 0 };
 }
 // Seats taken per session, for the given sessions.
 export async function takenBySession(env, sessionIds) {
@@ -112,7 +121,8 @@ export async function loadEvents(env, where, values) {
 }
 export function firstStart(e) { return e.sessions.length ? e.sessions[0].start : '9999'; }
 export function lastEnd(e) { let m = 0; e.sessions.forEach(function (s) { m = Math.max(m, wibMs(s.start) + s.hours * 3600e3); }); return m; }
-export function bookingOpen(e, s, now) { return wibMs(s.start) - e.closeHours * 3600e3 > now; }
+// a final of a team battle is never booked: its teams come from the other locations' results
+export function bookingOpen(e, s, now) { return !s.final && wibMs(s.start) - e.closeHours * 3600e3 > now; }
 
 // The public face of an event: no contact numbers of players, ever. Who is coming: nicknames of registered players
 // (not those who hid their page), guests only counted.
@@ -135,7 +145,10 @@ export async function goingOf(env, eventId) {
 
 // ---- booking input ----
 // Returns { players, error }. Each player: name, wa (international digits), ig, level, sessions (ids).
-export function cleanPlayers(list, sessionsById) {
+// teamSize > 0: a team booking: exactly that many players, all in one session; only the first (the team's contact) must give
+// a WhatsApp number; no level is asked (guests are welcome)
+export function cleanPlayers(list, sessionsById, teamSize) {
+  if (teamSize) return cleanTeam(list, sessionsById, teamSize);
   if (!Array.isArray(list) || !list.length) return { error: 'Add at least one player.' };
   if (list.length > MAX_PLAYERS) return { error: 'Up to ' + MAX_PLAYERS + ' people per booking.' };
   const out = [], waSeen = {};
@@ -161,6 +174,40 @@ export function cleanPlayers(list, sessionsById) {
     out.push({ name: name, wa: wa, ig: ig || '', level: level, sessions: ids });
   }
   return { players: out };
+}
+function cleanTeam(list, sessionsById, size) {
+  if (!Array.isArray(list) || list.length !== size) return { error: 'A team has ' + size + ' players.' };
+  const sid = String((list[0] && list[0].sessions && list[0].sessions[0]) || '');
+  if (!sessionsById[sid]) return { error: 'Pick a location (session) for the team.' };
+  const out = [], waSeen = {}, nameSeen = {};
+  for (let i = 0; i < list.length; i++) {
+    const p = list[i] || {}, who = i === 0 ? 'Contact' : 'Player ' + (i + 1);
+    const name = cleanText(p.name, 40);
+    if (!name) return { error: who + ': name is required.' };
+    const nk = name.toLowerCase().replace(/\s+/g, ' ');
+    if (nameSeen[nk]) return { error: who + ': this name is already in the team. Give each player their own name.' };
+    nameSeen[nk] = 1;
+    let wa = '';
+    if (i === 0 || String(p.wa || '').trim()) {
+      wa = normWhatsapp(p.wa);
+      if (!wa) return { error: who + ': WhatsApp number is not valid.' };
+      if (waSeen[wa]) return { error: who + ': this WhatsApp number is already in the team.' };
+      waSeen[wa] = 1;
+    }
+    const ig = normInstagram(p.ig);
+    if (ig === null) return { error: who + ': Instagram username is not valid.' };
+    out.push({ name: name, wa: wa, ig: ig || '', level: '', sessions: [sid] });
+  }
+  return { players: out };
+}
+// the teams of an event per session (active bookings only), for the public page
+export async function teamsOf(env, eventId) {
+  const out = {};
+  try {
+    const r = await env.DB.prepare("SELECT DISTINCT b.id AS bid, b.team AS team, s.session_id AS sid, b.created_at AS at FROM bookings b JOIN booking_seats s ON s.booking_id = b.id WHERE b.event_id = ? AND b.status IN " + ACTIVE_SQL + " AND b.team IS NOT NULL ORDER BY b.created_at").bind(eventId).all();
+    r.results.forEach(function (x) { (out[x.sid] = out[x.sid] || []).push(x.team); });
+  } catch (e) { }
+  return out;
 }
 // Registered players by WhatsApp number: { wa: registry id }. Empty when there is no registry.
 export async function registryByWa(env, was) {
@@ -225,9 +272,9 @@ function viewFrom(b, ev, playerRows, seatRows, nick, admin) {
     note: noteOf(b.ref, players[0] ? players[0].name : (playerRows[0] ? playerRows[0].name : '')),
     holdUntil: b.hold_until, markedAt: b.marked_at, confirmedAt: b.confirmed_at, cancelledAt: b.cancelled_at,
     reason: b.reason || '', refund: b.refund || 0, removed: parseJson(b.removed, []), createdAt: b.created_at, players: players,
-    source: b.source || 'online',
+    source: b.source || 'online', team: b.team || '',
     canCancel: ACTIVE.indexOf(b.status) >= 0 && firstMs - Date.now() > CANCEL_HOURS * 3600e3,
-    event: ev ? { id: ev.id, slug: ev.slug, title: ev.title, place: ev.place, type: ev.type, contactWa: ev.contactWa, banks: ev.banks, sessions: ev.sessions.map(function (s) { return { id: s.id, start: s.start, hours: s.hours, price: s.price, mode: s.mode }; }) } : null
+    event: ev ? { id: ev.id, slug: ev.slug, title: ev.title, place: ev.place, type: ev.type, contactWa: ev.contactWa, banks: ev.banks, teamSize: ev.teamSize || 0, sessions: ev.sessions.map(function (s) { return { id: s.id, start: s.start, hours: s.hours, price: s.price, mode: s.mode, label: s.label || '' }; }) } : null
   };
   if (admin) {
     view.id = b.id; view.token = b.token; view.memo = b.note || ''; view.addedBy = b.added_by || '';
@@ -240,9 +287,11 @@ function viewFrom(b, ev, playerRows, seatRows, nick, admin) {
 // What anyone may see of an event and its sessions.
 export function publicEvent(e, now) {
   return {
-    id: e.id, slug: e.slug, type: e.type, title: e.title, place: e.place, about: e.about, venuePay: e.venuePay, fours: e.fours, closeHours: e.closeHours, contactWa: e.contactWa,
+    id: e.id, slug: e.slug, type: e.type, title: e.title, place: e.place, about: e.about, venuePay: e.venuePay, fours: e.fours, closeHours: e.closeHours, contactWa: e.contactWa, teamSize: e.teamSize || 0,
     sessions: e.sessions.map(function (s) {
-      return { id: s.id, start: s.start, hours: s.hours, seats: s.seats, left: Math.max(0, s.seats - s.taken), price: s.price, levels: s.levels, mode: s.mode, open: bookingOpen(e, s, now) };
+      const o = { id: s.id, start: s.start, hours: s.hours, seats: s.seats, left: Math.max(0, s.seats - s.taken), price: s.price, levels: s.levels, mode: s.mode, label: s.label || '', final: !!s.final, open: bookingOpen(e, s, now) };
+      if (e.teamSize) { o.teams = Math.floor(s.seats / e.teamSize); o.teamsLeft = Math.floor(o.left / e.teamSize); }   // a team event counts in teams
+      return o;
     })
   };
 }
