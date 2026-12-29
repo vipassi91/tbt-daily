@@ -197,6 +197,39 @@ export async function bookingAction(env, actor, bookingId, body) {
     if (paidNow) stmts.push(env.DB.prepare('UPDATE bookings SET paid_amount = ?, refund = refund + ?, amount = ?, note = ? WHERE id = ?').bind(paidNow, diff < 0 && body.refund ? Math.min(-diff, Math.max(0, paidNow - (v.total + diff))) : 0, v.total + diff, memo.slice(0, 300), b.id));
     else stmts.push(env.DB.prepare('UPDATE bookings SET amount = ? WHERE id = ?').bind(v.total + diff, b.id));
     await env.DB.batch(stmts);
+  } else if (a === 'editPlayer') {
+    // the admin or a host corrects a player: name, WhatsApp, Instagram, level, and who they are (a TBT player, or a guest)
+    const p = v.players.filter(function (x) { return x.id === String(body.player || ''); })[0];
+    if (!p) return { error: 'This player was not found in the booking.', status: 404 };
+    const name = cleanText(body.name, 40);
+    if (!name) return { error: 'The name is required.', status: 400 };
+    if (b.team && v.players.some(function (x) { return x.id !== p.id && x.name.trim().toLowerCase() === name.toLowerCase(); })) return { error: 'Another player in this team already has this name.', status: 409 };
+    let rid = body.registryId ? String(body.registryId) : '', reg = null;
+    if (rid) { reg = await env.DB.prepare('SELECT id, whatsapp, instagram FROM registry WHERE id = ?').bind(rid).first(); if (!reg) return { error: 'This TBT player was not found.', status: 404 }; }
+    let wa = '';
+    if (body.wa && String(body.wa).trim()) {
+      wa = normWhatsapp(body.wa);
+      // the number already in the booking, left as it was, stays (even an old one the check would not take now)
+      const dig = String(body.wa).replace(/\D/g, ''), old = String(p.wa || '').replace(/\D/g, '');
+      if (!wa && old && (dig === old || dig === old.replace(/^62/, '0'))) wa = p.wa;
+      if (!wa) return { error: 'This WhatsApp number is not valid.', status: 400 };
+    }
+    else if (reg) wa = reg.whatsapp || '';
+    if (wa && v.players.some(function (x) { return x.id !== p.id && x.wa && normWhatsapp(x.wa) === wa; })) return { error: 'This WhatsApp number is already in the booking.', status: 409 };
+    if (b.team && p.position === 0 && !wa) return { error: 'The team\u2019s contact needs a WhatsApp number.', status: 400 };
+    let ig = body.ig ? normInstagram(body.ig) : (reg ? reg.instagram || '' : '');
+    if (ig === null) return { error: 'This Instagram username is not valid.', status: 400 };
+    const level = LEVELS.indexOf(body.level) >= 0 ? body.level : '';
+    // no TBT player picked: a registered WhatsApp number still links them (as for an online booking), otherwise a guest
+    if (!rid && wa && !body.guest) { const byWa = await registryByWa(env, [wa]); rid = byWa[wa] || ''; }
+    await env.DB.prepare('UPDATE booking_players SET name = ?, wa = ?, ig = ?, level = ?, registry_id = ? WHERE id = ? AND booking_id = ?').bind(name, wa, ig || null, level, rid || null, p.id, b.id).run();
+  } else if (a === 'editTeam') {
+    if (!b.team) return { error: 'This is not a team booking.', status: 400 };
+    const team = String(body.team || '').trim().replace(/\s+/g, ' ').slice(0, 30);
+    if (team.length < 2) return { error: 'Give the team a name.', status: 400 };
+    const same = await env.DB.prepare("SELECT 1 AS x FROM bookings WHERE event_id = ? AND id != ? AND team IS NOT NULL AND LOWER(team) = ? AND status IN ('held','review','rejected','confirmed','venue') LIMIT 1").bind(b.event_id, b.id, team.toLowerCase()).first();
+    if (same) return { error: 'Another team already uses the name ' + team + '.', status: 409 };
+    await env.DB.prepare('UPDATE bookings SET team = ? WHERE id = ?').bind(team, b.id).run();
   } else if (a === 'refunded') {
     await env.DB.prepare('UPDATE bookings SET refund = 0 WHERE id = ?').bind(b.id).run();
   } else {

@@ -2375,3 +2375,17 @@ Format turnamen beregu: 4 tim berisi 4 pemain di 4 meja, 1 game penuh (4 wind ro
 Database: kolom baru dibuat otomatis (`events.team_size`, `event_sessions.label`, `event_sessions.final`, `bookings.team`). Turnamen biasa tidak berubah.
 
 **Berkas yang berubah:** `events.html`, `admin-events.html`, `tournament.html`, `functions/_events.js`, `functions/_eventsadmin.js`, `functions/_tour.js`, `functions/_tourlib.js`, `functions/_rules.js`, `functions/api/book.js`, `functions/api/events/[id].js`, `functions/api/admin/tables-open.js`, `functions/api/admin/tournament/[id].js`, `functions/api/host/tournament/[id].js`, dan catatan ini. Upload folder `functions` utuh supaya semua file di dalamnya ikut.
+
+## Update terbaru (v127): slot final dan edit pemain
+
+**Slot final tidak dihitung lagi.** Sesi final Team battle ("Final: no booking") sekarang dikirim tanpa slot, jadi tidak muncul sebagai sisa slot di mana pun.
+- Halaman event dan form daftar tim: hanya lokasi yang bisa dibooking yang punya sisa slot; final tetap tampil sebagai info.
+- Daftar event: event tim menampilkan "sisa N tim" dan harga per tim (bukan sisa kursi), tanpa menghitung final.
+- Beranda: kartu "Berikutnya" dan daftar "Event mendatang" menghitung per tim untuk event tim; sesi final tidak tampil sebagai sesi yang bisa dibooking.
+
+**Edit pemain yang sudah terdaftar (admin dan host event, semua jenis event).**
+- Tombol "Edit" di setiap pemain booking: tautkan ke pemain TBT (cari nickname), "Make guest" untuk melepas tautan, ubah nama, WhatsApp, Instagram dan level. Nomor WhatsApp yang terdaftar otomatis menautkan guest ke member-nya (kecuali dipilih Make guest).
+- Booking tim: tombol "Edit team name" (nama tidak boleh dipakai tim lain di event yang sama). Kontak tim wajib punya WhatsApp; nama pemain dalam satu tim tidak boleh sama.
+- Untuk Team battle, perubahan masuk ke tournament helper lewat "Update from the bookings" di Setup (sebelum undian).
+
+**Berkas yang berubah:** `index.html`, `events.html`, `admin-events.html`, `assets/js/i18n-id.js`, `functions/_events.js`, `functions/_eventsadmin.js`, dan catatan ini.

@@ -432,6 +432,36 @@ function mvDraw(){
     +(tabled.length?'<p class="meta" style="margin:10px 0 0;color:var(--red)">They are already at an Event day table in '+tabled.map(function(id){return esc(sesLabel(sById(id)));}).join(', ')+'. Fix that table on the scoreboard by hand.</p>':'')
     +'<div class="acts"><button type="button" class="btn primary" data-a="mvok"'+(!changed||(full.length&&!m.over)||A.busy?' disabled':'')+'>Move '+esc(m.name.split(' ')[0])+'</button><button type="button" class="btn" data-a="close">Cancel</button></div>');
 }
+// ---- edit one player: name, WhatsApp, Instagram, level, and who they are (a TBT player or a guest) ----
+function edSheet(bk,p){
+  A.ed={id:bk.id,p:p.id,name:p.name,wa:p.wa?showWa(p.wa):'',ig:p.ig||'',level:p.level||'',registryId:p.registryId||'',nick:p.nickname||'',q:'',contact:!!bk.team&&p.position===0,team:!!bk.team};
+  edDraw();
+}
+function edHits(){var e=A.ed,q=(e.q||'').toLowerCase(),bk=findB(e.id),used=bk?bk.players.filter(function(x){return x.id!==e.p;}).map(function(x){return x.registryId;}):[];
+  var hits=q?(A.ev.registry||[]).filter(function(r){return used.indexOf(r.id)<0&&(r.nickname+' '+r.fullName).toLowerCase().indexOf(q)>=0;}).slice(0,6):[];
+  return hits.length?'<div class="hits">'+hits.map(function(r){return '<button type="button" class="hit" data-a="edpick" data-v="'+esc(r.id)+'"><b>'+esc(r.nickname)+'</b>'+(r.fullName&&r.fullName!==r.nickname?'<span class="meta">'+esc(r.fullName)+'</span>':'')+'</button>';}).join('')+'</div>':(q?'<p class="meta">Not in the player list: they stay a guest.</p>':'');}
+function edDraw(){
+  var e=A.ed;
+  sheet('<h3>Edit '+esc(e.name)+'</h3><p class="meta" style="margin:4px 0 10px">'+(e.team?'Changes show in the tournament helper after "Update from the bookings" (before the draw).':'The booking page and the WhatsApp messages use the new details.')+'</p>'
+    +(e.registryId?'<div class="regpick"><span class="tag ok">TBT: '+esc(e.nick)+'</span><span class="meta">Their games count on the leaderboard under this nickname</span><button type="button" class="lnk" data-a="edunpick">Make guest</button></div>'
+      :'<div class="field"><label for="edq">Link to a TBT player</label><input id="edq" placeholder="Nickname or name" value="'+esc(e.q)+'" autocomplete="off"><div id="edhits">'+edHits()+'</div></div><p class="meta" style="margin:-4px 0 10px"><span class="tag grey">Guest</span> now.'+(e.guest?' They stay a guest even with a registered WhatsApp number.':' A registered WhatsApp number also links them.')+'</p>')
+    +'<div class="field"><label for="edn">Name *</label><input id="edn" data-ed="name" value="'+esc(e.name)+'" maxlength="40"></div>'
+    +'<div class="frow"><div class="field"><label for="edw">WhatsApp'+(e.contact?' *':'')+'</label><input id="edw" type="tel" inputmode="tel" data-ed="wa" value="'+esc(e.wa)+'" placeholder="'+(e.registryId?'Their registered number':'0812...')+'"></div>'
+    +'<div class="field"><label for="edi">Instagram</label><input id="edi" data-ed="ig" value="'+esc(e.ig)+'" placeholder="username" autocapitalize="none"></div></div>'
+    +'<div class="meta" style="margin-bottom:6px">Level (optional)</div><div class="chips">'+LEVELS.map(function(l){return '<button type="button" class="chip" data-a="edlvl" data-v="'+l[0]+'" aria-pressed="'+(e.level===l[0])+'">'+l[1]+'</button>';}).join('')+'</div>'
+    +'<div class="err" id="ederr">'+esc(e.err||'')+'</div>'
+    +'<div class="acts"><button type="button" class="btn primary" data-a="edok"'+(A.busy?' disabled':'')+'>Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');
+  var q=document.getElementById('edq');if(q&&e.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length);}e.focusQ=false;
+}
+function edSave(){var e=A.ed;if(!e.name.trim()){e.err='The name is required.';edDraw();return;}
+  closeSheet();act(e.id,{action:'editPlayer',player:e.p,name:e.name,wa:e.wa,ig:e.ig,level:e.level,registryId:e.registryId,guest:!!e.guest&&!e.registryId},function(){toast('Saved');});}
+document.addEventListener('input',function(ev){var t=ev.target;if(!A.ed)return;
+  if(t.id==='edq'){A.ed.q=t.value;var h=document.getElementById('edhits');if(h)h.innerHTML=edHits();return;}
+  if(t.dataset&&t.dataset.ed)A.ed[t.dataset.ed]=t.value;
+  if(t.id==='edteam'&&A.et)A.et.team=t.value;});
+document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='edteam'&&A.et)A.et.team=t.value;});
+function etSheet(bk){A.et={id:bk.id,team:bk.team};
+  sheet('<h3>Edit team name</h3><div class="field" style="margin-top:10px"><label for="edteam">Team name *</label><input id="edteam" value="'+esc(bk.team)+'" maxlength="30"></div><p class="meta">The name must not be used by another team of this event.</p><div class="acts"><button type="button" class="btn primary" data-a="etok">Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');}
 function mvSave(){
   var m=A.mv,rf=document.getElementById('mvref'),cost=function(ids){return ids.reduce(function(t,id){var s=sById(id);return t+(s?s.price:0);},0);},diff=cost(m.sel)-cost(m.from);
   m.to=m.sel.map(function(id){var s=sById(id);return shortDate(s.start)+' jam '+s.start.slice(11,16).replace(':','.')+' ('+modeName(s.mode)+')';}).join(' dan ');
@@ -445,7 +475,7 @@ function bkRow(b){
   var head='<button type="button" class="bk-h" data-a="tgl" data-id="'+b.id+'" aria-expanded="'+open+'"><span class="who"><b>'+(b.team?'Team '+esc(b.team)+' <span class="meta" style="font-weight:500">· '+esc(b.contact?b.contact.name:'')+'</span>':esc(b.contact?b.contact.name:'')+(b.players.length>1?' +'+(b.players.length-1):''))+'</b><span class="meta">'+seats+' seat'+(seats===1?'':'s')+' · '+(b.pay==='venue'?'pays at venue':(b.pay==='free'?'free':(b.pay==='manual'?'paid '+rp(b.paidAmount||0):rp(b.toTransfer))))+' · TBT-'+esc(b.ref)+'</span>'+(b.source&&b.source!=='online'?'<span class="src">Added by '+esc(b.addedBy==='admin'||!b.addedBy?'admin':b.addedBy)+' · '+({wa:'WhatsApp',ig:'Instagram DM',walk:'Walk-in',other:'by hand'})[b.source]+'</span>':'')+'</span><span class="bk-tags"><span class="tag '+st[1]+'">'+st[0]+'</span>'+(b.refund?'<span class="tag gold">Refund to send</span>':'')+'</span></button>';
   if(!open)return '<div class="bk">'+head+'</div>';
   var body='<div class="bk-b">'+b.players.map(function(p){
-    return '<div class="pl">'+(active?'<span class="pla">'+(A.ev.sessions.length>1?'<button type="button" class="x mv" data-a="mvp" data-id="'+b.id+'" data-p="'+p.id+'">Move</button>':'')+(b.players.length>1?'<button type="button" class="x" data-a="rmp" data-id="'+b.id+'" data-p="'+p.id+'">Remove</button>':'')+'</span>':'')+'<div class="n"><b>'+esc(p.name)+'</b> '+(p.registered?'<span class="tag ok">TBT: '+esc(p.nickname)+'</span>':'<span class="tag grey">Guest</span>')
+    return '<div class="pl">'+(active?'<span class="pla"><button type="button" class="x mv" data-a="edp" data-id="'+b.id+'" data-p="'+p.id+'">Edit</button>'+(A.ev.sessions.length>1?'<button type="button" class="x mv" data-a="mvp" data-id="'+b.id+'" data-p="'+p.id+'">Move</button>':'')+(b.players.length>1?'<button type="button" class="x" data-a="rmp" data-id="'+b.id+'" data-p="'+p.id+'">Remove</button>':'')+'</span>':'')+'<div class="n"><b>'+esc(p.name)+'</b> '+(p.registered?'<span class="tag ok">TBT: '+esc(p.nickname)+'</span>':'<span class="tag grey">Guest</span>')
       +'<small>'+(p.wa?'<a href="https://wa.me/'+waNum(p.wa)+'" target="_blank" rel="noopener">'+esc(showWa(p.wa))+'</a>':'No WhatsApp')+(p.ig?' · <a href="https://instagram.com/'+encodeURIComponent(p.ig)+'" target="_blank" rel="noopener">@'+esc(p.ig)+'</a>':'')+' · '+(p.level?lvl(p.level):'Level not given')+'</small><small>'+p.sessions.map(function(id){var s=sById(id);return s?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' '+modeName(s.mode):'';}).join(', ')+'</small></div></div>';
   }).join('')
     +'<div class="kv"><span>Booked</span><span>'+when(b.createdAt)+'</span></div>'
@@ -466,6 +496,7 @@ function bkRow(b){
   else if(b.status==='cancelled')a='<button type="button" class="btn" data-a="wa" data-k="cancel" data-id="'+b.id+'">Send message</button>';
   if(b.refund)a='<button type="button" class="btn primary" data-a="act" data-v="refunded" data-id="'+b.id+'">Refund sent</button>'+a;
   a+='<button type="button" class="btn" data-a="copy" data-v="'+esc(link(b))+'">Copy booking link</button>';
+  if(active&&b.team)a+='<button type="button" class="btn" data-a="edt" data-id="'+b.id+'">Edit team name</button>';
   if(active)a+='<button type="button" class="btn danger" data-a="rmb" data-id="'+b.id+'">Remove booking</button>';
   return '<div class="bk">'+head+body+'<div class="acts">'+a+'</div></div></div>';
 }
@@ -728,6 +759,13 @@ document.addEventListener('click',function(ev){
     sheet('<h3>Remove '+esc(p.name)+'?</h3><p class="meta" style="margin:4px 0 10px">'+p.sessions.length+' seat'+(p.sessions.length===1?' goes':'s go')+' back to the event. The rest of the booking stays. New total: <b>'+rp(bk3.total-cost)+'</b>.'+(bk3.status==='held'||bk3.status==='rejected'?' They will see the new amount to transfer.':'')+'</p>'
       +(paid2?'<label class="ck"><input type="checkbox" id="rmref" checked><span>Already paid for. Note a refund of '+rp(cost)+'.</span></label>':'')
       +'<div class="acts"><button type="button" class="btn danger" data-a="rmpok" data-id="'+bk3.id+'" data-p="'+p.id+'">Remove '+esc(p.name.split(' ')[0])+'</button><button type="button" class="btn" data-a="close">Keep</button></div>');}
+  else if(a==='edp'){var bk5=findB(b.dataset.id);edSheet(bk5,bk5.players.filter(function(x){return x.id===b.dataset.p;})[0]);}
+  else if(a==='edpick'){var rr=regById(b.dataset.v);if(rr&&A.ed){A.ed.registryId=rr.id;A.ed.nick=rr.nickname;A.ed.guest=false;if(!A.ed.name||A.ed.name===A.ed.q)A.ed.name=rr.fullName||rr.nickname;A.ed.q='';edDraw();}}
+  else if(a==='edunpick'){if(A.ed){A.ed.registryId='';A.ed.nick='';A.ed.guest=true;A.ed.focusQ=true;edDraw();}}
+  else if(a==='edlvl'){if(A.ed){A.ed.level=A.ed.level===b.dataset.v?'':b.dataset.v;edDraw();}}
+  else if(a==='edok'){edSave();}
+  else if(a==='edt'){etSheet(findB(b.dataset.id));}
+  else if(a==='etok'){var et=A.et;closeSheet();act(et.id,{action:'editTeam',team:et.team},function(){toast('Saved');});}
   else if(a==='mvp'){var bk4=findB(b.dataset.id);mvSheet(bk4,bk4.players.filter(function(x){return x.id===b.dataset.p;})[0]);}
   else if(a==='mvok')mvSave();
   else if(a==='rmpok'){var rf2=document.getElementById('rmref');closeSheet();act(b.dataset.id,{action:'removePlayer',player:b.dataset.p,refund:!!(rf2&&rf2.checked)},function(x){waSheet(x,'rmp');});}

@@ -27,7 +27,7 @@
     // months, days and common words
     'All time': 'Sepanjang waktu', 'Today': 'Hari ini', 'Yesterday': 'Kemarin', 'This week': 'Minggu ini', 'Last week': 'Minggu lalu', 'Loading…': 'Memuat…',
     'East': 'East', 'South': 'South', 'West': 'West', 'North': 'North', 'All modes': 'Semua mode', 'Others': 'Lainnya', 'Share': 'Bagikan', 'Link copied': 'Link disalin', 'Cancel': 'Batal',
-    'Free': 'Gratis', 'Full': 'Penuh', 'Class': 'Kelas', 'Classes': 'Kelas', 'Open Play': 'Main bareng', 'Tournaments': 'Turnamen', 'Event': 'Event', 'All': 'Semua',
+    'Free': 'Gratis', 'Full': 'Penuh', 'per team': 'per tim', 'Class': 'Kelas', 'Classes': 'Kelas', 'Open Play': 'Main bareng', 'Tournaments': 'Turnamen', 'Event': 'Event', 'All': 'Semua',
     'First timer': 'Pertama kali', 'Beginner': 'Pemula', 'Intermediate': 'Menengah', 'Advanced': 'Mahir', 'All levels': 'Semua level',
     // home
     'Komunitas Mahjong Surabaya': 'Komunitas Mahjong Surabaya',
@@ -181,7 +181,7 @@
     [/^(You|Player \d+): pick the birth year\.$/, '$1: pilih tahun lahir.'],
     [/^(\d+) wind rounds? · (\d+) first places?$/, '$1 wind round · $2× juara 1'],
     [/^(\d+) wind rounds?$/, '$1 wind round'], [/^(\d+) first places?$/, '$1× juara 1'],
-    [/^(\d+) seats? left$/, 'sisa $1 kursi'], [/^(\d+) left$/, 'sisa $1'], [/^· (\d+) seats? left$/, '· sisa $1 kursi'],
+    [/^(\d+) seats? left$/, 'sisa $1 kursi'], [/^(\d+) teams? left$/, 'sisa $1 tim'], [/^· (\d+) teams? left$/, '· sisa $1 tim'], [/^(\d+) left$/, 'sisa $1'], [/^· (\d+) seats? left$/, '· sisa $1 kursi'],
     [/^(\d+) of (\d+) seats taken$/, '$1 dari $2 kursi terisi'],
     [/^Day (\d+) of (\d+)$/, 'Hari ke-$1 dari $2'], [/^Updated (\d\d:\d\d)$/, 'Diperbarui $1'],
     [/^(\d\d:\d\d) to (\d\d:\d\d)$/, '$1 sampai $2'], [/^from Rp (.+)$/, 'mulai Rp $1'],

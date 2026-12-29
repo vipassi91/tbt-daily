@@ -260,7 +260,7 @@ function viewFrom(b, ev, playerRows, seatRows, nick, admin) {
   const players = playerRows.filter(function (p) { return bySeat[p.id]; }).map(function (p) {
     const ids = bySeat[p.id].slice().sort(function (x, y) { return ((sById[x] || {}).start || '').localeCompare((sById[y] || {}).start || ''); });
     const o = { id: p.id, name: p.name, level: p.level, sessions: ids };
-    if (admin) { o.wa = p.wa; o.ig = p.ig || ''; o.registered = !!p.registry_id; o.nickname = nick[p.registry_id] || ''; }
+    if (admin) { o.wa = p.wa; o.ig = p.ig || ''; o.registered = !!p.registry_id; o.registryId = p.registry_id || ''; o.nickname = nick[p.registry_id] || ''; o.position = p.position; }
     return o;
   });
   const total = players.reduce(function (t, p) { return t + p.sessions.reduce(function (u, id) { return u + ((sById[id] || {}).price || 0); }, 0); }, 0);
@@ -291,6 +291,7 @@ export function publicEvent(e, now) {
     sessions: e.sessions.map(function (s) {
       const o = { id: s.id, start: s.start, hours: s.hours, seats: s.seats, left: Math.max(0, s.seats - s.taken), price: s.price, levels: s.levels, mode: s.mode, label: s.label || '', final: !!s.final, open: bookingOpen(e, s, now) };
       if (e.teamSize) { o.teams = Math.floor(s.seats / e.teamSize); o.teamsLeft = Math.floor(o.left / e.teamSize); }   // a team event counts in teams
+      if (s.final) { o.left = 0; o.teams = 0; o.teamsLeft = 0; }   // a final is no slot: its teams come from the other locations
       return o;
     })
   };

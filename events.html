@@ -621,11 +621,11 @@ function evCard(e){
   var s0=e.sessions[0],p=dParts(s0.start),left=seatsLeft(e),cap=e.sessions.reduce(function(a,s){return a+(s.final?0:s.seats);},0);
   var lo=Math.min.apply(null,e.sessions.filter(function(s){return !s.final;}).map(function(s){return s.price;}).concat(e.sessions.every(function(s){return s.final;})?[0]:[]));
   var times=e.sessions.length>1?e.sessions.length+' sessions · '+e.sessions.map(function(s){return s.start.slice(11,16);}).join(', '):win(s0);
-  var past=V.scope==='past';
+  var past=V.scope==='past',tl=e.sessions.reduce(function(a,s){return a+(s.final?0:(s.teamsLeft||0));},0);
   return '<a class="e-ev" data-t="'+(TYPES[e.type]?e.type:'other')+'" href="'+evHref(e)+'"><div class="e-row"><div class="e-dbox"><span>'+MON3[p.m]+'</span><b>'+p.d+'</b></div><div style="min-width:0"><span class="e-tag'+(e.type==='tour'?' gold':'')+'" data-t="'+(TYPES[e.type]?e.type:'other')+'">'+TYPES[e.type]+'</span><h3>'+esc(e.title)+'</h3></div></div>'
     +'<div class="e-small e-muted">'+dayName(s0.start)+' · '+times+(e.place?'<br>'+esc(e.place):'')+'</div>'
     +(past?'':'<div class="e-meter'+(left===0?' full':'')+'"><i style="width:'+Math.round((cap-left)/cap*100)+'%"></i></div>'
-    +'<div class="e-row e-between e-small"><span style="'+(left===0?'color:var(--red);font-weight:700':'color:var(--muted)')+'">'+(left===0?'Full':left+' seat'+(left===1?'':'s')+' left')+'</span><span class="e-price">'+(e.sessions.length>1&&lo>0?'from ':'')+rp(lo)+'</span></div>')+'</a>';
+    +'<div class="e-row e-between e-small"><span style="'+(left===0?'color:var(--red);font-weight:700':'color:var(--muted)')+'">'+(left===0?'Full':e.teamSize?tl+' team'+(tl===1?'':'s')+' left':left+' seat'+(left===1?'':'s')+' left')+'</span><span class="e-price">'+(e.sessions.filter(function(s){return !s.final;}).length>1&&lo>0?'from ':'')+rp(lo*(e.teamSize||1))+(e.teamSize?' <span class="e-small e-muted">per team</span>':'')+'</span></div>')+'</a>';
 }
 function vList(){
   var f=[['all','All'],['cls','Classes'],['open','Open Play'],['tour','Tournaments']];

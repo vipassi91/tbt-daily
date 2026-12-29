@@ -639,7 +639,7 @@ var EVT={cls:'Class',open:'Open Play',tour:'Tournament',other:'Event'};
 function upcomingSessions(){
   if(!HS.events)return [];
   var out=[],now=Date.now();
-  HS.events.forEach(function(e){e.sessions.forEach(function(s){if(Date.parse(s.start+':00+07:00')+s.hours*3600e3>now)out.push({e:e,s:s});});});
+  HS.events.forEach(function(e){e.sessions.forEach(function(s){if(s.final)return;if(Date.parse(s.start+':00+07:00')+s.hours*3600e3>now)out.push({e:e,s:s});});});
   return out.sort(function(a,b){return a.s.start.localeCompare(b.s.start);});
 }
 function sDay(st){var d=new Date(+st.slice(0,4),+st.slice(5,7)-1,+st.slice(8,10));return DAYS3[d.getDay()];}
@@ -668,10 +668,10 @@ function factsHtml(){
 function featureHtml(){
   var peeks=rotImg('p1','h-peek h-peek1')+rotImg('p2','h-peek h-peek2'),up=upcomingSessions()[0];
   if(up){
-    var e=up.e,x=up.s,dots='';for(var i=0;i<Math.min(x.seats,32);i++)dots+='<i'+(i<x.seats-x.left?' class="on"':'')+'></i>';
+    var e=up.e,x=up.s,dots='',T=e.teamSize||0,cap=T?x.teams:x.seats,lf=T?x.teamsLeft:x.left;for(var i=0;i<Math.min(cap,32);i++)dots+='<i'+(i<cap-lf?' class="on"':'')+'></i>';
     return '<div class="h-feat">'+peeks+'<div class="h-card"><div class="h-card-k">Next up</div><div class="h-top"><div class="h-cal"><span>'+sDay(x.start)+'</span><b>'+(+x.start.slice(8,10))+'</b><span>'+MON3[+x.start.slice(5,7)-1]+'</span></div><div style="min-width:0"><h2>'+esc(e.title)+'</h2><div class="s">'+x.start.slice(11,16)+' to '+sEnd(x.start,x.hours)+' \u00b7 '+(EVT[e.type]||'Event')+'</div><div class="s">'+lvlsS(x.levels)+'</div></div></div>'
-      +(x.seats<=32?'<div class="h-dots" aria-label="'+(x.seats-x.left)+' of '+x.seats+' seats taken">'+dots+'</div>':'')
-      +'<div class="h-win" style="border-top:0;padding-top:0;margin-top:10px"><span><b>'+rpS(x.price)+'</b> <span class="s">\u00b7 '+(x.left?x.left+' seat'+(x.left===1?'':'s')+' left':'Full')+'</span></span><a class="h-btn" style="width:auto;margin:0" href="'+evHref(e)+'">'+(x.left&&x.open?'Book':'See event')+'</a></div></div></div>';
+      +(cap<=32?'<div class="h-dots" aria-label="'+(cap-lf)+' of '+cap+(T?' teams':' seats')+' taken">'+dots+'</div>':'')
+      +'<div class="h-win" style="border-top:0;padding-top:0;margin-top:10px"><span><b>'+rpS(x.price*(T||1))+'</b>'+(T?' <span class="s">per team</span>':'')+' <span class="s">\u00b7 '+(lf?lf+(T?' team':' seat')+(lf===1?'':'s')+' left':'Full')+'</span></span><a class="h-btn" style="width:auto;margin:0" href="'+evHref(e)+'">'+(lf&&x.open?'Book':'See event')+'</a></div></div></div>';
   }
   var s=HS.loaded?latestSessions()[0]:null;
   if(!s)return '<div class="h-feat">'+peeks+'<div class="h-card"><div class="h-card-k">At the table</div><h2 style="margin-top:8px">Got a table code?</h2><div class="s">Type it on the Table code page and keep score as you play.</div><a class="h-btn" href="/masuk.html">Open Table code</a></div></div>';
@@ -683,7 +683,7 @@ function featureHtml(){
 function comingHtml(){
   var list=upcomingSessions().slice(1,5);
   var rows=list.length?list.map(function(x){var e=x.e,s=x.s;
-    return '<a class="h-it" data-t="'+(EVT[e.type]?e.type:'other')+'" href="'+evHref(e)+'"><span class="h-d"><b>'+(+s.start.slice(8,10))+'</b><span>'+MON3[+s.start.slice(5,7)-1]+'</span></span><span class="h-m"><b>'+esc(e.title)+'</b><span>'+sDay(s.start)+' '+s.start.slice(11,16)+' \u00b7 '+lvlsS(s.levels)+'</span></span><span class="h-r"><span class="h-etag'+(e.type==='tour'?' gold':'')+'" data-t="'+(EVT[e.type]?e.type:'other')+'">'+(EVT[e.type]||'Event')+'</span><br>'+(s.left?s.left+' left':'<span style="color:var(--red);font-weight:700">Full</span>')+'</span></a>';}).join('')
+    return '<a class="h-it" data-t="'+(EVT[e.type]?e.type:'other')+'" href="'+evHref(e)+'"><span class="h-d"><b>'+(+s.start.slice(8,10))+'</b><span>'+MON3[+s.start.slice(5,7)-1]+'</span></span><span class="h-m"><b>'+esc(e.title)+'</b><span>'+sDay(s.start)+' '+s.start.slice(11,16)+' \u00b7 '+lvlsS(s.levels)+'</span></span><span class="h-r"><span class="h-etag'+(e.type==='tour'?' gold':'')+'" data-t="'+(EVT[e.type]?e.type:'other')+'">'+(EVT[e.type]||'Event')+'</span><br>'+((e.teamSize?s.teamsLeft:s.left)?(e.teamSize?s.teamsLeft+' team'+(s.teamsLeft===1?'':'s')+' left':s.left+' left'):'<span style="color:var(--red);font-weight:700">Full</span>')+'</span></a>';}).join('')
     :'<div class="h-empty">More events are on the way. Follow @tiles.by.tiles to hear first.</div>';
   return '<div class="h-sec"><h2>Coming up</h2><a href="/events">All events</a></div><div class="h-list">'+rows+'</div>'
     +'<div class="h-new">'+rotImg('n1')+'<div><b>Never played before?</b><span>Start with a First timer class. We bring the tiles, you bring a friend.</span></div><a class="h-btn" href="/events?type=cls">Find a class</a></div>';
