@@ -256,7 +256,7 @@ button.pf-av{cursor:pointer}
 .pf-c2{text-align:center}
 
 .pp-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin:0 0 16px}
-.yr-pick{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.yr-pick h3{margin:0}.yr-ys{display:flex;gap:6px;flex-wrap:wrap}.yr-y{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:500 13px var(--sans);cursor:pointer}.yr-y[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.yr-off{font-size:13px;color:var(--muted);margin:8px 0 0}
+.yr-pick{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.yr-pick h3{margin:0}.yr-ys{display:flex;gap:6px;flex-wrap:wrap}.yr-y{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:500 13px var(--sans);cursor:pointer}.yr-y[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.yr-off{font-size:13px;color:var(--muted);margin:8px 0 0}.yr-sc{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;font-weight:700;color:var(--muted)}.yr-sc select{font:inherit;font-weight:500;font-size:14px;color:var(--text);background:var(--field,#FBF9F4);border:1px solid var(--line);border-radius:16px;padding:6px 10px;min-height:36px}
 .pp-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .pp-strip>div{padding:12px 8px;text-align:center;border-left:1px solid var(--line);min-width:0}.pp-strip>div:first-child{border-left:0}
 .pp-strip b{display:block;font-family:var(--display);font-weight:900;font-size:22px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
@@ -732,9 +732,13 @@ var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec
 function yrYear(){var d=todayStr(),y=+d.slice(0,4),m=+d.slice(5,7);return m===12?String(y):m===1?String(y-1):'';}
 function yrNum(n){return Number(n).toLocaleString('en-US').replace(/,/g,'.');}
 function yrSigned(n){n=Math.round(n*100)/100;return (n>0?'+':'')+yrNum(n);}
-function yrDeck(Y){
-  var P=S.data.player,gs=games().filter(function(g){return (g.date||'').slice(0,4)===Y;});if(!gs.length)return null;
-  var tb=gs.filter(function(g){return famOf(g.mode||'casual')==='tbt';}),sum=function(a,k){return a.reduce(function(t,g){return t+(+g[k]||0);},0);};
+// what the recap counts: one family of modes (fam:tbt, fam:mcr...) or one mode (mode:default), since each keeps its own scale
+function yrIn(g,sc){var m=g.mode||'casual';return sc==='all'||sc==='fam:'+famOf(m)||sc==='mode:'+m;}
+function yrScName(sc){if(sc==='all')return 'All modes';var k=sc.slice(sc.indexOf(':')+1);return sc.slice(0,4)==='fam:'?(k==='tbt'?'TBT modes':FAM_NAME[k]||k):(MODE_LABEL[k]||k);}
+function yrScopes(Y){var o={},l=[];games().forEach(function(g){if((g.date||'').slice(0,4)!==Y)return;var m=g.mode||'casual',f='fam:'+famOf(m);if(!o[f]){o[f]={id:f,n:0,modes:{}};l.push(o[f]);}o[f].n++;o[f].modes[m]=(o[f].modes[m]||0)+1;});l.sort(function(a,b){return a.id==='fam:tbt'?-1:b.id==='fam:tbt'?1:b.n-a.n;});return l;}
+function yrDeck(Y,sc){
+  var P=S.data.player,gs=games().filter(function(g){return (g.date||'').slice(0,4)===Y&&yrIn(g,sc);});if(!gs.length)return null;
+  var sumUp=sc!=='all',tb=sumUp?gs:[],sum=function(a,k){return a.reduce(function(t,g){return t+(+g[k]||0);},0);};
   var hands=sum(gs,'hands'),won=sum(gs,'won'),zimo=sum(gs,'zimo'),deal=sum(gs,'dealIns'),winds=sum(gs,'winds'),firsts=gs.filter(function(g){return g.rank===1;}).length,net=sum(tb,'net'),wonT=sum(tb,'won'),pts=sum(tb,'ptsSum');
   var days={};gs.forEach(function(g){days[g.date]=1;});
   var pats={};gs.forEach(function(g){Object.keys(g.patterns||{}).forEach(function(k){if(!WR_BONUS.test(k))pats[k]=(pats[k]||0)+g.patterns[k];});});
@@ -760,9 +764,9 @@ function yrDeck(Y){
   if(mt.length&&mate[mt[0]]>=2){var tie=mt.filter(function(n){return mate[n]===mate[mt[0]];});if(tie.length<=3)cards.push({k:'partner',title:'My table mate',nick:'Shared the most tables with me',name:tie.join(' · '),many:tie.length>1,big:String(mate[mt[0]]),unit:'tables together'});}
   // the hardest session, just for fun
   if(dk.length>1&&byDay[dk[dk.length-1]].net<0){var hd=dk[dk.length-1];cards.push({k:'hard',title:'My hardest session',nick:byDay[hd].label||'',name:dm(hd),big:yrSigned(byDay[hd].net),unit:'net score',detail:'Every session teaches something',fun:true});}
-  return {title:P.nickname,date:Y,file:'tbt-'+Y+'-recap-'+slugOf(P.nickname),heading:Y+' recap',note:'Tap a card to share it',
-    coverTitle:Y+' recap',coverNick:P.nickname,coverStats:[[yrNum(gs.length),'tables'],[yrNum(winds),'wind rounds'],[yrNum(hands),'hands']],
-    stats:{title:'My year in numbers',nick:'At the table',cells:[[yrNum(won),'hands won'],[hands?String(Math.round(won/hands*1000)/10).replace('.',',')+'%':'-','win rate'],[yrNum(zimo),'Zi Mo'],[yrNum(deal),'deal-ins'],[tb.length?yrSigned(net):'-','net score, TBT modes'],[yrNum(firsts),'first places at a table']],
+  return {title:P.nickname,date:Y,file:'tbt-'+Y+'-recap-'+slugOf(P.nickname)+'-'+sc.replace(/[^a-z0-9]+/gi,'-'),heading:Y+' recap',note:'Tap a card to share it',
+    coverTitle:Y+' recap',coverNick:P.nickname+' · '+yrScName(sc),coverStats:[[yrNum(gs.length),'tables'],[yrNum(winds),'wind rounds'],[yrNum(hands),'hands']],
+    stats:{title:'My year in numbers',nick:'At the table',cells:[[yrNum(won),'hands won'],[hands?String(Math.round(won/hands*1000)/10).replace('.',',')+'%':'-','win rate'],[yrNum(zimo),'Zi Mo'],[yrNum(deal),'deal-ins'],sumUp?[tb.length?yrSigned(net):'-','net score']:[yrNum(Object.keys(days).length),'sessions'],[yrNum(firsts),'first places at a table']],
       fav:pl.length?pl[0][0]:'',favN:pl.length?pl[0][1]:0,rare:pl.length>1?pl[pl.length-1][0]:''},
     cards:cards};
 }
@@ -771,11 +775,16 @@ function yrYears(){var d=todayStr(),cy=+d.slice(0,4),dec=+d.slice(5,7)===12,ys={
 function yrSlot(){
   if(!isOwner())return '';var ys=yrYears();if(!ys.length)return '';
   if(S.yrSel===undefined){var w=yrYear();S.yrSel=w&&ys.indexOf(w)>=0?w:null;}
-  var Y=S.yrSel,d=null;if(Y){d=S.yrD&&S.yrD.y===Y&&S.yrD.n===games().length?S.yrD.d:(S.yrD={y:Y,n:games().length,d:yrDeck(Y)}).d;}
+  var Y=S.yrSel,d=null,scs=Y?yrScopes(Y):[],all=[];scs.forEach(function(o){all.push(o.id);Object.keys(o.modes).forEach(function(m){all.push('mode:'+m);});});
+  all.push('all');
+  if(Y&&all.indexOf(S.yrSc)<0)S.yrSc=scs.length?scs[0].id:'fam:tbt';
+  if(Y){var sc=S.yrSc;d=S.yrD&&S.yrD.y===Y&&S.yrD.sc===sc&&S.yrD.n===games().length?S.yrD.d:(S.yrD={y:Y,sc:sc,n:games().length,d:yrDeck(Y,sc)}).d;}
   if(d)setTimeout(function(){var el=document.getElementById('yrP');if(el&&window.TBTYR&&el.__deck!==d){el.__deck=d;TBTYR.mount(el,d);}},0);
   return '<div class="card" style="margin-top:12px"><div class="yr-pick"><h3 data-ic="trophy">Year recap</h3><div class="yr-ys">'+ys.map(function(y){return '<button type="button" class="yr-y" data-yry="'+y+'" aria-pressed="'+(y===Y)+'">'+y+'</button>';}).join('')+'</div></div>'
+    +(Y&&(scs.length>1||Object.keys((scs[0]||{modes:{}}).modes).length>1)?'<label class="yr-sc">Count<select data-yrsc="1"><option value="all"'+(S.yrSc==='all'?' selected':'')+'>All modes ('+scs.reduce(function(t,o){return t+o.n;},0)+')</option>'+scs.map(function(o){return '<optgroup label="'+esc(yrScName(o.id))+'"><option value="'+o.id+'"'+(S.yrSc===o.id?' selected':'')+'>All '+esc(yrScName(o.id))+' ('+o.n+')</option>'+Object.keys(o.modes).map(function(m){return '<option value="mode:'+esc(m)+'"'+(S.yrSc==='mode:'+m?' selected':'')+'>'+esc(yrScName('mode:'+m))+' ('+o.modes[m]+')</option>';}).join('')+'</optgroup>';}).join('')+'</select></label>':'')
     +(d?'<div id="yrP" style="margin-top:12px"></div>':'<p class="yr-off">Your year at the table as share cards. Pick a year.</p>')+'</div>';
 }
+document.addEventListener('change',function(e){if(e.target.hasAttribute&&e.target.hasAttribute('data-yrsc')){S.yrSc=e.target.value;render();}});
 document.addEventListener('click',function(e){var b=e.target.closest('[data-yry]');if(!b)return;S.yrSel=b.dataset.yry===S.yrSel?null:b.dataset.yry;render();});
 function render(){
   var sheet=(S.menu&&!isWide()&&S.status==='ok')?menuSheet(S.menu):'';
@@ -1178,7 +1187,7 @@ function load(){
 readUrl();load();
 })();
 </script>
-<script src="/assets/js/yrecap.js?v=aa8f3edcae"></script>
+<script src="/assets/js/yrecap.js?v=9f62f72c8d"></script>
 <script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>
