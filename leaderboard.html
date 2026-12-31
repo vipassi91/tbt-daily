@@ -181,6 +181,7 @@ a{color:inherit}
 /* season progress, the numbers strip, tabs */
 .n-prog{margin:0 0 16px}.n-prog .bar{height:4px;border-radius:9px;background:var(--line);overflow:hidden}.n-prog .bar i{display:block;height:100%;border-radius:9px;background:var(--accent)}
 .n-prog .lab{display:flex;justify-content:space-between;font-size:12px;line-height:16px;color:var(--muted);margin-top:8px}
+.n-ic{display:block;line-height:0;height:20px;margin-bottom:4px;opacity:.85}.n-strip .n-ic>svg.ph{width:20px;height:20px;margin:0}
 .n-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .n-strip>div{padding:12px 8px;text-align:center;border-left:1px solid var(--line);min-width:0}.n-strip>div:first-child{border-left:0}
 .n-strip b{display:block;font-family:var(--display);font-weight:900;font-size:22px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums}.n-strip span{display:block;font-size:12px;color:var(--muted);margin-top:4px;line-height:16px}
@@ -225,10 +226,10 @@ a{color:inherit}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pg:#8FD0AE;--pr:#EA8888;--pl:#9DB9EC;--po:#E0C171;--poc:#E0C171;--pp:#CDA8E0}}
 [data-t]{--tc:var(--pg)}[data-t="cls"]{--tc:var(--pl)}[data-t="tour"]{--tc:var(--po)}[data-t="other"]{--tc:var(--pp)}
 /* number boxes: a light tint each, the number in the full colour */
-.n-strip>div:nth-child(1){background:color-mix(in srgb,var(--pg) 11%,var(--surface))}.n-strip>div:nth-child(1) b{color:var(--pg)}
-.n-strip>div:nth-child(2){background:color-mix(in srgb,var(--pl) 10%,var(--surface))}.n-strip>div:nth-child(2) b{color:var(--pl)}
-.n-strip>div:nth-child(3){background:color-mix(in srgb,var(--poc) 15%,var(--surface))}.n-strip>div:nth-child(3) b{color:var(--po)}
-.n-strip>div:nth-child(4){background:color-mix(in srgb,var(--pp) 10%,var(--surface))}.n-strip>div:nth-child(4) b{color:var(--pp)}
+.n-strip>div:nth-child(1){background:color-mix(in srgb,var(--pg) 11%,var(--surface))}.n-strip>div:nth-child(1) b,.n-strip>div:nth-child(1) .n-ic{color:var(--pg)}
+.n-strip>div:nth-child(2){background:color-mix(in srgb,var(--pl) 10%,var(--surface))}.n-strip>div:nth-child(2) b,.n-strip>div:nth-child(2) .n-ic{color:var(--pl)}
+.n-strip>div:nth-child(3){background:color-mix(in srgb,var(--poc) 15%,var(--surface))}.n-strip>div:nth-child(3) b,.n-strip>div:nth-child(3) .n-ic{color:var(--po)}
+.n-strip>div:nth-child(4){background:color-mix(in srgb,var(--pp) 10%,var(--surface))}.n-strip>div:nth-child(4) b,.n-strip>div:nth-child(4) .n-ic{color:var(--pp)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .n-strip>div:nth-child(3){background:color-mix(in srgb,var(--poc) 9%,var(--surface))}}
 </style>
 <script>
@@ -246,7 +247,7 @@ a.innerHTML='<div role="alert" style="max-width:420px;margin:72px auto;padding:0
 </head>
 <body>
 <div id="app"></div>
-<script src="/assets/js/nav.js?v=0fd725d382"></script>
+<script src="/assets/js/nav.js?v=01a333205d"></script>
 <script>
 var LOGO='/assets/i/cfad30e8e7.png';
 var WINDS=[['\u6771','East'],['\u5357','South'],['\u897F','West'],['\u5317','North']];
@@ -445,7 +446,7 @@ function playerQuery(){
   return qs.length?'?'+qs.join('&'):'';
 }
 function board(list,session){
-  if(!list.length)return '<p class="empty">No games recorded yet.</p>';
+  if(!list.length)return '<p class="empty"><span class="ic-big" data-ic="chart-bar"></span>No games recorded yet.</p>';
   var html='',pq=session?'':playerQuery();
   rankList(list).forEach(function(r){
     var p=r.p,v=r.v,rank=r.rank,key=r.key;
@@ -460,11 +461,11 @@ function setCard(list,sub,sub2,session){
   return true;
 }
 var ICON={
-  cal:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
-  mode:'<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.5"/><circle cx="8" cy="17" r="2.5"/></svg>',
-  chev:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
-  check:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
-  share:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4"/><path d="M12 2v13"/></svg>'
+  cal:'<svg viewBox="0 0 256 256" width="17" height="17" width="2" fill="currentColor" aria-hidden="true"><path d="M208,28H188V24a12,12,0,0,0-24,0v4H92V24a12,12,0,0,0-24,0v4H48A20,20,0,0,0,28,48V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V48A20,20,0,0,0,208,28ZM68,52a12,12,0,0,0,24,0h72a12,12,0,0,0,24,0h16V76H52V52ZM52,204V100H204V204Z"/></svg>',
+  mode:'<svg viewBox="0 0 256 256" width="17" height="17" width="2" fill="currentColor" aria-hidden="true"><path d="M40,92H70.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24H137.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24Zm64-24A12,12,0,1,1,92,80,12,12,0,0,1,104,68Zm112,96H201.94a36,36,0,0,0-67.88,0H40a12,12,0,0,0,0,24h94.06a36,36,0,0,0,67.88,0H216a12,12,0,0,0,0-24Zm-48,24a12,12,0,1,1,12-12A12,12,0,0,1,168,188Z"/></svg>',
+  chev:'<svg viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z"/></svg>',
+  check:'<svg viewBox="0 0 256 256" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>',
+  share:'<svg viewBox="0 0 256 256" width="16" height="16" width="2" fill="currentColor" aria-hidden="true"><path d="M220,112v96a20,20,0,0,1-20,20H56a20,20,0,0,1-20-20V112A20,20,0,0,1,56,92H76a12,12,0,0,1,0,24H60v88H196V116H180a12,12,0,0,1,0-24h20A20,20,0,0,1,220,112ZM96.49,72.49,116,53v83a12,12,0,0,0,24,0V53l19.51,19.52a12,12,0,1,0,17-17l-40-40a12,12,0,0,0-17,0l-40,40a12,12,0,1,0,17,17Z"/></svg>'
 };
 function shareBtn(){return S.card?'<button type="button" class="n-share" data-share="1">'+ICON.share+'Share top 10</button>':'';}
 function seg(name,opts,cur){return '<div class="seg">'+opts.map(function(o){return '<button type="button" data-set="'+name+'" data-v="'+o[0]+'" aria-pressed="'+(cur===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';}
@@ -555,8 +556,8 @@ function statsOf(ts){
   return {winds:winds,sessions:Object.keys(ds).length,tables:ts.length,players:Object.keys(pl).length};
 }
 function stripHtml(st){
-  function c(n,l){return '<div><b>'+n+'</b><span>'+l+'</span></div>';}
-  return '<div class="n-strip">'+c(st.winds,'Wind rounds')+c(st.sessions,'Sessions')+c(st.tables,'Tables')+c(st.players,'Players')+'</div>';
+  function c(n,l,ic){return '<div><i class="n-ic" data-ic="'+ic+'"></i><b>'+n+'</b><span>'+l+'</span></div>';}
+  return '<div class="n-strip">'+c(st.winds,'Wind rounds','compass-rose')+c(st.sessions,'Sessions','calendar-blank')+c(st.tables,'Tables','desk')+c(st.players,'Players','users')+'</div>';
 }
 function seasonBar(){   // only for the season that is running now: how far through it we are, in days
   var cur=currentSeason();if(S.period!==cur)return '';
@@ -589,7 +590,7 @@ function sessionsGrid(ts){
     if(mine.length&&!mine.some(function(t){return t.events>0;}))by[d.id]=[];
   });
   var ds=Object.keys(by).map(dayOf).filter(Boolean).sort(function(a,b){return b.date.localeCompare(a.date)||a.label.localeCompare(b.label);});
-  if(!ds.length)return '<p class="empty">No sessions in this period and mode yet.<br>Try another period or mode.</p>';
+  if(!ds.length)return '<p class="empty"><span class="ic-big" data-ic="calendar-blank"></span>No sessions in this period and mode yet.<br>Try another period or mode.</p>';
   return '<div class="n-dl">'+ds.map(function(d){
     var n=by[d.id].length;
     return '<button type="button" class="dcard" data-day="'+esc(d.id)+'"><div><div class="dname">'+esc(d.label)+'</div><div class="dmeta">'+esc(fmtDate(d.date))+' \u00b7 '+(n?tablesWord(n):'Not started')+'</div></div><span class="chev">\u203A</span></button>';
@@ -605,7 +606,7 @@ function viewMain(){
   var st=statsOf(ts),inner,side='';
   if(S.tab==='total'){
     var agg=aggregate(ts);setCard(agg,periodLabel(),modeLabel()+(SHOW_RATING&&S.metric==='league'?' \u00b7 '+RATING_LABEL:''));
-    inner=ts.length?'<div class="n-ch"><span>Ranked by net points \u00b7 registered players</span>'+shareBtn()+'</div>'+(SHOW_RATING?seg('metric',[['net','Net points'],['league',RATING_LABEL]],S.metric):'')+board(agg):'<p class="empty">No games in this period and mode yet.<br>Try another period or mode.</p>';
+    inner=ts.length?'<div class="n-ch"><span>Ranked by net points \u00b7 registered players</span>'+shareBtn()+'</div>'+(SHOW_RATING?seg('metric',[['net','Net points'],['league',RATING_LABEL]],S.metric):'')+board(agg):'<p class="empty"><span class="ic-big" data-ic="chart-bar"></span>No games in this period and mode yet.<br>Try another period or mode.</p>';
     side=sideCard(ts);
   }else inner=sessionsGrid(ts);
   return seasonBar()+'<div class="n-grid'+(S.tab==='total'&&side?'':' one')+'"><div>'+stripHtml(st)+tabsHtml()+inner+'</div>'+side+'</div>'+quizCard();
@@ -619,7 +620,7 @@ function viewDay(id){
   setCard(dl,d.label,fmtDate(d.date)+(!many||dm==='all'?'':' \u00b7 '+filterLabel(dm)),true);
   return back+'<div class="n-dhead"><div><h2 class="dtitle">'+esc(d.label)+'</h2><div class="dmeta">'+esc(fmtDate(d.date))+'</div></div>'+(many?'<div class="n-filters one">'+ddButton('dmode',filterLabel(dm),ICON.mode,dm!=='all')+'</div>':'')+'</div>'
     +'<div class="n-grid d"><div><div class="n-ch"><span>Ranked by net points \u00b7 guests included</span>'+shareBtn()+'</div>'+(SHOW_RATING?seg('metric',[['net','Net points'],['league',RATING_LABEL]],S.metric):'')+board(dl,true)+'</div>'
-    +'<div><h3 class="sub" style="margin-top:0">Tables</h3>'+(ts.length?ts.map(tableCard).join(''):'<p class="empty">No tables yet.</p>')+'</div></div>';
+    +'<div><h3 class="sub" style="margin-top:0">Tables</h3>'+(ts.length?ts.map(tableCard).join(''):'<p class="empty"><span class="ic-big" data-ic="squares-four"></span>No tables yet.</p>')+'</div></div>';
 }
 var NAV=false;   // set when the visitor moves to another view, so Back can step back through the views
 function viewUrl(){
@@ -1001,5 +1002,6 @@ setInterval(function(){if(!document.hidden)load();},30000);   // stays fresh on 
   };
 })();
 </script>
+<script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>

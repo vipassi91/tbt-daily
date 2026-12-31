@@ -3,6 +3,7 @@
   function $(id){return document.getElementById(id);}
   function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
   var TILE_IMG={0:'/assets/i/d5ff4c2ae4.png',1:'/assets/i/c5c451c5e6.png',2:'/assets/i/b6925115c2.png',3:'/assets/i/f4a31adfcc.png',4:'/assets/i/e741b05bc4.png',5:'/assets/i/da8966bdbc.png',6:'/assets/i/146a1c4697.png',7:'/assets/i/7d164f4ffe.png',8:'/assets/i/826c8659c5.png',9:'/assets/i/339108bfa7.png',10:'/assets/i/3e751031aa.png',11:'/assets/i/cd869cdf07.png',12:'/assets/i/c0c974e457.png',13:'/assets/i/4c00c50924.png',14:'/assets/i/6a8a2ad8de.png',15:'/assets/i/2986734118.png',16:'/assets/i/711f7cc98c.png',17:'/assets/i/827c40841c.png',18:'/assets/i/1919dd2bc6.png',19:'/assets/i/f428b7ccb2.png',20:'/assets/i/ac48bf596b.png',21:'/assets/i/1005240f12.png',22:'/assets/i/7eceb03e69.png',23:'/assets/i/3592a37d6e.png',24:'/assets/i/09a8086fff.png',25:'/assets/i/d626cd9407.png',26:'/assets/i/78cefdd76b.png',27:'/assets/i/dc49a937ef.png',28:'/assets/i/80702ff9df.png',29:'/assets/i/ffdc5d928f.png',30:'/assets/i/c873f47570.png',31:'/assets/i/90689ac1d3.png',32:'/assets/i/8a55ed28c4.png',33:'/assets/i/13c698e532.png',34:'/assets/i/eaed1421c7.png',35:'/assets/i/e5adcad0fc.png',36:'/assets/i/d865851a25.png',37:'/assets/i/aeab9d374e.png',38:'/assets/i/4dbaaf11c1.png',39:'/assets/i/034428eee4.png',40:'/assets/i/0f89bc99fb.png',41:'/assets/i/010b4a32c3.png'};
+  TILE_IMG.back='/assets/i/tile-back.png';   // the back of a tile, for the face-down tiles of a concealed kong
   window.TBT_TILE_IMG=TILE_IMG;   // the tile pictures, for the Pick Tiles window
   var PLAY='"Playfair Display",Georgia,"Times New Roman",serif';
   var INTER='"Inter Tight","Helvetica Neue",Arial,sans-serif';
@@ -13,7 +14,8 @@
     ['tiles','Tile picker'],['conditions','Hu / Zi Mo (conditions)']
   ];
   var tog={titledate:true,handround:true,name:true,patterns:true,points:true,score:true,tiles:false,conditions:true};
-  var S={idx:-1,winner:-1,winners:[],ev:null,tiles:[],tileRows:[],tileMark:[],row:2,tilePos:'bottom',format:'portrait',theme:'forest'};
+  var S={idx:-1,winner:-1,winners:[],ev:null,tiles:[],tileRows:[],tileMark:[],tileGrp:[],row:2,tilePos:'bottom',format:'portrait',theme:'forest',shade:'dark',sets:'spaced'};
+  var PHOTO=null;   // a photo as the card's background (kept while the page is open, never uploaded)
   var fontsReady=false;
   try{
     var han='\u6771\u5357\u897F\u5317\u767C\u4E2D\u767D\u80E1\u81EA\u6478';
@@ -38,23 +40,26 @@
     var tl=S.ev&&S.ev.tiles&&S.ev.tiles[S.winner];
     if(!tl&&S.ev&&S.ev.patterns&&S.ev.patterns[S.winner]&&S.ev.patterns[S.winner].tiles)tl=S.ev.patterns[S.winner].tiles;   // Riichi: the tiles are kept with the yaku
     if(!tl)return;
-    var main=[];
-    (tl.m||[]).forEach(function(m){if(m[0]==='c'){main.push(m[1],m[1]+1,m[1]+2);}else{for(var k=0;k<(m[0]==='k'?4:3);k++)main.push(m[1]);}});
+    var main=[],grp=[],back=[];   // grp: the set each tile belongs to (0: a concealed tile of the hand); back: shown face down (the outer tiles of a concealed kong)
+    (tl.m||[]).forEach(function(m,mi){var n=m[0]==='k'?4:3;for(var k=0;k<n;k++){main.push(m[0]==='c'?m[1]+k:m[1]);grp.push((m[2]?-1:1)*(mi+1));back.push(m[0]==='k'&&m[2]&&(k===0||k===3));}});
     var hand=(tl.h||[]).slice().sort(function(a,b){return a-b;}),wi=hand.indexOf(tl.w);
     if(wi>=0)hand.splice(wi,1);
-    hand.forEach(function(t){main.push(t);});if(wi>=0)main.push(tl.w);
+    hand.forEach(function(t){main.push(t);grp.push(0);back.push(false);});if(wi>=0){main.push(tl.w);grp.push(0);back.push(false);}
     main=main.slice(0,18);
-    var half=Math.ceil(main.length/2),jt=tl.j!=null&&tl.j>=0&&tl.j<34&&window.P8T?P8T.jokerOf(tl.j):null;
+    var half=Math.ceil(main.length/2);
+    // (Tight sets: arrangeSets() packs the rows again without splitting a set)
+    var jt=tl.j!=null&&tl.j>=0&&tl.j<34&&window.P8T?P8T.jokerOf(tl.j):null;
     var redInd=tl.j===-1||(tl.j>=38&&tl.j<=41),blackInd=tl.j===-2||(tl.j>=34&&tl.j<=37);   // a flower indicator: the flowers of the other colour are jokers
-    main.forEach(function(t,j){S.tiles.push(t);S.tileRows.push(j<half?2:3);S.tileMark.push((wi>=0&&j===main.length-1?'w':'')+(t===jt?'j':''));});
-    (tl.f||[]).slice().sort(function(a,b){return a-b;}).forEach(function(id){if(id>=0&&id<8){S.tiles.push(34+id);S.tileRows.push(1);S.tileMark.push((tl.wf===id?'w':'')+((redInd&&id<4)||(blackInd&&id>=4)?'j':''));}});
+    main.forEach(function(t,j){S.tiles.push(t);S.tileRows.push(j<half?2:3);S.tileMark.push((wi>=0&&j===main.length-1?'w':'')+(t===jt?'j':'')+(back[j]?'b':''));S.tileGrp.push(grp[j]);});
+    (tl.f||[]).slice().sort(function(a,b){return a-b;}).forEach(function(id){if(id>=0&&id<8){S.tiles.push(34+id);S.tileRows.push(1);S.tileMark.push((tl.wf===id?'w':'')+((redInd&&id<4)||(blackInd&&id>=4)?'j':''));S.tileGrp.push(0);}});
     tog.tiles=true;
+    if(S.sets==='tight')arrangeSets();
   }
   window.openShareModal=function(idx){
     var ev=window.game?window.game.events[idx]:null;
     if(!ev)return;
     var winners=ev.winner!=null?[ev.winner]:(ev.winners||[]);
-    S={idx:idx,winner:winners[0],winners:winners,ev:ev,tiles:[],tileRows:[],tileMark:[],row:2,tilePos:S.tilePos||'bottom',format:S.format||'portrait',theme:S.theme||'forest'};
+    S={idx:idx,winner:winners[0],winners:winners,ev:ev,tiles:[],tileRows:[],tileMark:[],tileGrp:[],row:2,tilePos:S.tilePos||'bottom',format:S.format||'portrait',theme:S.theme||'forest',shade:S.shade||'dark',sets:S.sets||'spaced'};
     prefillTiles();
     var wrap=$('shareWinnerWrap');
     if(winners.length>1){
@@ -75,13 +80,28 @@
   $('shareWinnerChips').addEventListener('click',function(e){
     var b=e.target.closest('[data-w]');if(!b)return;
     S.winner=+b.dataset.w;
-    if(S.ev&&(S.ev.tiles||S.ev.patterns)){S.tiles=[];S.tileRows=[];S.tileMark=[];S.row=2;prefillTiles();renderToggles();renderPicker();}
+    if(S.ev&&(S.ev.tiles||S.ev.patterns)){S.tiles=[];S.tileRows=[];S.tileMark=[];S.tileGrp=[];S.row=2;prefillTiles();renderToggles();renderPicker();}
     $('shareWinnerChips').querySelectorAll('.chip').forEach(function(c){c.setAttribute('aria-pressed',c===b?'true':'false');});
     drawCard();
   });
 
   /* ---------- format ---------- */
+  // the background: the theme, or a photo under a dark or a light layer (50%); shown above the format chips
+  function renderPhoto(){
+    var fb=$('shareFormat');if(!fb)return;
+    var wrap=$('sharePhotoWrap');
+    if(!wrap){wrap=document.createElement('div');wrap.id='sharePhotoWrap';fb.previousElementSibling.parentNode.insertBefore(wrap,fb.previousElementSibling);}
+    var h='<div class="lbl" style="margin-top:0">Background photo</div><div class="chips"><label class="chip" data-ic="image" style="cursor:pointer">'+(PHOTO?'Change photo':'Add a photo')+'<input type="file" id="sharePhoto" accept="image/*" hidden></label>'+(PHOTO?'<button type="button" class="chip" data-ic="trash" data-ph="none">Remove photo</button>':'')+'</div>';
+    if(PHOTO)h+='<div class="chips" style="margin-top:8px">'+[['dark','Dark layer 60%'],['light','Light layer 60% (blurred)']].map(function(o){return '<button type="button" class="chip" data-ph="'+o[0]+'" aria-pressed="'+(S.shade===o[0])+'">'+o[1]+'</button>';}).join('')+'</div>';
+    h+='<p class="hint" style="margin:6px 0 0;font-size:12px">'+(PHOTO?'The photo fills the card under the layer. A dark layer keeps the theme\u2019s light text; a light layer blurs the photo and uses dark text. The photo stays on this phone.':'Optional: a photo of the hand on the table, behind the card.')+'</p>';
+    wrap.innerHTML=h;
+  }
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-ph]');if(!b||$('shareModal').hidden)return;
+    if(b.dataset.ph==='none')PHOTO=null;else S.shade=b.dataset.ph;renderPhoto();drawCard();});
+  document.addEventListener('change',function(e){var el=e.target;if(!el||el.id!=='sharePhoto'||!el.files||!el.files[0])return;
+    var rd=new FileReader();rd.onload=function(){var im=new Image();im.onload=function(){PHOTO=im;renderPhoto();drawCard();};im.src=rd.result;};rd.readAsDataURL(el.files[0]);el.value='';});
   function renderFormat(){
+    renderPhoto();
     var box=$('shareFormat');box.innerHTML='';
     var FORMATS=window.FORMATS||{portrait:{label:'Post 4:5'},story:{label:'Story 9:16'}};
     Object.keys(FORMATS).forEach(function(k){
@@ -168,6 +188,21 @@
     $('sharePickerArea').innerHTML=h;
     if(tog.tiles)renderSelectedTiles();
   }
+  // "Tight" sets: the tiles of each set (from Pick Tiles) are packed into two rows of at most 10, a set never split,
+  // the rows as even as they can be (with three open sets, the third goes on the second row with the hand)
+  function hasSets(){return S.tileGrp.some(function(g){return g;});}
+  function arrangeSets(){
+    var idx=[];S.tiles.forEach(function(t,j){if(S.tileRows[j]===2||S.tileRows[j]===3)idx.push(j);});
+    idx.sort(function(a,b){return (S.tileRows[a]-S.tileRows[b])||(a-b);});
+    var cuts=[0];idx.forEach(function(j,k){if(k&&!(S.tileGrp[j]&&S.tileGrp[j]===S.tileGrp[idx[k-1]]))cuts.push(k);});cuts.push(idx.length);
+    var n=idx.length,best=null;
+    cuts.forEach(function(c){if(c>ROW_MAX||n-c>ROW_MAX)return;var d=Math.abs(c-(n-c))+(c<n-c?0.5:0);if(!best||d<best.d)best={c:c,d:d};});
+    if(!best)return;
+    idx.forEach(function(j,k){S.tileRows[j]=k<best.c?2:3;});
+    var order=[];[1,2,3].forEach(function(r){idx.concat(S.tiles.map(function(_,j){return j;}).filter(function(j){return S.tileRows[j]===1;})).forEach(function(j){if(S.tileRows[j]===r&&order.indexOf(j)<0)order.push(j);});});
+    S.tiles.forEach(function(_,j){if(order.indexOf(j)<0)order.push(j);});
+    ['tiles','tileRows','tileMark','tileGrp'].forEach(function(k){var a=S[k];S[k]=order.map(function(j){return a[j];});});
+  }
   function tileCount(idx){return S.tiles.filter(function(t){return t===idx;}).length;}
   // Flowers and seasons (tile ids 34 and up) are counted apart from the other tiles: the 18-tile limit
   // applies to the regular tiles only, and one row of the card holds at most 18 of either kind.
@@ -191,7 +226,11 @@
       h+='<div class="rowblock'+(fixed?' fixed':'')+(!fixed&&S.row===r?' active':'')+'" '+(fixed?'':'data-row="'+r+'"')+'>';
       h+='<div class="rowlbl">'+rowName(r)+'<small>'+sub+'</small></div><div class="rowtiles">';
       if(!rows[r].length)h+='<span class="empty">'+(fixed?'':'Tap tiles to add here')+'</span>';
-      rows[r].forEach(function(o){var mk=S.tileMark[o.j]||'';h+='<div class="extile'+(mk.indexOf('w')>=0?' w':'')+(mk.indexOf('j')>=0?' j':'')+'" data-rm="'+o.j+'" style="background-image:url(\''+TILE_IMG[o.idx]+'\')" title="Tap to remove"></div>';});
+      var tight=S.sets==='tight';
+      rows[r].forEach(function(o,k){var mk=S.tileMark[o.j]||'',g=S.tileGrp[o.j]||0,prev=k?S.tileGrp[rows[r][k-1].j]||0:0,next=k+1<rows[r].length?S.tileGrp[rows[r][k+1].j]||0:0;
+        if(tight&&g&&g!==prev)h+='<span class="exset" title="'+(g>0?'Open set':'Concealed kong')+': tap to remove the whole set" style="display:inline-flex;gap:1px;padding:2px;border-radius:5px;background:'+(g>0?'rgba(45,106,79,.18)':'rgba(0,0,0,.08)')+';outline:1px dashed '+(g>0?'var(--accent)':'var(--muted)')+'">';
+        h+='<div class="extile'+(mk.indexOf('w')>=0?' w':'')+(mk.indexOf('j')>=0?' j':'')+'" data-rm="'+o.j+'" style="background-image:url(\''+TILE_IMG[mk.indexOf('b')>=0&&tight?'back':o.idx]+'\')'+'" title="'+(tight&&g?'Tap to remove the whole set':'Tap to remove')+'"></div>';
+        if(tight&&g&&g!==next)h+='</span>';});
       h+='</div></div>';
     }
     var order=isTop?[2,3,1]:[1,2,3];
@@ -201,6 +240,9 @@
     });
     el.innerHTML=h;
     var ps=$('sharePosSel');
+    var ss=$('shareSetsSel');
+    if(!ss&&ps){ss=document.createElement('div');ss.className='rowsel';ss.id='shareSetsSel';ps.parentNode.insertBefore(ss,ps);}
+    if(ss){ss.hidden=!hasSets();ss.innerHTML='<span class="lbl">Sets:</span>'+[['spaced','Spaced'],['tight','Tight']].map(function(o){return '<button type="button" class="chip" data-sets="'+o[0]+'" aria-pressed="'+(S.sets===o[0])+'">'+o[1]+'</button>';}).join('')+'<span class="lbl" style="flex-basis:100%;text-align:center;font-size:11px;margin-top:2px">'+(S.sets==='tight'?'Each open set\u2019s tiles stay together, a concealed kong shows its outer tiles face down. Tap a set to take it out.':'Every tile on its own, as before.')+'</span>';}
     if(ps){
       var ph='<span class="lbl">Position:</span>';
       [['bottom','Bottom'],['center','Center'],['top','Top']].forEach(function(p){ph+='<button type="button" class="chip" data-pos="'+p[0]+'" aria-pressed="'+(S.tilePos===p[0])+'">'+p[1]+'</button>';});
@@ -225,6 +267,8 @@
     });
   }
   $('sharePickerArea').addEventListener('click',function(e){
+    var setsBtn=e.target.closest('[data-sets]');
+    if(setsBtn){S.sets=setsBtn.dataset.sets;if(S.sets==='tight')arrangeSets();renderSelectedTiles();drawCard();return;}
     var posBtn=e.target.closest('[data-pos]');
     if(posBtn){S.tilePos=posBtn.dataset.pos;renderSelectedTiles();drawCard();return;}
     var rowBtn=e.target.closest('[data-row]');
@@ -238,13 +282,19 @@
         r=S.row;
         if(rowCount(r)>=ROW_MAX){r=otherRow(r);if(rowCount(r)>=ROW_MAX)return;S.row=r;}   // active row is full: carry on in the other one
       }
-      S.tiles.push(i);S.tileRows.push(r);S.tileMark.push('');
+      S.tiles.push(i);S.tileRows.push(r);S.tileMark.push('');S.tileGrp.push(0);
       if(!isBonusTile(i)&&rowCount(S.row)>=ROW_MAX&&rowCount(otherRow(S.row))<ROW_MAX)S.row=otherRow(S.row);   // row just filled up: move on
       renderSelectedTiles();drawCard();
       return;
     }
     if(rm){
-      S.tiles.splice(+rm.dataset.rm,1);S.tileRows.splice(+rm.dataset.rm,1);S.tileMark.splice(+rm.dataset.rm,1);   // other tiles stay where they are
+      var rj=+rm.dataset.rm,rg=S.tileGrp[rj]||0;
+      if(rg&&S.sets==='tight'){   // a whole set goes
+        for(var q=S.tiles.length-1;q>=0;q--)if(S.tileGrp[q]===rg){S.tiles.splice(q,1);S.tileRows.splice(q,1);S.tileMark.splice(q,1);S.tileGrp.splice(q,1);}
+        renderSelectedTiles();drawCard();return;
+      }
+      if(rg)S.tileGrp=S.tileGrp.map(function(g){return g===rg?0:g;});   // one tile out of a set: the rest are loose tiles now
+      S.tiles.splice(+rm.dataset.rm,1);S.tileRows.splice(+rm.dataset.rm,1);S.tileMark.splice(+rm.dataset.rm,1);S.tileGrp.splice(+rm.dataset.rm,1);   // other tiles stay where they are
       renderSelectedTiles();drawCard();
       return;
     }
@@ -322,6 +372,8 @@
     var W=canvas.width,H=canvas.height;
     var THEMES=window.THEMES||{};
     var t=THEMES[S.theme]||{bg1:'#1F4B39',bg2:'#0D231A',text:'#FAF7F2',muted:'rgba(250,247,242,.72)',accent:'#F0CD84',bloom:'rgba(255,255,235,.11)',vig:'rgba(0,0,0,.32)',wm:.06,grain:.12,rule:'250,247,242'};
+    // a photo behind the card: a dark layer keeps light text (a cream theme takes the forest colours), a light layer takes the cream colours
+    if(PHOTO){var cr=/^#F/i.test(t.bg1||'');t=S.shade==='light'?(cr?t:(THEMES.cream||t)):(cr?(THEMES.forest||t):t);}
     var ink=t.text,muted=t.muted,accent=t.accent;
     var lossColor=t.loss||'rgba(240,205,132,.6)';
     ctx.clearRect(0,0,W,H);
@@ -345,7 +397,12 @@
     var ROUNDS=window.ROUNDS;
     var rd=(row&&ROUNDS&&ROUNDS[row.wind])?ROUNDS[row.wind]:null;
 
-    background(W,H,t,rd);
+    if(PHOTO){
+      var psc=Math.max(W/PHOTO.naturalWidth,H/PHOTO.naturalHeight),pw=PHOTO.naturalWidth*psc,ph=PHOTO.naturalHeight*psc;
+      if(S.shade==='light'){ctx.save();ctx.filter='blur(14px)';ctx.drawImage(PHOTO,(W-pw)/2-20,(H-ph)/2-20,pw+40,ph+40);ctx.restore();}
+      else ctx.drawImage(PHOTO,(W-pw)/2,(H-ph)/2,pw,ph);
+      ctx.fillStyle=S.shade==='light'?'rgba(250,247,242,.6)':'rgba(0,0,0,.6)';ctx.fillRect(0,0,W,H);
+    }else background(W,H,t,rd);
     ctx.textBaseline='alphabetic';ctx.textAlign='left';
 
     // shortens text with an ellipsis so it fits maxW at the given font (used by the title line and the pattern list)
@@ -412,7 +469,7 @@
     var trows=[];
     if(tog.tiles){
       (S.tilePos==='top'?[2,3,1]:[1,2,3]).forEach(function(r){   // top: the flowers & seasons row goes last (Row 3)                         // row 1: flowers & seasons; rows 2 and 3: as arranged by the user
-        var rt=[];S.tiles.forEach(function(t,j){if(S.tileRows[j]===r)rt.push({idx:t,m:S.tileMark[j]||''});});rt=rt.slice(0,10);
+        var rt=[];S.tiles.forEach(function(t,j){if(S.tileRows[j]===r)rt.push({idx:t,m:S.tileMark[j]||'',g:S.tileGrp[j]||0});});rt=rt.slice(0,10);
         if(rt.length)trows.push(rt);                       // an empty row is simply not drawn
       });
     }
@@ -580,12 +637,19 @@
       else y=tileTopBottom;                                                    // bottom
       if(pos!=='bottom')y=Math.min(y,footTop-24-blockH);                       // never run into the footer
       trows.forEach(function(r,ri){
-        var rowW=r.length*tw2+(r.length-1)*tgap;
+        // the x of each tile: tiles of one set touch (S.sets === 'tight'), a little more room either side of a set
+        var xs=[],cx2=0,tight=S.sets==='tight';
+        r.forEach(function(o,i){if(i){var same=tight&&o.g&&o.g===r[i-1].g,edge=tight&&(o.g||r[i-1].g)&&!same;cx2+=tw2+(same?tw2*1.5/174:edge?tgap*2.2:tgap);}xs.push(cx2);});
+        var rowW=(xs.length?xs[xs.length-1]:0)+tw2;
         var sx=pad+(avail-rowW)/2,ry=y+ri*(th2+rgap);
+        if(tight){var gi=0;while(gi<r.length){var gj=gi;while(gj+1<r.length&&r[gi].g&&r[gj+1].g===r[gi].g)gj++;
+          if(r[gi].g>0&&gj>gi){ctx.save();ctx.fillStyle=/^#F/i.test(t.bg1||'')?'rgba(0,0,0,.26)':'rgba(250,247,242,.22)';rr(sx+xs[gi]-4*KT,ry+th2-6*KT,xs[gj]-xs[gi]+tw2+8*KT,14*KT,6*KT);ctx.fill();ctx.restore();}   // an open set sits on a shadow
+          gi=gj+1;}}
         r.forEach(function(o,i){
-          var tx=sx+i*(tw2+tgap);
+          var tx=sx+xs[i];
           if(o.m.indexOf('w')>=0){ctx.save();ctx.fillStyle=accent;rr(tx-5*KT,ry-5*KT,tw2+10*KT,th2+10*KT,10*KT);ctx.fill();ctx.restore();}   // the winning tile
-          try{ctx.drawImage(tileImgEl(o.idx),tx,ry,tw2,th2);}catch(e){}
+          if(o.m.indexOf('b')>=0&&S.sets==='tight'){try{ctx.drawImage(tileImgEl('back'),tx,ry,tw2,th2);}catch(e){}}   // a concealed kong: its outer tiles face down
+          else{try{ctx.drawImage(tileImgEl(o.idx),tx,ry,tw2,th2);}catch(e){}}
           if(o.m.indexOf('j')>=0){   // a joker (Poin 108)
             var br=17*KT,bx2=tx+tw2-br*0.5,by2=ry+br*0.5;
             ctx.save();ctx.beginPath();ctx.arc(bx2,by2,br,0,Math.PI*2);ctx.fillStyle='#C9A227';ctx.fill();ctx.lineWidth=2*KT;ctx.strokeStyle='#fff';ctx.stroke();

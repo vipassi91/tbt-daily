@@ -283,7 +283,7 @@ window.addEventListener('hashchange',function(){if(authed){go();window.scrollTo(
 function loadList(){return api('GET',BASE()+'/events').then(function(d){A.events=d.events;A.defaults=d.defaults||A.defaults;A.hostOptions=d.hostOptions||[];}).catch(function(e){A.err=e.message;});}
 function loadOne(id){return api('GET',BASE()+'/events/'+encodeURIComponent(id)).then(function(d){A.ev=d;}).catch(function(e){A.err=e.message;render();});}
 
-function topBar(){if(ROLE==='host')return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT HOST DESK</div><span class="meta">'+esc(ME)+'</span></div><nav class="anav" aria-label="Host"><a href="/host.html">Sessions</a><a href="/admin-events" aria-current="page">Events</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events" aria-current="page">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';}
+function topBar(){if(ROLE==='host')return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT HOST DESK</div><span class="meta">'+esc(ME)+'</span></div><nav class="anav" aria-label="Host"><a href="/host.html" data-ic="calendar-blank">Sessions</a><a href="/admin-events" data-ic="ticket" aria-current="page">Events</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';return '<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" data-ic="calendar-blank">Sessions</a><a href="/admin-pemain.html" data-ic="users">Players</a><a href="/admin-events" data-ic="ticket" aria-current="page">Events</a><a href="/admin-home" data-ic="house">Homepage</a><a href="/admin-ruleset" data-ic="book-open">Rulesets</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';}
 function render(){
   var app=document.getElementById('app');
   if(!authed){
@@ -450,7 +450,7 @@ function edDraw(){
     +'<div class="field"><label for="edi">Instagram</label><input id="edi" data-ed="ig" value="'+esc(e.ig)+'" placeholder="username" autocapitalize="none"></div></div>'
     +'<div class="meta" style="margin-bottom:6px">Level (optional)</div><div class="chips">'+LEVELS.map(function(l){return '<button type="button" class="chip" data-a="edlvl" data-v="'+l[0]+'" aria-pressed="'+(e.level===l[0])+'">'+l[1]+'</button>';}).join('')+'</div>'
     +'<div class="err" id="ederr">'+esc(e.err||'')+'</div>'
-    +'<div class="acts"><button type="button" class="btn primary" data-a="edok"'+(A.busy?' disabled':'')+'>Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');
+    +'<div class="acts"><button type="button" class="btn primary" data-ic="check" data-a="edok"'+(A.busy?' disabled':'')+'>Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');
   var q=document.getElementById('edq');if(q&&e.focusQ){q.focus();q.setSelectionRange(q.value.length,q.value.length);}e.focusQ=false;
 }
 function edSave(){var e=A.ed;if(!e.name.trim()){e.err='The name is required.';edDraw();return;}
@@ -461,7 +461,7 @@ document.addEventListener('input',function(ev){var t=ev.target;if(!A.ed)return;
   if(t.id==='edteam'&&A.et)A.et.team=t.value;});
 document.addEventListener('input',function(ev){var t=ev.target;if(t.id==='edteam'&&A.et)A.et.team=t.value;});
 function etSheet(bk){A.et={id:bk.id,team:bk.team};
-  sheet('<h3>Edit team name</h3><div class="field" style="margin-top:10px"><label for="edteam">Team name *</label><input id="edteam" value="'+esc(bk.team)+'" maxlength="30"></div><p class="meta">The name must not be used by another team of this event.</p><div class="acts"><button type="button" class="btn primary" data-a="etok">Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');}
+  sheet('<h3>Edit team name</h3><div class="field" style="margin-top:10px"><label for="edteam">Team name *</label><input id="edteam" value="'+esc(bk.team)+'" maxlength="30"></div><p class="meta">The name must not be used by another team of this event.</p><div class="acts"><button type="button" class="btn primary" data-ic="check" data-a="etok">Save</button><button type="button" class="btn" data-a="close">Cancel</button></div>');}
 function mvSave(){
   var m=A.mv,rf=document.getElementById('mvref'),cost=function(ids){return ids.reduce(function(t,id){var s=sById(id);return t+(s?s.price:0);},0);},diff=cost(m.sel)-cost(m.from);
   m.to=m.sel.map(function(id){var s=sById(id);return shortDate(s.start)+' jam '+s.start.slice(11,16).replace(':','.')+' ('+modeName(s.mode)+')';}).join(' dan ');
@@ -475,7 +475,7 @@ function bkRow(b){
   var head='<button type="button" class="bk-h" data-a="tgl" data-id="'+b.id+'" aria-expanded="'+open+'"><span class="who"><b>'+(b.team?'Team '+esc(b.team)+' <span class="meta" style="font-weight:500">· '+esc(b.contact?b.contact.name:'')+'</span>':esc(b.contact?b.contact.name:'')+(b.players.length>1?' +'+(b.players.length-1):''))+'</b><span class="meta">'+seats+' seat'+(seats===1?'':'s')+' · '+(b.pay==='venue'?'pays at venue':(b.pay==='free'?'free':(b.pay==='manual'?'paid '+rp(b.paidAmount||0):rp(b.toTransfer))))+' · TBT-'+esc(b.ref)+'</span>'+(b.source&&b.source!=='online'?'<span class="src">Added by '+esc(b.addedBy==='admin'||!b.addedBy?'admin':b.addedBy)+' · '+({wa:'WhatsApp',ig:'Instagram DM',walk:'Walk-in',other:'by hand'})[b.source]+'</span>':'')+'</span><span class="bk-tags"><span class="tag '+st[1]+'">'+st[0]+'</span>'+(b.refund?'<span class="tag gold">Refund to send</span>':'')+'</span></button>';
   if(!open)return '<div class="bk">'+head+'</div>';
   var body='<div class="bk-b">'+b.players.map(function(p){
-    return '<div class="pl">'+(active?'<span class="pla"><button type="button" class="x mv" data-a="edp" data-id="'+b.id+'" data-p="'+p.id+'">Edit</button>'+(A.ev.sessions.length>1?'<button type="button" class="x mv" data-a="mvp" data-id="'+b.id+'" data-p="'+p.id+'">Move</button>':'')+(b.players.length>1?'<button type="button" class="x" data-a="rmp" data-id="'+b.id+'" data-p="'+p.id+'">Remove</button>':'')+'</span>':'')+'<div class="n"><b>'+esc(p.name)+'</b> '+(p.registered?'<span class="tag ok">TBT: '+esc(p.nickname)+'</span>':'<span class="tag grey">Guest</span>')
+    return '<div class="pl">'+(active?'<span class="pla"><button type="button" class="x mv" data-ic="pencil-simple" data-a="edp" data-id="'+b.id+'" data-p="'+p.id+'">Edit</button>'+(A.ev.sessions.length>1?'<button type="button" class="x mv" data-a="mvp" data-id="'+b.id+'" data-p="'+p.id+'">Move</button>':'')+(b.players.length>1?'<button type="button" class="x" data-a="rmp" data-id="'+b.id+'" data-p="'+p.id+'">Remove</button>':'')+'</span>':'')+'<div class="n"><b>'+esc(p.name)+'</b> '+(p.registered?'<span class="tag ok">TBT: '+esc(p.nickname)+'</span>':'<span class="tag grey">Guest</span>')
       +'<small>'+(p.wa?'<a href="https://wa.me/'+waNum(p.wa)+'" target="_blank" rel="noopener">'+esc(showWa(p.wa))+'</a>':'No WhatsApp')+(p.ig?' · <a href="https://instagram.com/'+encodeURIComponent(p.ig)+'" target="_blank" rel="noopener">@'+esc(p.ig)+'</a>':'')+' · '+(p.level?lvl(p.level):'Level not given')+'</small><small>'+p.sessions.map(function(id){var s=sById(id);return s?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' '+modeName(s.mode):'';}).join(', ')+'</small></div></div>';
   }).join('')
     +'<div class="kv"><span>Booked</span><span>'+when(b.createdAt)+'</span></div>'
@@ -496,8 +496,8 @@ function bkRow(b){
   else if(b.status==='cancelled')a='<button type="button" class="btn" data-a="wa" data-k="cancel" data-id="'+b.id+'">Send message</button>';
   if(b.refund)a='<button type="button" class="btn primary" data-a="act" data-v="refunded" data-id="'+b.id+'">Refund sent</button>'+a;
   a+='<button type="button" class="btn" data-a="copy" data-v="'+esc(link(b))+'">Copy booking link</button>';
-  if(active&&b.team)a+='<button type="button" class="btn" data-a="edt" data-id="'+b.id+'">Edit team name</button>';
-  if(active)a+='<button type="button" class="btn danger" data-a="rmb" data-id="'+b.id+'">Remove booking</button>';
+  if(active&&b.team)a+='<button type="button" class="btn" data-ic="pencil-simple" data-a="edt" data-id="'+b.id+'">Edit team name</button>';
+  if(active)a+='<button type="button" class="btn danger" data-ic="trash" data-a="rmb" data-id="'+b.id+'">Remove booking</button>';
   return '<div class="bk">'+head+body+'<div class="acts">'+a+'</div></div></div>';
 }
 function vBookings(){
@@ -516,7 +516,7 @@ function vBookings(){
     +'<div class="dayrow"><span class="meta"><b>Event day</b> · put the booked players at scoreboard tables</span><div class="chips">'+e.sessions.map(function(s){return '<a class="chip" href="#day='+e.id+'.'+s.id+'">'+(e.sessions.length>1?sLab(s)+shortDate(s.start)+' '+s.start.slice(11,16)+' · <span class="cm">'+esc(modeName(s.mode))+'</span>':'Open event day · '+esc(modeName(s.mode)))+(s.dayId?' ✓':'')+'</a>';}).join('')+'</div></div>'
     +waitCard(e)
     +(list.length?list.map(bkRow).join(''):'<div class="empty">No bookings yet.</div>')
-    +'<div class="acts"><button type="button" class="btn" data-a="list">Copy player list</button><button type="button" class="btn" data-a="reload">Refresh</button></div>';
+    +'<div class="acts"><button type="button" class="btn" data-ic="copy" data-a="list">Copy player list</button><button type="button" class="btn" data-ic="arrows-clockwise" data-a="reload">Refresh</button></div>';
 }
 function newAP(){return {name:'',wa:'',ig:'',level:'',sessions:A.ev&&A.ev.sessions.length===1?[A.ev.sessions[0].id]:[],registryId:'',nick:''};}
 function regById(id){var l=(A.ev&&A.ev.registry)||[];for(var i=0;i<l.length;i++)if(l[i].id===id)return l[i];return null;}
@@ -613,7 +613,7 @@ function vDay(){
   var count='<b style="color:var(--text)">'+d.players.length+' booked</b> · '+reg+' TBT player'+(reg===1?'':'s')+', '+(d.players.length-reg)+' guest'+(d.players.length-reg===1?'':'s');
   if(chicken)return head+'<div class="note">Chicken Hand sessions are not on the leaderboard, so no scoreboard tables are made. Seat the players as you like; the list below is everyone booked.</div>'
     +'<p class="meta" style="margin:12px 0 8px">'+count+'</p><div class="dtb">'+(d.players.length?d.players.map(function(p,i){return '<div class="seat"><span class="w">'+(i+1)+'</span><span class="nm"><b>'+esc(p.table)+'</b> '+(p.registryId?'':'<span class="tag grey">Guest</span>')+'<br><span class="meta">'+(p.level?lvl(p.level):'Level not given')+unpaid(p)+'</span></span></div>';}).join(''):'<div class="meta">Nobody has booked this session yet.</div>')+'</div>'
-    +'<div class="acts"><button type="button" class="btn" data-a="dlist">Copy player list</button></div>';
+    +'<div class="acts"><button type="button" class="btn" data-ic="copy" data-a="dlist">Copy player list</button></div>';
   var out=head;
   if(day&&day.tables.length){
     out+='<div class="card" style="margin-bottom:14px"><b>Session “'+esc(day.label)+'” has '+day.tables.length+' table'+(day.tables.length===1?'':'s')+'.</b><p class="meta" style="margin:4px 0 0">It is on the leaderboard like any other session. The names are already in the seats and registered players are linked. '+(ROLE==='host'?'Print the QR cards from your Host desk.':'Print the QR cards from the Host desk or open them in Sessions.')+'</p></div>'
@@ -621,7 +621,7 @@ function vDay(){
   }
   if(!d.waiting.length){
     out+=d.players.length?(day?'<p class="meta" style="margin:14px 0">Everyone booked is at a table.</p>':''):'<div class="empty">Nobody has booked this session yet.</div>';
-    return out+'<div class="acts"><button type="button" class="btn" data-a="dreload">Refresh</button></div>';
+    return out+'<div class="acts"><button type="button" class="btn" data-ic="arrows-clockwise" data-a="dreload">Refresh</button></div>';
   }
   var n=tableCount(),tables='',over=false;
   for(var t=0;t<n;t++){
@@ -636,7 +636,7 @@ function vDay(){
     +'<div class="drow"><span class="meta">'+(day?d.waiting.length+' not seated':count)+'</span><div class="chips">'+[['level','Group by level'],['shuffle','Shuffle'],['order','Booking order']].map(function(x){return '<button type="button" class="chip" data-a="darr" data-v="'+x[0]+'" aria-pressed="'+(d.how===x[0])+'">'+x[1]+'</button>';}).join('')+'</div></div>'
     +'<div class="dtbls">'+tables+'</div>'
     +(over?'<div class="err" style="margin-top:10px">A table has more than 4 players. Move someone first.</div>':'')
-    +'<div class="acts" style="margin-top:14px"><button type="button" class="btn primary" data-a="dmake"'+(A.busy||over||!made?' disabled':'')+'>'+(A.busy?'Making tables…':(day?'Add '+made+' table'+(made===1?'':'s'):'Create session and '+made+' table'+(made===1?'':'s')))+'</button><button type="button" class="btn" data-a="dreload">Refresh</button></div>';
+    +'<div class="acts" style="margin-top:14px"><button type="button" class="btn primary" data-a="dmake"'+(A.busy||over||!made?' disabled':'')+'>'+(A.busy?'Making tables…':(day?'Add '+made+' table'+(made===1?'':'s'):'Create session and '+made+' table'+(made===1?'':'s')))+'</button><button type="button" class="btn" data-ic="arrows-clockwise" data-a="dreload">Refresh</button></div>';
   return out;
 }
 function makeDay(){
@@ -739,7 +739,7 @@ document.addEventListener('click',function(ev){
   else if(a==='wlwa'){var wx=findW(b.dataset.id);if(wx)wlSheet(wx);}
   else if(a==='wlsent'){var wid=b.dataset.id;setTimeout(function(){closeSheet();wlAct(wid,'offered');},60);}
   else if(a==='wlback')wlAct(b.dataset.id,'waiting');
-  else if(a==='wlrm'){var wr=findW(b.dataset.id);if(wr)sheet('<h3>Remove '+esc(wr.name)+'?</h3><p class="meta" style="margin:4px 0 10px">They leave the waiting list. Nothing was paid, so there is nothing to refund.</p><div class="acts"><button type="button" class="btn danger" data-a="wlrmok" data-id="'+wr.id+'">Remove</button><button type="button" class="btn" data-a="close">Keep</button></div>');}
+  else if(a==='wlrm'){var wr=findW(b.dataset.id);if(wr)sheet('<h3>Remove '+esc(wr.name)+'?</h3><p class="meta" style="margin:4px 0 10px">They leave the waiting list. Nothing was paid, so there is nothing to refund.</p><div class="acts"><button type="button" class="btn danger" data-ic="trash" data-a="wlrmok" data-id="'+wr.id+'">Remove</button><button type="button" class="btn" data-a="close">Keep</button></div>');}
   else if(a==='wlrmok'){closeSheet();wlAct(b.dataset.id,'remove',function(){toast('Removed from the waiting list');});}
   else if(a==='wladd'){var wa2=findW(b.dataset.id);if(wa2){A.fromWait={ev:A.ev.id,id:wa2.id,name:wa2.name,wa:wa2.wa,level:wa2.level,seats:wa2.seats,sessionId:wa2.sessionId,note:wa2.note};A.add=null;location.hash='add='+A.ev.id;}}
   else if(a==='darr'){arrange(b.dataset.v);render();}
@@ -752,7 +752,7 @@ document.addEventListener('click',function(ev){
   else if(a==='rmb'){var bk2=findB(b.dataset.id),paid=bk2.status==='confirmed'||bk2.status==='review';A.rm={reason:'Asked to cancel'};
     sheet('<h3>Remove this booking?</h3><p class="meta" style="margin:4px 0 10px">'+esc(bk2.players.map(function(p){return p.name;}).join(', '))+'. '+seatsOf(bk2)+' seat'+(seatsOf(bk2)===1?' goes':'s go')+' back to the event. The booking stays in the list as Cancelled.</p><div class="meta" style="font-weight:700;color:var(--text);margin-bottom:6px">Reason</div><div class="chips">'+['Asked to cancel','No-show','Duplicate booking','Other'].map(function(r,i){return '<button type="button" class="chip" data-a="rmr" data-v="'+r+'" aria-pressed="'+(i===0)+'">'+r+'</button>';}).join('')+'</div>'
       +(paid?'<label class="ck"><input type="checkbox" id="rmref" checked><span>'+(bk2.status==='review'?'They say they transferred '+rp(bk2.toTransfer)+'.':'They paid '+rp(bk2.pay==='transfer'?bk2.total+bk2.code:bk2.total)+'.')+' Note a refund to send.</span></label>':'')
-      +'<div class="acts"><button type="button" class="btn danger" data-a="rmbok" data-id="'+bk2.id+'">Remove booking</button><button type="button" class="btn" data-a="close">Keep it</button></div>');}
+      +'<div class="acts"><button type="button" class="btn danger" data-ic="trash" data-a="rmbok" data-id="'+bk2.id+'">Remove booking</button><button type="button" class="btn" data-a="close">Keep it</button></div>');}
   else if(a==='rmr'){A.rm.reason=b.dataset.v;[].forEach.call(document.querySelectorAll('[data-a=rmr]'),function(x){x.setAttribute('aria-pressed',String(x===b));});}
   else if(a==='rmbok'){var rf=document.getElementById('rmref');closeSheet();act(b.dataset.id,{action:'remove',reason:A.rm.reason,refund:!!(rf&&rf.checked)},function(x){waSheet(x,'cancel');});}
   else if(a==='rmp'){var bk3=findB(b.dataset.id),p=bk3.players.filter(function(x){return x.id===b.dataset.p;})[0],cost=p.sessions.reduce(function(t,id){var s=sById(id);return t+(s?s.price:0);},0),paid2=bk3.status==='confirmed'||bk3.status==='review';
@@ -777,5 +777,6 @@ checkLogin().then(function(ok){if(ok){authed=true;go();return;}return hostLogin(
 render();
 </script>
 <script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
+<script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>

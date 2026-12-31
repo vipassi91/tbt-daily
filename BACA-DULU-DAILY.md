@@ -2389,3 +2389,24 @@ Database: kolom baru dibuat otomatis (`events.team_size`, `event_sessions.label`
 - Untuk Team battle, perubahan masuk ke tournament helper lewat "Update from the bookings" di Setup (sebelum undian).
 
 **Berkas yang berubah:** `index.html`, `events.html`, `admin-events.html`, `assets/js/i18n-id.js`, `functions/_events.js`, `functions/_eventsadmin.js`, dan catatan ini.
+
+## Update terbaru (v128): share hands dengan foto dan set, icon Phosphor Bold
+
+**Share hands (layout Classic, tambahan pilihan, tampilan lama tidak berubah).**
+- Background photo: tombol Add photo / Change photo / Remove photo di atas Format. Dua pilihan lapisan: Dark layer 60% (teks terang sesuai theme) dan Light layer 60% (foto di-blur lalu lapisan cream 60%, teks gelap). Tanpa foto, kartu sama seperti sebelumnya.
+- Sets: Spaced / Tight (muncul kalau tile diisi dari Pick Tiles). Spaced = seperti sebelumnya. Tight = tile satu set dirapatkan dengan jarak seperempat tebal outline (tidak overlap), antar set diberi jarak lebih lebar dan bayangan tipis di bawah open set (gelap di background terang, terang di background gelap). Baris diatur otomatis: maksimal 10 tile per baris, set tidak pernah terpotong, kedua baris dibuat serata mungkin.
+- Concealed kong pada Tight: 2 tile luar memakai gambar belakang tile (`assets/i/tile-back.png`).
+- Tap tiles to add pada Tight: tile satu set dikelompokkan dalam kotak putus-putus; tap tile set menghapus seluruh set. Pada Spaced satu tile bisa dihapus sendiri dan sisa set jadi tile lepas.
+
+**Icon Phosphor Bold (MIT, phosphoricons.com) di seluruh situs.**
+- Header, menu dan footer (`assets/js/nav.js`): semua icon diganti Phosphor Bold; icon halaman yang sedang dibuka memakai versi fill.
+- Icon bawaan di Beranda, Events, Leaderboard, Players dan halaman pemain diganti Phosphor Bold.
+- Berkas baru `assets/js/ph.js`: beri atribut `data-ic="nama"` pada elemen, icon otomatis masuk di depan teks (juga untuk elemen yang ditambahkan belakangan) dan diratakan tengah dengan teksnya.
+- Scoreboard: tab Play / Standings / Story, Players and options, Save hand, Edit / Insert before / Delete (merah) / Share di tiap hand, Make story image, New game, Save game, Clear scores, Hands table, Check patterns, Clear tiles, Save image, Share, Add/Remove photo.
+- Events: "sisa N" (tiket), Full / Penuh (gembok), badge Final (trofi), Join waiting list, pilihan bayar (bank, uang), Download ZIP, Cancel booking. Info event (Perlu diketahui) sengaja tanpa icon.
+- Leaderboard: kotak ringkasan Wind round (compass rose), Sesi, Meja, Pemain, warna icon mengikuti angkanya. Halaman pemain: judul Hand, Pola, Game dan tombol Edit profile (kotak statistik tanpa icon).
+- Tampilan kosong (belum ada pemain/game/event) diberi icon besar samar.
+- Admin dan host: menu admin, Create session, Create table, Copy link, Codes and QR, Print table card, Rename, Delete session, Download backup, Sign out, Edit player, Edit team name, Copy player list, Refresh, Save, Remove booking.
+- Cache: `nav.js`, `sb-main.js`, `sb-share.js` dan `ph.js` dimuat dengan `?v=<hash>` baru.
+
+**Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `scoreboard.html`, `host.html`, `admin-daily.html`, `admin-events.html`, `admin-home.html`, `admin-pemain.html`, `admin-ruleset.html`, `admin-stats.html`, `assets/js/nav.js`, `assets/js/ph.js` (baru), `assets/js/sb-main.js`, `assets/js/sb-share.js`, `assets/i/tile-back.png` (baru), dan catatan ini. Upload folder `assets` utuh supaya semua file di dalamnya ikut.

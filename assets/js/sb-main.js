@@ -1958,7 +1958,7 @@ function patName(l) { return PAT_ALIAS[l] || l; }
       var ev=eventFromForm();
       typedDealer=dealer;
       h+='<div id="scorePrev">'+scorePrevHtml(ev,dealer)+'</div>';
-      h+='<div class="row-actions"><button type="button" class="btn primary" data-a="save"'+(ev?'':' disabled')+'>'+(editIdx>=0?'Save changes':insIdx>=0?'Insert hand':'Save hand')+'</button>';
+      h+='<div class="row-actions"><button type="button" class="btn primary" data-ic="floppy-disk" data-a="save"'+(ev?'':' disabled')+'>'+(editIdx>=0?'Save changes':insIdx>=0?'Insert hand':'Save hand')+'</button>';
       if(editIdx>=0||insIdx>=0)h+='<button type="button" class="btn" data-a="cancel">Cancel</button>';
       h+='</div>';
       box.innerHTML=h;
@@ -1971,8 +1971,8 @@ function patName(l) { return PAT_ALIAS[l] || l; }
     // Edit and Delete only for an open game; Share only reads the hand, so players and saved games get it too
     function handButtons(x){
       var b='';
-      if(canEditHands)b+='<button type="button" class="lnk" data-a="edit" data-v="'+x.i+'">Edit</button><button type="button" class="lnk" data-a="ins" data-v="'+x.i+'">Insert before</button><button type="button" class="lnk" data-a="del" data-v="'+x.i+'">Delete</button>';
-      if(['hu','zimo','double','triple'].indexOf(x.kind)>=0)b+='<button type="button" class="lnk" data-a="shareHand" data-v="'+x.i+'">Share</button>';
+      if(canEditHands)b+='<button type="button" class="lnk" data-ic="pencil-simple" data-a="edit" data-v="'+x.i+'">Edit</button><button type="button" class="lnk" data-ic="arrow-line-up" data-a="ins" data-v="'+x.i+'">Insert before</button><button type="button" class="lnk lnk-del" data-ic="trash" data-a="del" data-v="'+x.i+'">Delete</button>';
+      if(['hu','zimo','double','triple'].indexOf(x.kind)>=0)b+='<button type="button" class="lnk" data-ic="export" data-a="shareHand" data-v="'+x.i+'">Share</button>';
       return b?'<div class="hb">'+b+'</div>':'';
     }
     rp.hands.slice().reverse().forEach(function(x){

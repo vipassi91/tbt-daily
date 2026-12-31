@@ -202,7 +202,7 @@ var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],
     var prev = document.activeElement, ov = document.createElement('div'); ov.className = 'tq-ov';
     var chip = o.kind === 'edit' ? '<span class="tq-chip tq-warn">Only for the person keeping score</span>' : o.kind === 'view' ? '<span class="tq-chip tq-ok">For the players</span>' : '';
     ov.innerHTML = '<div class="tq-sheet" role="dialog" aria-modal="true" aria-labelledby="tqh">' + chip + '<h3 id="tqh">' + esc(o.title) + '</h3>' + (o.note ? '<p class="tq-note">' + esc(o.note) + '</p>' : '') + '<div class="tq-box">' + svg(o.url) + '</div>' + (o.code ? '<div class="tq-cd">' + esc(o.code) + '</div>' : '') + addr(o.url)
-      + '<div class="tq-acts"><button type="button" class="tq-b" data-tq="copy">Copy link</button>' + (navigator.share ? '<button type="button" class="tq-b" data-tq="share">Share</button>' : '') + (o.kind === 'view' ? '<button type="button" class="tq-b" data-tq="print">Print table card</button>' : '') + '<button type="button" class="tq-b tq-p" data-tq="close">Close</button></div></div>';
+      + '<div class="tq-acts"><button type="button" class="tq-b" data-ic="link" data-tq="copy">Copy link</button>' + (navigator.share ? '<button type="button" class="tq-b" data-ic="export" data-tq="share">Share</button>' : '') + (o.kind === 'view' ? '<button type="button" class="tq-b" data-ic="printer" data-tq="print">Print table card</button>' : '') + '<button type="button" class="tq-b tq-p" data-tq="close">Close</button></div></div>';
     function close() { document.removeEventListener('keydown', key, true); ov.remove(); if (prev && prev.focus) prev.focus(); if (o.onClose) o.onClose(); }
     function key(e) { if (e.key === 'Escape') { e.stopPropagation(); close(); } else if (e.key === 'Tab') { var f = ov.querySelectorAll('button'); if (!f.length) return; var a = f[0], z = f[f.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } } }
     ov.addEventListener('click', function (e) {
@@ -310,7 +310,7 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" aria-current="page">Sessions</a><a href="/admin-pemain.html">Players</a><a href="/admin-events">Events</a><a href="/admin-home">Homepage</a><a href="/admin-ruleset">Rulesets</a><a href="/leaderboard" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():sTabs()+(stab==='check'?viewCheck():viewDays()))+'</main>';
+  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" data-ic="calendar-blank" aria-current="page">Sessions</a><a href="/admin-pemain.html" data-ic="users">Players</a><a href="/admin-events" data-ic="ticket">Events</a><a href="/admin-home" data-ic="house">Homepage</a><a href="/admin-ruleset" data-ic="book-open">Rulesets</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():sTabs()+(stab==='check'?viewCheck():viewDays()))+'</main>';
 }
 function doLogin(){
   password=document.getElementById('pw').value;
@@ -324,10 +324,10 @@ function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){}
 
 function viewDays(){
   setTimeout(bkInfo,0);   // the page is drawn from this text first, then the backup date is filled in
-  return '<div class="card"><h3 style="margin-bottom:12px">New session</h3><div class="frow"><div class="field"><label>Session name</label><input id="ndl" placeholder="Fun Tournament" value="'+esc(nd.label)+'" oninput="nd.label=this.value"></div><div class="field"><label>Date</label><input id="ndd" type="date" value="'+esc(nd.date)+'" oninput="nd.date=this.value"></div></div><button class="btn primary" onclick="createDay()">Create session</button></div>'
+  return '<div class="card"><h3 style="margin-bottom:12px">New session</h3><div class="frow"><div class="field"><label>Session name</label><input id="ndl" placeholder="Fun Tournament" value="'+esc(nd.label)+'" oninput="nd.label=this.value"></div><div class="field"><label>Date</label><input id="ndd" type="date" value="'+esc(nd.date)+'" oninput="nd.date=this.value"></div></div><button class="btn primary" data-ic="calendar-plus" onclick="createDay()">Create session</button></div>'
     +'<h3 style="margin:22px 0 4px">All sessions</h3>'
     +(days.length?days.map(function(d){return '<div class="dayrow" onclick="openDay(\''+esc(d.id)+'\')"><div><strong>'+esc(d.label)+'</strong><div class="meta">'+esc(fmtDate(d.date))+' \u00b7 '+d.table_count+(d.table_count===1?' table':' tables')+(d.created_by_name?' \u00b7 by '+esc(d.created_by_name):'')+'</div></div><span class="meta">\u203a</span></div>';}).join(''):'<div class="empty">No sessions yet.</div>')
-    +'<div class="card" style="margin-top:22px"><h3 style="margin-bottom:6px">Backup</h3><p class="meta" style="margin:0 0 12px">The whole database in one file (players, sessions, tables, events, bookings, tournaments, settings). Download it now and then, for example once a week, and keep it in Google Drive.</p><p id="bkLast" style="margin:0 0 12px;font-weight:600"></p><button class="btn" id="bkBtn" onclick="backup()">Download backup</button> <span class="meta" id="bkMsg"></span></div>';
+    +'<div class="card" style="margin-top:22px"><h3 style="margin-bottom:6px">Backup</h3><p class="meta" style="margin:0 0 12px">The whole database in one file (players, sessions, tables, events, bookings, tournaments, settings). Download it now and then, for example once a week, and keep it in Google Drive.</p><p id="bkLast" style="margin:0 0 12px;font-weight:600"></p><button class="btn" id="bkBtn" data-ic="download-simple" onclick="backup()">Download backup</button> <span class="meta" id="bkMsg"></span></div>';
 }
 // when the last backup was made: red after 7 days
 function bkShow(iso){var e=document.getElementById('bkLast');if(!e)return;
@@ -414,19 +414,19 @@ function createDay(){
 function viewDay(){
   var d=day;
   return '<button class="lnk" style="color:var(--accent);font-weight:700;padding:0 0 10px" onclick="day=null;render()">\u2039 All sessions</button>'
-    +(renaming?renameForm(d):'<h2>'+esc(d.label)+'</h2>')+'<div class="meta" style="margin-bottom:4px">'+esc(fmtDate(d.date))+(d.createdBy?' \u00b7 by '+esc(d.createdBy):'')+' \u00b7 <a href="/leaderboard?sesi='+encodeURIComponent(d.id)+'" target="_blank">View this session on the public page</a></div><div class="meta" style="margin-bottom:12px;display:flex;gap:18px">'+(renaming?'':'<button class="lnk" style="padding:10px 0;color:var(--accent)" onclick="startRename()">Rename</button>')+'<button class="lnk" style="padding:10px 0;color:var(--red)" onclick="delDay()">Delete session</button></div>'
+    +(renaming?renameForm(d):'<h2>'+esc(d.label)+'</h2>')+'<div class="meta" style="margin-bottom:4px">'+esc(fmtDate(d.date))+(d.createdBy?' \u00b7 by '+esc(d.createdBy):'')+' \u00b7 <a href="/leaderboard?sesi='+encodeURIComponent(d.id)+'" target="_blank">View this session on the public page</a></div><div class="meta" style="margin-bottom:12px;display:flex;gap:18px">'+(renaming?'':'<button class="lnk" style="padding:10px 0;color:var(--accent)" onclick="startRename()">Rename</button>')+'<button class="lnk" data-ic="trash" style="padding:10px 0;color:var(--red)" onclick="delDay()">Delete session</button></div>'
     +'<datalist id="pnames">'+names.map(function(n){return '<option value="'+esc(n)+'">';}).join('')+'</datalist>'
     +'<div class="card"><h3 style="margin-bottom:12px">Add table</h3><div class="field"><label>Table name</label><input id="ntl" value="'+esc(nt.label)+'" oninput="nt.label=this.value"></div><div class="meta" style="margin:-4px 0 10px">Player names can be left empty. The host can fill them in later from the scoreboard.</div><div class="frow">'
     +[0,1,2,3].map(function(i){return '<div class="field"><label>Player '+(i+1)+' (optional)</label><input id="ntp'+i+'" list="pnames" autocomplete="off" placeholder="Fill in later" value="'+esc(nt.p[i])+'" oninput="nt.p['+i+']=this.value"></div>';}).join('')
-    +'</div><button class="btn primary" onclick="createTable()">Create table</button></div>'
+    +'</div><button class="btn primary" data-ic="plus" onclick="createTable()">Create table</button></div>'
     +'<h3 style="margin:22px 0 10px">Tables</h3>'
     +(d.tables.length?d.tables.map(tableItem).join(''):'<div class="empty">No tables yet.</div>');
 }
 function tableItem(t){
   var base=location.origin+'/scoreboard.html?';
   return '<div class="tcard"><div class="th"><div><strong>'+esc(t.label)+'</strong> <span class="mb">'+esc(modeLabel(t.mode))+'</span>'+(t.createdBy?' <span class="mb">by '+esc(t.createdBy)+'</span>':'')+'<div class="meta">'+t.players.map(function(p){return esc(p.name);}).join(', ')+'</div><div class="meta">'+progText(t)+'</div><div class="meta">'+esc(rulesLine(t))+'</div></div><div>'+(t.locked?'<button class="lnk" onclick="unlockTable(\''+t.code+'\')">Unlock</button> ':'')+(t.events>0?'<button class="lnk" onclick="openFix(\''+t.code+'\')">Fix players</button> ':'')+(modeSiblings(t.mode).length>1?'<button class="lnk" onclick="openMode(\''+t.code+'\')">Change mode</button> ':'')+'<button class="lnk" onclick="delTable(\''+t.code+'\')">Delete</button></div></div>'
-    +'<div class="cr"><span class="cl">Host</span><span class="code">'+t.code+'</span><a class="btn sm" href="'+base+'code='+t.code+'" target="_blank">Open</a><button class="btn sm" onclick="copyLink(\'host\',\''+t.code+'\')">Copy link</button><button class="btn sm" data-qr="host" data-code="'+t.code+'" data-label="'+esc(t.label)+'">QR</button></div>'
-    +'<div class="cr"><span class="cl">Players</span><span class="code">'+t.view_code+'</span><a class="btn sm" href="'+base+'view='+t.view_code+'" target="_blank">Open</a><button class="btn sm" onclick="copyLink(\'view\',\''+t.view_code+'\')">Copy link</button><button class="btn sm" data-qr="view" data-code="'+t.view_code+'" data-label="'+esc(t.label)+'">QR</button></div>'
+    +'<div class="cr"><span class="cl">Host</span><span class="code">'+t.code+'</span><a class="btn sm" href="'+base+'code='+t.code+'" target="_blank">Open</a><button class="btn sm" data-ic="link" onclick="copyLink(\'host\',\''+t.code+'\')">Copy link</button><button class="btn sm" data-qr="host" data-code="'+t.code+'" data-label="'+esc(t.label)+'">QR</button></div>'
+    +'<div class="cr"><span class="cl">Players</span><span class="code">'+t.view_code+'</span><a class="btn sm" href="'+base+'view='+t.view_code+'" target="_blank">Open</a><button class="btn sm" data-ic="link" onclick="copyLink(\'view\',\''+t.view_code+'\')">Copy link</button><button class="btn sm" data-qr="view" data-code="'+t.view_code+'" data-label="'+esc(t.label)+'">QR</button></div>'
     +'<div class="meta" style="margin-top:6px">Or just share the code (host or players), then open <a href="/masuk.html" target="_blank">'+location.origin+'/masuk.html</a> and type the code</div></div>';
 }
 function createTable(){
@@ -596,5 +596,6 @@ function modeKey(e){if(e.key==='Escape')closeMode();}
 })();
 </script>
 <script>new MutationObserver(function(){var c=document.querySelector('.anav [aria-current]');if(!c||c.__s)return;c.__s=1;var n=c.parentNode,a=n.getBoundingClientRect(),b=c.getBoundingClientRect();n.scrollLeft+=b.left-a.left-(a.width-b.width)/2;}).observe(document.body,{childList:true,subtree:true});</script>
+<script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>

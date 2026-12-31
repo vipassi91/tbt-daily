@@ -370,8 +370,8 @@ a:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
 /* navigation: the way back to the leaderboard, and hand actions big enough to tap */
 a.brandmark{text-decoration:none;color:inherit;min-height:40px}
 .backlink{display:inline-flex;align-items:center;min-height:40px;padding:0 4px;color:var(--accent);font-size:14px;font-weight:500;text-decoration:none;white-space:nowrap}
-.hb{gap:4px;margin:0 0 -8px -12px}
-.hb .lnk{padding:12px;min-height:40px;display:inline-flex;align-items:center}
+.hb{gap:2px;margin:0 0 -8px -8px;flex-wrap:wrap}
+.hb .lnk{padding:12px 8px;min-height:40px;display:inline-flex;align-items:center;white-space:nowrap}.hb .lnk>svg.ph{margin-right:.3em}.hb .lnk-del{color:#B42318}
 
 /* standings: tap a row for the player's statistics; the score digits all stand the same height */
 .rk{flex-wrap:wrap;cursor:pointer}
@@ -483,9 +483,9 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
   </div>
 </header>
 <div class="tabs" role="group" aria-label="Sections">
-  <button class="tab" type="button" data-tab="play" aria-pressed="true">Play</button>
-  <button class="tab" type="button" data-tab="rank" aria-pressed="false">Standings</button>
-<button class="tab" type="button" data-tab="story" aria-pressed="false">Story</button>
+  <button class="tab" type="button" data-tab="play" data-ic="play" aria-pressed="true">Play</button>
+  <button class="tab" type="button" data-tab="rank" data-ic="ranking" aria-pressed="false">Standings</button>
+<button class="tab" type="button" data-tab="story" data-ic="image-square" aria-pressed="false">Story</button>
 </div>
 
 <div class="duo" id="duo">
@@ -495,7 +495,7 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
   <p class="lede">Tap what happened and the points. The app keeps score and sends each round to the Story tab.</p>
 
   <details class="card" id="gsetup" open>
-    <summary><span class="gl">Players and options</span><span class="gtag"><span class="pill" id="gsTag"></span></span><span class="gsub" id="gsSub"></span></summary>
+    <summary><span class="gl" data-ic="sliders-horizontal">Players and options</span><span class="gtag"><span class="pill" id="gsTag"></span></span><span class="gsub" id="gsSub"></span></summary>
     <p class="hint" id="setupNote" style="margin:8px 0 12px"></p>
     <p class="hint" id="seatHint" hidden style="margin:0 0 10px">Seat rotation is on: enter the players in seating order, East first, then counter-clockwise (South, West, North).</p>
 <div class="names" id="gnames"></div>
@@ -662,13 +662,13 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
   <div class="card" id="ghist"></div>
   <div class="card" id="lockBanner" hidden><b>Saved as final.</b><p class="hint" style="margin:6px 0 0">This game is locked and can’t be edited anymore. If something needs fixing, ask the admin to reopen it.</p></div>
   <div id="lockBar" hidden>
-    <div class="row-actions"><button class="btn primary" id="lockBtn" type="button">Save game</button></div>
+    <div class="row-actions"><button class="btn primary" id="lockBtn" data-ic="floppy-disk" type="button">Save game</button></div>
     <p class="hint">Save when the game is over. After saving, it can’t be edited anymore.</p>
     <p class="hint" id="lockMsg"></p>
   </div>
   <div class="row-actions">
-    <button class="btn primary" id="gstory" type="button">Make story image</button>
-    <button class="btn" id="gnew" type="button">New game</button>
+    <button class="btn primary" id="gstory" data-ic="image-square" type="button">Make story image</button>
+    <button class="btn" id="gnew" data-ic="arrow-counter-clockwise" type="button">New game</button>
   </div>
 </div>
 
@@ -681,7 +681,7 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
     <div class="chips" id="rkChips"></div>
     <div id="rkBody" style="margin-top:8px"></div>
   </div>
-  <div class="row-actions"><button class="btn primary" id="rkStory" type="button">Make story image</button></div>
+  <div class="row-actions"><button class="btn primary" id="rkStory" data-ic="image-square" type="button">Make story image</button></div>
 </div>
 
 </div>
@@ -731,8 +731,8 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
         <div id="rows"></div>
         <div class="hrow totals" id="totals"></div>
         <div class="row-actions">
-          <button class="btn" id="add" type="button">Add hand</button>
-          <button class="btn" id="reset" type="button">Clear scores</button>
+          <button class="btn" id="add" data-ic="plus" type="button">Add hand</button>
+          <button class="btn" id="reset" data-ic="eraser" type="button">Clear scores</button>
         </div>
         <p class="hint" id="hint" hidden>Many hands make the numbers small on a story. Around 12 or fewer reads best.</p>
       </div>
@@ -741,7 +741,7 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
 
     <div class="card">
       <h2>Style</h2>
-      <div class="field"><label>Card</label><div class="seg" id="cardfmt"><button type="button" class="btn" data-k="hands">Hands table</button><button type="button" class="btn" data-k="result">Result</button></div></div>
+      <div class="field"><label>Card</label><div class="seg" id="cardfmt"><button type="button" class="btn" data-k="hands" data-ic="table">Hands table</button><button type="button" class="btn" data-k="result">Result</button></div></div>
       <div class="themes" id="themes"></div>
       <div class="field"><label>Format</label><div class="seg" id="format"></div></div>
       <div class="field"><label>Background</label><div class="seg" id="bg"></div></div>
@@ -754,8 +754,8 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
   <section class="stage" aria-label="Story preview">
     <div class="frame"><canvas id="c" width="1080" height="1920" role="img" aria-label="Scoreboard story preview"></canvas></div>
     <div class="actions">
-      <button class="btn primary" id="save" type="button">Save image</button>
-      <button class="btn" id="share" type="button" hidden>Share</button>
+      <button class="btn primary" id="save" data-ic="download-simple" type="button">Save image</button>
+      <button class="btn" id="share" data-ic="export" type="button" hidden>Share</button>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </section>
@@ -785,13 +785,13 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
       <div class="patmodal-body" id="tmBody">
         <div class="tm-info" id="tmInfo"></div>
         <div id="tmHand"></div>
-        <div class="tm-tools"><button type="button" class="btn" id="tmClear">Clear tiles</button><button type="button" class="tm-replink" id="tmRepBtn" aria-expanded="false">Report a problem</button></div>
+        <div class="tm-tools"><button type="button" class="btn" id="tmClear" data-ic="eraser">Clear tiles</button><button type="button" class="tm-replink" id="tmRepBtn" aria-expanded="false">Report a problem</button></div>
         <div class="tm-rep" id="tmRep" hidden></div>
         <div class="tm-res" id="tmRes" aria-live="polite"></div>
         <div id="tmPal"></div>
         <div id="tmWin"></div>
       </div>
-      <div class="patmodal-footer tm-foot"><button type="button" class="btn" id="tmCancelBtn">Cancel</button><button type="button" class="btn primary" id="tmUseBtn" disabled>Check patterns</button></div>
+      <div class="patmodal-footer tm-foot"><button type="button" class="btn" id="tmCancelBtn">Cancel</button><button type="button" class="btn primary" id="tmUseBtn" data-ic="list-checks" disabled>Check patterns</button></div>
     </div>
   </div>
   <div class="patmodal-overlay" id="patModal" hidden>
@@ -832,8 +832,8 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
       </div></div>
     </div>
     <div class="patmodal-footer">
-      <button type="button" class="btn primary" id="shareSaveBtn" style="width:100%">Save image</button>
-      <button type="button" class="btn" id="shareShareBtn" style="width:100%;margin-top:8px" hidden>Share</button>
+      <button type="button" class="btn primary" id="shareSaveBtn" data-ic="download-simple" style="width:100%">Save image</button>
+      <button type="button" class="btn" id="shareShareBtn" data-ic="export" style="width:100%;margin-top:8px" hidden>Share</button>
       <p class="status" id="shareStatus" role="status" aria-live="polite" style="margin-top:8px"></p>
     </div>
   </div>
@@ -846,7 +846,7 @@ button,.chip,.btn,[data-tm],.tm-pt,.tm-tb,.tm-wb,.tm-fb,.tm-meld{touch-action:ma
 </footer>
 
 <script src="/assets/js/sb-rules.js?v=13955fa548"></script>
-<script src="/assets/js/sb-main.js?v=918400ac9c"></script>
+<script src="/assets/js/sb-main.js?v=fb97ed1316"></script>
 <script>
 // The summary at the top of every Pick Patterns window (TBT, HK Classic, MCR): it stays in view while the patterns are picked.
 // o: {n, unit, pill:{cls:'ok'|'bad'|'', text}, pay, tags:[{label, count, p, rm}], rmAttr, note}
@@ -884,7 +884,7 @@ window.ppSumHtml = function (o) {
 </style>
 <script src="/assets/js/sb-patterns.js?v=59a7209850"></script>
 
-<script src="/assets/js/sb-share.js?v=cb49460e69"></script>
+<script src="/assets/js/sb-share.js?v=79d4b2c9a2"></script>
 <script>
 // Back link goes to the session this table was opened from, and the tab title names the table.
 (function(){
@@ -913,5 +913,6 @@ function load(){if(el)return;el=document.createElement('script');el.src=src;el.o
 window.sbTiles=function(f){if(done)return f();q.push(f);note('Loading…');load();};
 if(document.readyState==='complete')setTimeout(load,150);else window.addEventListener('load',function(){setTimeout(load,150);});})();
 </script>
+<script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>
