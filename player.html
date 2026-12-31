@@ -256,6 +256,7 @@ button.pf-av{cursor:pointer}
 .pf-c2{text-align:center}
 
 .pp-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:12px;margin:0 0 16px}
+.yr-pick{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.yr-pick h3{margin:0}.yr-ys{display:flex;gap:6px;flex-wrap:wrap}.yr-y{min-height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--text);font:500 13px var(--sans);cursor:pointer}.yr-y[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--onaccent)}.yr-off{font-size:13px;color:var(--muted);margin:8px 0 0}
 .pp-strip{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);border-radius:16px;background:var(--surface);overflow:hidden}
 .pp-strip>div{padding:12px 8px;text-align:center;border-left:1px solid var(--line);min-width:0}.pp-strip>div:first-child{border-left:0}
 .pp-strip b{display:block;font-family:var(--display);font-weight:900;font-size:22px;line-height:1.1;font-variant-numeric:lining-nums tabular-nums}
@@ -632,7 +633,7 @@ function content(){
     +'<div class="pp-filters">'+filters+'</div>'
     +'<div class="pp-strip"><div><b>'+t.games+'</b><span>Games</span></div><div><b>'+t.winds+'</b><span>Wind rounds</span></div><div><b>'+t.wf+'</b><span>1st in wind rounds</span></div><div><b>'+(t.hands?Math.round(t.won/t.hands*100)+'%':'-')+'</b><span>Win rate</span></div></div>'
     +(!(ready&&S.period===lm)&&/^\d{4}-\d{2}$/.test(S.period)&&wrOpenFor(S.period)&&games().some(function(g){return periodOk(g.date);})?(isOwner()?'<button type="button" class="wr-btn" data-wrap="1">'+esc(MONTHS[+S.period.slice(5,7)-1])+' Wrapped</button>':(!S.me?'<button type="button" class="wr-btn ghost" data-pf="claim">Is this you? Sign in for your '+esc(MONTHS[+S.period.slice(5,7)-1])+' Wrapped</button>':'')):'')
-    +statsCard(t);
+    +statsCard(t)+yrSlot();
   var shown=S.showAll?t.gs:t.gs.slice(0,SHOWN);
   var right='<div class="pp-h"><h3 data-ic="list-bullets">Games ('+t.games+')</h3><span>Newest first</span></div>'+(t.games?(S.shown=shown).map(gameCard).join('')+(t.games>shown.length?'<button type="button" class="pp-more" data-more="1">Show all '+t.games+' games</button>':''):'<p class="empty">No games in this period and mode yet.<br>Try another period or mode.</p>');
   return '<div class="pp-two"><div>'+left+'</div><div>'+right+'</div></div>';
@@ -725,6 +726,57 @@ function pfInit(){
     if(j&&j.signedIn){S.me={id:j.id,nickname:j.nickname};try{TBTNAV.setMe(j.id,j.nickname);}catch(e){}if(S.status==='ok')render();}
   }).catch(function(){});
 }
+// ---------- the year recap: the player's year as share cards, the same card set as a tournament recap (not Wrapped) ----------
+// shown from 1 December to 31 January (the year just ending or just ended), when the player has games in that year; public like the rest of the page
+var MON3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function yrYear(){var d=todayStr(),y=+d.slice(0,4),m=+d.slice(5,7);return m===12?String(y):m===1?String(y-1):'';}
+function yrNum(n){return Number(n).toLocaleString('en-US').replace(/,/g,'.');}
+function yrSigned(n){n=Math.round(n*100)/100;return (n>0?'+':'')+yrNum(n);}
+function yrDeck(Y){
+  var P=S.data.player,gs=games().filter(function(g){return (g.date||'').slice(0,4)===Y;});if(!gs.length)return null;
+  var tb=gs.filter(function(g){return famOf(g.mode||'casual')==='tbt';}),sum=function(a,k){return a.reduce(function(t,g){return t+(+g[k]||0);},0);};
+  var hands=sum(gs,'hands'),won=sum(gs,'won'),zimo=sum(gs,'zimo'),deal=sum(gs,'dealIns'),winds=sum(gs,'winds'),firsts=gs.filter(function(g){return g.rank===1;}).length,net=sum(tb,'net'),wonT=sum(tb,'won'),pts=sum(tb,'ptsSum');
+  var days={};gs.forEach(function(g){days[g.date]=1;});
+  var pats={};gs.forEach(function(g){Object.keys(g.patterns||{}).forEach(function(k){if(!WR_BONUS.test(k))pats[k]=(pats[k]||0)+g.patterns[k];});});
+  var pl=Object.keys(pats).map(function(k){return [k,pats[k]];}).sort(function(a,b){return b[1]-a[1];});
+  var cards=[],dm=function(d){return (+d.slice(8,10))+' '+MON3[+d.slice(5,7)-1];};
+  // the biggest hand of the year (TBT modes), with its tiles when they were picked
+  var bh=null;tb.forEach(function(g){if(g.bh&&(!bh||g.bh.d>bh.h.d))bh={h:g.bh,g:g};});
+  if(bh)cards.push({k:'big',title:'Biggest hand of my year',nick:dm(bh.g.date)+(bh.g.session?' · '+bh.g.session:''),name:P.nickname,big:String(bh.h.p!=null?bh.h.p:bh.h.d),unit:bh.h.p!=null?'points':'net',detail:(bh.h.c||[]).filter(function(c){return !WR_BONUS.test(c[0]);}).map(function(c){return c[0];}).slice(0,4).join(' · '),sub:(bh.h.k==='zimo'?'Zi Mo':'Hu')+' · '+yrSigned(bh.h.d),tiles:bh.h.t?{h:bh.h.t.h,m:bh.h.t.m,w:bh.h.t.w,f:bh.h.t.f||[]}:null});
+  // the best and the hardest session, and the best month (net score, TBT modes)
+  var byDay={},byMon={};tb.forEach(function(g){var k=g.date;byDay[k]=byDay[k]||{net:0,n:0,label:g.session};byDay[k].net+=+g.net||0;byDay[k].n++;var m=k.slice(0,7);byMon[m]=byMon[m]||{net:0,n:0};byMon[m].net+=+g.net||0;byMon[m].n++;});
+  var dk=Object.keys(byDay).sort(function(a,b){return byDay[b].net-byDay[a].net;});
+  if(dk.length&&byDay[dk[0]].net>0)cards.push({k:'session',title:'My best session',nick:byDay[dk[0]].label||'',name:dm(dk[0]),big:yrSigned(byDay[dk[0]].net),unit:'net score',detail:byDay[dk[0]].n+(byDay[dk[0]].n===1?' table':' tables')});
+  var mk=Object.keys(byMon).sort(function(a,b){return byMon[b].net-byMon[a].net;});
+  if(mk.length>1&&byMon[mk[0]].net>0)cards.push({k:'month',title:'My month',nick:'The best month of the year',name:MONTHS[+mk[0].slice(5,7)-1],big:yrSigned(byMon[mk[0]].net),unit:'net score',detail:byMon[mk[0]].n+(byMon[mk[0]].n===1?' table':' tables')});
+  // the longest run of hands won
+  var st=0,stg=null;gs.forEach(function(g){if((g.streak||0)>st){st=g.streak;stg=g;}});
+  if(st>=2)cards.push({k:'streak',title:'Hot streak',nick:'Most hands won in a row',name:P.nickname,big:String(st),unit:'hands in a row',detail:dm(stg.date)+(stg.session?' · '+stg.session:'')});
+  // the pattern collection of the year
+  if(pl.length)cards.push({k:'collect',title:'My pattern collection',nick:'Different patterns this year',name:P.nickname,big:String(pl.length),unit:pl.length===1?'pattern':'patterns',detail:pl.slice(0,3).map(function(p){return p[0]+' ×'+p[1];}).join(' · ')});
+  // who sat at my tables most
+  var mate={};gs.forEach(function(g){(g.tb||[]).forEach(function(r){if(!r[3]&&r[0]&&!/^(Player [1-4]|Shadow \d+)$/.test(r[0]))mate[r[0]]=(mate[r[0]]||0)+1;});});
+  var mt=Object.keys(mate).sort(function(a,b){return mate[b]-mate[a];});
+  if(mt.length&&mate[mt[0]]>=2){var tie=mt.filter(function(n){return mate[n]===mate[mt[0]];});if(tie.length<=3)cards.push({k:'partner',title:'My table mate',nick:'Shared the most tables with me',name:tie.join(' · '),many:tie.length>1,big:String(mate[mt[0]]),unit:'tables together'});}
+  // the hardest session, just for fun
+  if(dk.length>1&&byDay[dk[dk.length-1]].net<0){var hd=dk[dk.length-1];cards.push({k:'hard',title:'My hardest session',nick:byDay[hd].label||'',name:dm(hd),big:yrSigned(byDay[hd].net),unit:'net score',detail:'Every session teaches something',fun:true});}
+  return {title:P.nickname,date:Y,file:'tbt-'+Y+'-recap-'+slugOf(P.nickname),heading:Y+' recap',note:'Tap a card to share it',
+    coverTitle:Y+' recap',coverNick:P.nickname,coverStats:[[yrNum(gs.length),'tables'],[yrNum(winds),'wind rounds'],[yrNum(hands),'hands']],
+    stats:{title:'My year in numbers',nick:'At the table',cells:[[yrNum(won),'hands won'],[hands?String(Math.round(won/hands*1000)/10).replace('.',',')+'%':'-','win rate'],[yrNum(zimo),'Zi Mo'],[yrNum(deal),'deal-ins'],[tb.length?yrSigned(net):'-','net score, TBT modes'],[yrNum(firsts),'first places at a table']],
+      fav:pl.length?pl[0][0]:'',favN:pl.length?pl[0][1]:0,rare:pl.length>1?pl[pl.length-1][0]:''},
+    cards:cards};
+}
+// only the page's owner (signed in) sees it: in December and January the year just ending opens by itself; every year played can be opened any time
+function yrYears(){var d=todayStr(),cy=+d.slice(0,4),dec=+d.slice(5,7)===12,ys={};games().forEach(function(g){var y=+(g.date||'').slice(0,4);if(y&&(y<cy||(y===cy&&dec)))ys[y]=1;});return Object.keys(ys).sort().reverse();}
+function yrSlot(){
+  if(!isOwner())return '';var ys=yrYears();if(!ys.length)return '';
+  if(S.yrSel===undefined){var w=yrYear();S.yrSel=w&&ys.indexOf(w)>=0?w:null;}
+  var Y=S.yrSel,d=null;if(Y){d=S.yrD&&S.yrD.y===Y&&S.yrD.n===games().length?S.yrD.d:(S.yrD={y:Y,n:games().length,d:yrDeck(Y)}).d;}
+  if(d)setTimeout(function(){var el=document.getElementById('yrP');if(el&&window.TBTYR&&el.__deck!==d){el.__deck=d;TBTYR.mount(el,d);}},0);
+  return '<div class="card" style="margin-top:12px"><div class="yr-pick"><h3 data-ic="trophy">Year recap</h3><div class="yr-ys">'+ys.map(function(y){return '<button type="button" class="yr-y" data-yry="'+y+'" aria-pressed="'+(y===Y)+'">'+y+'</button>';}).join('')+'</div></div>'
+    +(d?'<div id="yrP" style="margin-top:12px"></div>':'<p class="yr-off">Your year at the table as share cards. Pick a year.</p>')+'</div>';
+}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-yry]');if(!b)return;S.yrSel=b.dataset.yry===S.yrSel?null:b.dataset.yry;render();});
 function render(){
   var sheet=(S.menu&&!isWide()&&S.status==='ok')?menuSheet(S.menu):'';
   sheet+=(S.status==='ok'?pfSheet():'');
@@ -1126,6 +1178,7 @@ function load(){
 readUrl();load();
 })();
 </script>
+<script src="/assets/js/yrecap.js?v=aa8f3edcae"></script>
 <script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>
