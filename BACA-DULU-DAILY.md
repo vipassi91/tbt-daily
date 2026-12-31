@@ -2433,3 +2433,13 @@ Format kartunya sama dengan recap turnamen (bukan Wrapped): cover, angka, podium
 - Endpoint baru `GET /api/admin/recap?year=2026` (admin saja, dibaca saat halaman dibuka).
 
 **Berkas yang berubah:** `admin-recap.html` (baru), `assets/js/yrecap.js` (baru), `functions/api/admin/recap.js` (baru), `player.html`, menu admin di `admin-daily.html`, `admin-pemain.html`, `admin-events.html`, `admin-home.html`, `admin-ruleset.html`, `admin-stats.html`, dan catatan ini. Upload folder `assets` dan `functions` utuh supaya semua file di dalamnya ikut.
+
+## Update terbaru (v131): Recap tahunan per mode
+
+- **Seluruh recap ikut pilihan "Count"** (sebelumnya hanya podium dan standings yang berubah). Di halaman admin Recap dan di Recap tahunan pemain (label "Hitung" di bahasa Indonesia).
+- Pilihan: **All modes**, lalu tiap family (All TBT modes, All MCR, All HK Classic, All Riichi, All Poin 108) dan sub-modenya (Default, Casual, MCR-8, dan seterusnya), dengan jumlah mejanya. Default: All TBT modes. Pemain hanya melihat mode yang ia mainkan tahun itu; kalau cuma satu mode, pilihannya tidak muncul.
+- Family atau mode: semua kartu dihitung dari meja mode itu saja (angka, podium, standings top 32, hand terbesar, penghargaan, sesi dan bulan teramai, event dan kursi terbooking). Nama mode tertulis di cover; satuan ikut modenya (Riichi: han).
+- All modes: hanya yang bisa dijumlahkan lintas mode (sesi, meja, wind round, hand, Zi Mo, hand menang, win rate, deal-in, juara 1 di meja, paling rajin, Iron Wall, paling dermawan, hot streak, sesi dan bulan teramai, koleksi pola, teman semeja). Skor dan poin tidak ikut, jadi tanpa podium, standings, hand terbesar, sesi terbaik/terberat dan bulan terbaik.
+- Meja yang belum ada hand-nya tidak dihitung di mana pun, termasuk di jumlah meja pada pilihan.
+
+**Berkas yang berubah:** `admin-recap.html`, `player.html`, `assets/js/yrecap.js`, `functions/api/admin/recap.js`, dan catatan ini. Upload folder `assets` dan `functions` utuh supaya semua file di dalamnya ikut.

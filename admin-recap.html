@@ -217,21 +217,22 @@ table.as-t{width:100%;border-collapse:collapse;font-size:13px;font-variant-numer
 var LOGO='/assets/i/cfad30e8e7.png';
 var password=sessionStorage.getItem('tbt-admin-pw')||'';
 if(!password&&/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';
-var authed=false,loginError='',loadError='',D=null,busy=false,YEAR=String(new Date().getFullYear()),SM='tbt';   // SM: whose standings the podium and standings cards show (all TBT modes, or one mode)
+var authed=false,loginError='',loadError='',D=null,busy=false,YEAR=String(new Date().getFullYear()),SC='fam:tbt';   // SC: what the whole recap counts: one family of modes (fam:...) or one mode (mode:...)
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
 function H(){return {'Authorization':'Bearer '+password};}
 function checkLogin(){if(!password)return Promise.resolve(false);return fetch('/api/admin/login',{method:'POST',headers:H()}).then(function(r){window.__loginStatus=r.status;return r.ok;}).catch(function(){return false;});}
 function doLogin(){password=document.getElementById('pw').value;checkLogin().then(function(ok){if(!ok){loginError=window.__loginStatus===429?'Too many wrong passwords. Try again in 15 minutes.':'Wrong password.';render();return;}
   if(/(?:^|; )tbt_admin_on=1/.test(document.cookie))password='__session__';sessionStorage.setItem('tbt-admin-pw',password);authed=true;loginError='';load();});}
 function logout(){fetch('/api/admin/login',{method:'DELETE'}).catch(function(){});sessionStorage.removeItem('tbt-admin-pw');password='';authed=false;render();}
-function load(){busy=true;D=null;render();return fetch('/api/admin/recap?year='+YEAR,{headers:H(),cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'x');return j;});}).then(function(j){D=j;busy=false;loadError='';render();}).catch(function(e){busy=false;loadError='Could not read the year: '+e.message;render();});}
+function load(){busy=true;render();return fetch('/api/admin/recap?year='+YEAR+'&scope='+encodeURIComponent(SC),{headers:H(),cache:'no-store'}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j.error||'x');return j;});}).then(function(j){D=j;busy=false;loadError='';render();}).catch(function(e){busy=false;loadError='Could not read the year: '+e.message;render();});}
 function fmtN(n){return n==null?'-':Number(n).toLocaleString('en-US').replace(/,/g,'.');}
+function scopeName(d){if(SC==='all')return 'All modes';var n='';(d.options||[]).forEach(function(o){if(o.id===SC)n=o.name;o.modes.forEach(function(m){if(m.id===SC)n=m.name;});});return n||'TBT modes';}
 function names(a){return a.map(function(q){return q.name;}).join(' · ');}
 // the deck: the same card set as the tournament recap
 function deck(d){
-  var t=d.totals,A=d.awards,cards=[],md=SM==='tbt'?null:(d.modes||[]).filter(function(m){return m.id===SM;})[0],stand=md?md.standings:d.standings,sl=md?md.name:'All TBT modes';
+  var t=d.totals,A=d.awards,cards=[],sl=scopeName(d),stand=d.standings;
   var award=function(k,title,nick,arr,big,unit,detail,fun){if(!arr||!arr.length||arr.length>3)return;   /* more than 3 tied: no card */var c={k:k,title:title,nick:nick,name:names(arr),big:String(big(arr[0])),unit:unit,detail:detail?detail(arr[0]):'',fun:!!fun};if(arr.length>1){c.many=true;c.tie=null;c.detail=(arr.length+' players tied')+(c.detail?' · '+c.detail:'');}cards.push(c);};
-  if(d.big&&d.big.length){var b=d.big[0];cards.push({k:'big',title:'Biggest hand of the year',nick:b.date.slice(8,10)+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+b.date.slice(5,7)-1]+' · '+b.session,name:b.name,big:String(b.pts),unit:'points',detail:b.pats.join(' · '),sub:(b.kind==='zimo'?'Zi Mo':'Hu')+' · +'+b.gain,tiles:b.tiles});}
+  if(d.big&&d.big.length){var b=d.big[0];cards.push({k:'big',title:'Biggest hand of the year',nick:b.date.slice(8,10)+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+b.date.slice(5,7)-1]+' · '+b.session,name:b.name,big:String(b.pts),unit:d.unit||'points',detail:b.pats.join(' · '),sub:(b.kind==='zimo'?'Zi Mo':'Hu')+' · +'+b.gain,tiles:b.tiles});}
   award('rajin','Never missed a session','Most tables played',A.rajin,function(q){return q.v;},'tables',function(q){return q.sessions+' sessions';});
   award('hu','Most hands won','The winning machine',A.won,function(q){return q.v;},'hands won',function(q){return 'of '+q.hands+' hands';});
   award('zimo','Most Zi Mo','Drew it themselves',A.zimo,function(q){return q.v;},'Zi Mo',function(q){return 'of '+q.won+' hands won';});
@@ -244,30 +245,30 @@ function deck(d){
   if(d.big&&d.big.length>1)cards.push({k:'biglist',title:'Big hands of the year',nick:'The '+Math.min(8,d.big.length)+' biggest',rows:d.big.slice(0,8).map(function(b){return [b.name,String(b.pts),b.pats.slice(0,2).join(' · ')+' · '+b.date.slice(8,10)+'/'+b.date.slice(5,7)];})});
   if(d.tours&&d.tours.length)cards.push({k:'champ',title:'Tournament champions',nick:d.tours.length+' tournament'+(d.tours.length===1?'':'s'),rows:d.tours.slice(0,8).map(function(x){return [x.champ||'-',x.title+' · '+x.date.slice(8,10)+'/'+x.date.slice(5,7)];})});
   var zp=t.hu+t.zimo?Math.round(t.zimo/(t.hu+t.zimo)*100):0;
-  return {title:'Tiles by Tiles',date:d.year,file:'tbt-'+d.year+'-recap',heading:d.year+' recap',note:'All of TBT · '+fmtN(t.sessions)+' sessions · '+fmtN(t.tables)+' tables · Tap a card to share it',
-    coverTitle:d.year+' recap',coverNick:'All of TBT',coverStats:[[fmtN(t.sessions),'sessions'],[fmtN(t.tables),'tables'],[fmtN(t.players+t.guests),'players']],
-    stats:{title:'TBT in numbers',nick:d.year+' in numbers',cells:[[fmtN(t.hands),'hands played'],[fmtN(t.winds),'wind rounds'],[fmtN(t.zimo),'Zi Mo ('+zp+'% of wins)'],[fmtN(t.events),'events'],[fmtN(t.booked),'seats booked'],[t.avgPts==null?'-':String(t.avgPts).replace('.',','),'points per winning hand']],
+  return {title:'Tiles by Tiles',date:d.year,file:'tbt-'+d.year+'-recap-'+SC.replace(/[^a-z0-9]+/gi,'-'),heading:d.year+' recap',note:sl+' · '+fmtN(t.sessions)+' sessions · '+fmtN(t.tables)+' tables · Tap a card to share it',
+    coverTitle:d.year+' recap',coverNick:sl,coverStats:[[fmtN(t.sessions),'sessions'],[fmtN(t.tables),'tables'],[fmtN(t.players+t.guests),'players']],
+    stats:{title:'In numbers',nick:d.year+' in numbers',cells:[[fmtN(t.hands),'hands played'],[fmtN(t.winds),'wind rounds'],[fmtN(t.zimo),'Zi Mo ('+zp+'% of wins)'],[fmtN(t.events),'events'],[fmtN(t.booked),'seats booked'],SC==='all'?[fmtN(t.sessions),'sessions']:[t.avgPts==null?'-':String(t.avgPts).replace('.',','),(d.unit||'points')+' per winning hand']],
       fav:d.patterns.fav?d.patterns.fav[0]:'',favN:d.patterns.fav?d.patterns.fav[1]:0,rare:d.patterns.rare?d.patterns.rare[0]:''},
     top:stand.map(function(p){return {place:p.place,name:p.name,value:(p.net>0?'+':'')+fmtN(p.net),meta:p.tables+' tables · '+p.firsts+' first places'+(p.rate!=null?' · win rate '+String(p.rate).replace('.',',')+'%':'')};}),
-    unit:'net',podTitle:'Players of the year',podNick:'Net score · '+sl,topTitle:md?'Standings · '+md.name:'Year standings',cards:cards};
+    unit:'net',podTitle:'Players of the year',podNick:'Net score · '+sl,topTitle:'Year standings',cards:cards};
 }
 function render(){
   var app=document.getElementById('app');
   if(!authed){app.innerHTML='<div class="login"><img src="'+LOGO+'" alt=""><h2>Admin</h2><input id="pw" type="password" placeholder="Password">'+(loginError?'<div class="err">'+loginError+'</div>':'')+'<button class="btn primary" style="width:100%" onclick="doLogin()">Sign in</button></div>';var pw=document.getElementById('pw');if(pw)pw.addEventListener('keydown',function(e){if(e.key==='Enter')doLogin();});return;}
   var top='<div class="topbar"><div class="wrap as-wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" data-ic="calendar-blank">Sessions</a><a href="/admin-pemain.html" data-ic="users">Players</a><a href="/admin-events" data-ic="ticket">Events</a><a href="/admin-home" data-ic="house">Homepage</a><a href="/admin-ruleset" data-ic="book-open">Rulesets</a><a href="/admin-recap" data-ic="trophy" aria-current="page">Recap</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div>';
   var yrs=[],y0=+String(new Date().getFullYear());for(var y=y0;y>=2025;y--)yrs.push(String(y));
-  var head='<h2>Year recap</h2><p class="meta" style="margin:6px 0 0;max-width:72ch">The year of all of TBT as share cards, the same set as a tournament recap. The podium and standings show the top 32 of all TBT modes together or of one mode (each mode keeps its own scale). Point awards count the TBT modes; only registered players are ranked, guests are in the numbers.</p>'
-    +'<div class="as-bar"><label>Year<select data-sel="year">'+yrs.map(function(y){return '<option'+(y===YEAR?' selected':'')+'>'+y+'</option>';}).join('')+'</select></label>'+(D&&D.modes?'<label>Podium and standings<select data-sel="sm"><option value="tbt"'+(SM==='tbt'?' selected':'')+'>All TBT modes ('+D.standings.length+' players)</option>'+D.modes.map(function(m){return '<option value="'+esc(m.id)+'"'+(SM===m.id?' selected':'')+'>'+esc(m.name)+' ('+m.players+' players, '+m.tables+' tables)</option>';}).join('')+'</select></label>':'')+(busy?'<span class="meta">Reading every session…</span>':'')+'</div>';
+  var head='<h2>Year recap</h2><p class="meta" style="margin:6px 0 0;max-width:72ch">The year of all of TBT as share cards, the same set as a tournament recap. The whole recap follows Count: one family of modes (all TBT modes, MCR, HK Classic, Riichi...) or one mode, since each keeps its own scale. All modes adds up what can be added (tables, hands, Zi Mo, hands won, deal-ins); scores and points are left out there, so it has no standings and no biggest hand. Standings show the top 32. Only registered players are ranked; guests are in the numbers.</p>'
+    +'<div class="as-bar"><label>Year<select data-sel="year">'+yrs.map(function(y){return '<option'+(y===YEAR?' selected':'')+'>'+y+'</option>';}).join('')+'</select></label>'+(D&&D.options?'<label>Count<select data-sel="sc"><option value="all"'+(SC==='all'?' selected':'')+'>All modes ('+D.options.reduce(function(t,o){return t+o.tables;},0)+' tables)</option>'+D.options.map(function(o){return '<optgroup label="'+esc(o.name)+'"><option value="'+esc(o.id)+'"'+(SC===o.id?' selected':'')+'>All '+esc(o.name)+' ('+o.tables+' tables)</option>'+(o.modes.map(function(m){return '<option value="'+esc(m.id)+'"'+(SC===m.id?' selected':'')+'>'+esc(m.name)+' ('+m.tables+' tables)</option>';}).join(''))+'</optgroup>';}).join('')+'</select></label>':'')+(busy?'<span class="meta">Reading every session…</span>':'')+'</div>';
   if(!D){app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+'<div class="empty">'+(loadError||'Reading every session…')+'</div></div></main>';return;}
   if(!D.totals.tables){app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+'<div class="empty">No games in '+esc(D.year)+'.</div></div></main>';return;}
   app.innerHTML=top+'<main class="as"><div class="wrap as-wrap">'+head+'<div class="card" id="yrBox"></div></div></main>';
   TBTYR.mount(document.getElementById('yrBox'),deck(D));
 }
-document.addEventListener('change',function(e){var t=e.target;if(t.dataset.sel==='year'){YEAR=t.value;SM='tbt';load();}if(t.dataset.sel==='sm'){SM=t.value;render();}});
+document.addEventListener('change',function(e){var t=e.target;if(t.dataset.sel==='year'){YEAR=t.value;SC='fam:tbt';load();}if(t.dataset.sel==='sc'){SC=t.value;load();}});
 checkLogin().then(function(ok){authed=ok;if(ok)load();else render();});
 render();
 </script>
-<script src="/assets/js/yrecap.js?v=aa8f3edcae"></script>
+<script src="/assets/js/yrecap.js?v=9f62f72c8d"></script>
 <script src="/assets/js/ph.js?v=372c2f4515"></script>
 </body>
 </html>
