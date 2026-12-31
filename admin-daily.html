@@ -310,7 +310,7 @@ function render(){
     var pw=document.getElementById('pw');pw.onkeydown=function(e){if(e.key==='Enter')doLogin();};
     return;
   }
-  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" data-ic="calendar-blank" aria-current="page">Sessions</a><a href="/admin-pemain.html" data-ic="users">Players</a><a href="/admin-events" data-ic="ticket">Events</a><a href="/admin-home" data-ic="house">Homepage</a><a href="/admin-ruleset" data-ic="book-open">Rulesets</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():sTabs()+(stab==='check'?viewCheck():viewDays()))+'</main>';
+  app.innerHTML='<div class="topbar"><div class="wrap"><div class="tbrow"><div class="tb"><img src="'+LOGO+'" alt="">TBT ADMIN</div><button class="lnk" onclick="logout()">Sign out</button></div><nav class="anav" aria-label="Admin"><a href="/admin-daily.html" data-ic="calendar-blank" aria-current="page">Sessions</a><a href="/admin-pemain.html" data-ic="users">Players</a><a href="/admin-events" data-ic="ticket">Events</a><a href="/admin-home" data-ic="house">Homepage</a><a href="/admin-ruleset" data-ic="book-open">Rulesets</a><a href="/admin-recap" data-ic="trophy">Recap</a><a href="/leaderboard" data-ic="chart-bar" target="_blank" rel="noopener">Leaderboard &#8599;</a></nav></div></div><main class="wrap">'+(day?viewDay():sTabs()+(stab==='check'?viewCheck():viewDays()))+'</main>';
 }
 function doLogin(){
   password=document.getElementById('pw').value;

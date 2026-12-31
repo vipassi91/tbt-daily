@@ -2410,3 +2410,26 @@ Database: kolom baru dibuat otomatis (`events.team_size`, `event_sessions.label`
 - Cache: `nav.js`, `sb-main.js`, `sb-share.js` dan `ph.js` dimuat dengan `?v=<hash>` baru.
 
 **Berkas yang berubah:** `index.html`, `events.html`, `leaderboard.html`, `players.html`, `player.html`, `quiz.html`, `scoreboard.html`, `host.html`, `admin-daily.html`, `admin-events.html`, `admin-home.html`, `admin-pemain.html`, `admin-ruleset.html`, `admin-stats.html`, `assets/js/nav.js`, `assets/js/ph.js` (baru), `assets/js/sb-main.js`, `assets/js/sb-share.js`, `assets/i/tile-back.png` (baru), dan catatan ini. Upload folder `assets` utuh supaya semua file di dalamnya ikut.
+
+## Update terbaru (v129): link klaim profil berlaku 12 jam
+
+- Link untuk pemain mengatur password profil (dikirim admin lewat WhatsApp dari Players > Profile logins) sekarang berlaku **12 jam** setelah tombol Send ditekan (sebelumnya 30 menit). Tetap hanya bisa dipakai sekali, dan permintaan baru tetap menggantikan link lama.
+- Teks di pesan WhatsApp, di kartu admin Profile logins dan di catatan halaman pemain ikut menyebut 12 jam.
+
+**Berkas yang berubah:** `admin-pemain.html`, `player.html`, `functions/_playeraccount.js`, `functions/api/admin/claims.js`, dan catatan ini. Upload folder `functions` utuh supaya semua file di dalamnya ikut.
+
+## Update terbaru (v130): Recap tahunan (pemain dan admin)
+
+Format kartunya sama dengan recap turnamen (bukan Wrapped): cover, angka, podium, standings dan satu kartu per penghargaan. Setiap kartu bisa dibagikan sebagai Post 4:5 atau Story 9:16 dengan 5 pilihan warna, plus Download all (ZIP). Gambar kartu dibuat oleh berkas baru `assets/js/yrecap.js` (cara gambarnya sama dengan recap turnamen di `events.html`).
+
+**Recap pemain (halaman pemain).**
+- Hanya terlihat oleh pemilik halaman yang sudah sign in.
+- Kotak "Recap tahunan" berisi tombol untuk setiap tahun yang pernah dimainkan. Dari 1 Desember sampai 31 Januari recap tahun itu terbuka sendiri; tahun lain bisa dibuka kapan saja. Tahun berjalan baru masuk daftar mulai Desember.
+- Kartu: cover (meja, wind round, hand), Tahunku dalam angka (hand menang, win rate, Zi Mo, deal-in, net score mode TBT, juara 1 di meja, pola paling sering dan paling langka), hand terbesar (dengan tile kalau tile-nya dicatat), sesi terbaik, bulan terbaik, menang beruntun, koleksi pola, teman semeja, sesi terberat (seru-seruan). Teks kartu ikut bahasa halaman.
+
+**Recap admin seluruh TBT (halaman baru `/admin-recap`, link "Recap" di menu admin).**
+- Pilih tahun. Kartu: cover (sesi, meja, pemain), TBT dalam angka (hand, wind round, Zi Mo, event, kursi terbooking, rata-rata poin per hand menang, pola favorit dan terlangka), podium dan standings, hand terbesar, paling rajin, hand menang terbanyak, Zi Mo terbanyak, win rate terbaik dan Iron Wall (minimal 60 hand), paling dermawan, hot streak, sesi teramai, bulan teramai, 8 hand terbesar, juara turnamen tahun itu.
+- Podium dan standings: pilih All TBT modes atau satu mode tertentu (setiap mode dihitung sendiri karena skalanya berbeda), top 32. Hanya pemain terdaftar yang diranking; guest masuk ke angka total. Kartu penghargaan tidak dibuat kalau lebih dari 3 pemain seri.
+- Endpoint baru `GET /api/admin/recap?year=2026` (admin saja, dibaca saat halaman dibuka).
+
+**Berkas yang berubah:** `admin-recap.html` (baru), `assets/js/yrecap.js` (baru), `functions/api/admin/recap.js` (baru), `player.html`, menu admin di `admin-daily.html`, `admin-pemain.html`, `admin-events.html`, `admin-home.html`, `admin-ruleset.html`, `admin-stats.html`, dan catatan ini. Upload folder `assets` dan `functions` utuh supaya semua file di dalamnya ikut.
