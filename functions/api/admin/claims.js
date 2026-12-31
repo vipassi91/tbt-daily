@@ -34,7 +34,7 @@ export async function onRequestPost({ request, env }) {
       const token = randomToken(), now = new Date(), exp = new Date(now.getTime() + CLAIM_MINUTES * 60000);
       await env.DB.prepare("UPDATE player_claims SET token_hash=?, status='sent', sent_at=?, expires_at=? WHERE id=?").bind(await sha256Hex(token), now.toISOString(), exp.toISOString(), c.id).run();
       const url = new URL(request.url).origin + '/claim?t=' + token;
-      const message = 'Hi ' + c.nickname + ', tap the link to set the password of your Tiles by Tiles profile:\n' + url + '\n\nIt works once and expires in ' + CLAIM_MINUTES + ' minutes. If it was not you, ignore this message.';
+      const message = 'Hi ' + c.nickname + ', tap the link to set the password of your Tiles by Tiles profile:\n' + url + '\n\nIt works once and expires in ' + (CLAIM_MINUTES % 60 ? CLAIM_MINUTES + ' minutes' : CLAIM_MINUTES / 60 + ' hours') + '. If it was not you, ignore this message.';
       return json({ ok: true, nickname: c.nickname, whatsapp: c.whatsapp, url: url, message: message, expiresAt: exp.toISOString() });
     }
     if (action === 'cancel') { await env.DB.prepare("UPDATE player_claims SET status='cancelled' WHERE id=? AND status IN ('pending','sent')").bind(id).run(); return json({ ok: true }); }

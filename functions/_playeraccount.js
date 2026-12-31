@@ -1,11 +1,11 @@
 // Players who have claimed their page: they sign in with their nickname and a password they chose themselves, and can edit their own profile (avatar, tags, bio).
 // Not the same thing as a host: a separate account table, a separate cookie, and nothing here lets a player make sessions or tables.
 // How a page is claimed: the player asks on their page, the admin sends a one-time link to the WhatsApp number the player registered with (the admin presses one button,
-// the message is ready), and the player opens that link to choose a password. The link works once and only for 30 minutes after it was sent.
+// the message is ready), and the player opens that link to choose a password. The link works once and only for 12 hours after it was sent.
 import { respond, ensureHostTables, sha256Hex, randomToken, ipKey, addEvent, countEvents, hashPassword, checkPassword, dummyHash, lastSix } from './_hostauth.js';
 export { respond, ipKey, addEvent, countEvents, hashPassword, checkPassword, dummyHash, randomToken, sha256Hex };
 
-export const COOKIE = 'tbt_player', LOGIN_DAYS = 30, CLAIM_MINUTES = 30, PENDING_HOURS = 48, BIO_MAX = 120;
+export const COOKIE = 'tbt_player', LOGIN_DAYS = 30, CLAIM_MINUTES = 12 * 60, PENDING_HOURS = 48, BIO_MAX = 120;
 // the 22 characters of the tile quiz: any of them can be an avatar, whatever the player's own quiz result was
 export const AVATARS = ['one-bamboo', 'nine-bamboo', 'one-character', 'nine-character', 'one-dot', 'nine-dot', 'red-dragon', 'green-dragon', 'white-dragon', 'east-wind', 'south-wind', 'west-wind', 'north-wind', 'spring', 'summer', 'autumn', 'winter', 'plum-blossom', 'orchid', 'chrysanthemum', 'bamboo', 'blank-tile'];
 export const DEFAULT_AVATAR = 'blank-tile';
